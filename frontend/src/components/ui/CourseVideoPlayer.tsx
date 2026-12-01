@@ -401,21 +401,23 @@ export function CourseVideoPlayer({
         </div>
       ) : parsedSource.isIframe ? (
         <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-          <iframe
-            key={resolvedStreamUrl}
-            src={resolvedStreamUrl}
-            title={currentItem.title}
-            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-            allowFullScreen
-            style={{
-              width: "100%",
-              aspectRatio: "16 / 9",
-              maxHeight: "480px",
-              border: "0",
-              borderRadius: "10px",
-              background: "#000000",
-            }}
-          />
+          {(resolvedStreamUrl || parsedSource.playUrl) && (
+            <iframe
+              key={resolvedStreamUrl || parsedSource.playUrl}
+              src={resolvedStreamUrl || parsedSource.playUrl}
+              title={currentItem.title}
+              allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+              allowFullScreen
+              style={{
+                width: "100%",
+                aspectRatio: "16 / 9",
+                maxHeight: "480px",
+                border: "0",
+                borderRadius: "10px",
+                background: "#000000",
+              }}
+            />
+          )}
           {parsedSource.provider === "google-drive" && (
             <div
               style={{
@@ -442,8 +444,8 @@ export function CourseVideoPlayer({
         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
           <video
             ref={videoRef}
-            key={resolvedStreamUrl}
-            src={resolvedStreamUrl}
+            key={resolvedStreamUrl || parsedSource.playUrl}
+            src={resolvedStreamUrl || parsedSource.playUrl || undefined}
             controls
             preload="metadata"
             onLoadedMetadata={(e) => {

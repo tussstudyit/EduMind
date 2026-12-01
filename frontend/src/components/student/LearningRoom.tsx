@@ -239,7 +239,7 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
   }
 
   const isCompleted = (lessonId: string) => {
-    return progress?.completedLessonIds.includes(lessonId);
+    return progress?.completedLessonIds?.includes(lessonId) ?? false;
   };
 
   return (
@@ -366,7 +366,7 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <strong style={{ fontSize: "13px", color: "#1e293b" }}>Giáo trình bài học ({lessons.length})</strong>
             <span style={{ fontSize: "10px", color: "#06b6d4", fontWeight: 700 }}>
-              {progress?.completedLessonIds.length || 0}/{lessons.length} đã xong
+              {progress?.completedLessonIds?.length || 0}/{lessons.length} đã xong
             </span>
           </div>
 

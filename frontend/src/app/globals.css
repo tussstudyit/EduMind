@@ -320,3 +320,96 @@ button { color: inherit; }
   }
 }
 
+nextjs-portal {
+  display: none !important;
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    inset: auto 0 0 0 !important;
+    width: 100% !important;
+    height: 62px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    padding: 4px 6px !important;
+    border-right: 0 !important;
+    border-top: 1px solid #e2e8f0 !important;
+    background: #fffffffa !important;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.07);
+    z-index: 55 !important;
+  }
+  .sidebar .brand,
+  .sidebar .sidebar-label,
+  .sidebar .sidebar-bottom,
+  .sidebar .nav-new,
+  .sidebar .nav-link.active::before {
+    display: none !important;
+  }
+  .sidebar .side-nav {
+    display: flex !important;
+    width: 100% !important;
+    align-items: center !important;
+    justify-content: space-around !important;
+    gap: 2px !important;
+  }
+  .sidebar .nav-link {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    min-height: 50px !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 3px !important;
+    padding: 4px 2px !important;
+    border-radius: 10px !important;
+    font-size: 9.5px !important;
+    text-align: center !important;
+  }
+  .sidebar .nav-link > span {
+    display: block;
+    max-width: 74px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.15;
+  }
+  .app-main {
+    margin-left: 0 !important;
+  }
+  .topbar {
+    height: 54px !important;
+    padding: 0 12px !important;
+    gap: 8px !important;
+  }
+  .search-box {
+    width: 165px !important;
+    height: 34px !important;
+  }
+  .search-box kbd {
+    display: none !important;
+  }
+  .dashboard-content {
+    padding: 12px 12px 76px !important;
+  }
+  .stats-grid,
+  .course-grid,
+  .dashboard-grid,
+  .ai-tutor-layout,
+  .dashboard-content div[style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+  .topbar-profile-copy span {
+    display: none !important;
+  }
+  .ai-tutor-sidebar {
+    display: none !important;
+  }
+  .ai-chat-widget-bubble {
+    right: 14px !important;
+    bottom: 72px !important;
+    width: 46px !important;
+    height: 46px !important;
+  }
+}
+
