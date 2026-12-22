@@ -529,7 +529,7 @@ export function QuizManager() {
                       {qz.title}
                     </strong>
                     <div style={{ fontSize: "11px", color: "#667085" }}>
-                      ⏱️ {qz.timeLimitMinutes} phút · {qz.questionCount} câu · Điểm đạt: <strong>{qz.passingScore}/{qz.maxScore}đ</strong>
+                      {qz.timeLimitMinutes} phút · {qz.questionCount} câu · Điểm đạt: <strong>{qz.passingScore}/{qz.maxScore}đ</strong>
                     </div>
                   </div>
                 );
@@ -575,7 +575,7 @@ export function QuizManager() {
                 </div>
                 <h2 style={{ margin: "4px 0", fontSize: "16px", color: "#2E3452" }}>{selectedQuiz.title}</h2>
                 <div style={{ fontSize: "12.5px", color: "#667085", display: "flex", flexWrap: "wrap", gap: "12px" }}>
-                  <span>⏱️ Thời gian: <strong>{selectedQuiz.timeLimitMinutes} phút</strong></span>
+                  <span>Thời gian: <strong>{selectedQuiz.timeLimitMinutes} phút</strong></span>
                   <span>🎯 Điểm đạt chuẩn: <strong>{selectedQuiz.passingScore}đ</strong></span>
                   <span>🏆 Tổng điểm tối đa: <strong>{selectedQuiz.maxScore}đ</strong></span>
                   <span>📋 Số câu hỏi: <strong>{questions.length} câu</strong></span>
