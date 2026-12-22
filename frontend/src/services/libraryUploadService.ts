@@ -18,7 +18,7 @@ export interface StudentLibraryUpload {
   status: StudentUploadStatus;
   extractedText?: string;
   corpusId?: string;
-  file: Blob;
+  file?: Blob;
 }
 
 interface SaveStudentUploadInput {
@@ -77,28 +77,10 @@ export async function saveStudentUpload(input: SaveStudentUploadInput): Promise<
     input.description,
   );
 
-  // 1. Đồng bộ tài liệu và văn bản trích xuất sang Kho dữ liệu Huấn luyện AI (Backend & Local Corpus)
-  let remoteStatus: StudentUploadStatus = "pending_review";
-  let corpusId = uploadId;
-
-  storageService.saveCorpusDocument({
-    id: uploadId,
-    uploaderId: input.userId,
-    uploaderName: input.userName || "Học viên EduMind",
-    uploaderRole: "student",
-    title: input.title.trim(),
-    description: input.description.trim(),
-    subject: input.subject.trim(),
-    category: input.category,
-    fileName: input.file.name,
-    mimeType: input.file.type || "application/octet-stream",
-    fileSize: input.file.size,
-    extractedText,
-    status: "pending_review",
-  });
-
+  // Backend là nguồn dữ liệu chung giữa desktop và mobile; IndexedDB chỉ giữ bản xem trước cục bộ.
+  let remoteDoc;
   try {
-    const remoteDoc = await apiClient.uploadCorpusDocument({
+    remoteDoc = await apiClient.uploadCorpusDocument({
       id: uploadId,
       title: input.title.trim(),
       description: input.description.trim(),
@@ -109,76 +91,123 @@ export async function saveStudentUpload(input: SaveStudentUploadInput): Promise<
       fileSize: input.file.size,
       extractedText,
     }, input.file);
-    corpusId = remoteDoc.id;
-    remoteStatus = (remoteDoc.status as StudentUploadStatus) || "pending_review";
-  } catch {
-    // Nếu backend offline, đã lưu trong storageService.saveCorpusDocument
+  } catch (uploadError) {
+    throw new Error(uploadError instanceof Error ? `Không đồng bộ được lên máy chủ: ${uploadError.message}` : "Không đồng bộ được tài liệu lên máy chủ. Hãy thử lại khi có kết nối.");
   }
 
-  // 2. Lưu tệp Blob vào IndexedDB để xem trước nhanh trên trình duyệt
-  const database = await openDatabase();
+  // IndexedDB is only a local preview cache. The shared copy is already stored by the backend.
   const upload: StudentLibraryUpload = {
-    id: uploadId,
+    id: remoteDoc.id,
     userId: input.userId,
-    title: input.title.trim(),
-    description: input.description.trim(),
-    subject: input.subject.trim(),
-    category: input.category,
-    fileName: input.file.name,
-    mimeType: input.file.type || "application/octet-stream",
-    size: input.file.size,
-    submittedAt: new Date().toISOString(),
-    status: remoteStatus,
-    extractedText,
-    corpusId,
+    title: remoteDoc.title,
+    description: remoteDoc.description || "",
+    subject: remoteDoc.subject,
+    category: remoteDoc.category,
+    fileName: remoteDoc.fileName,
+    mimeType: remoteDoc.mimeType,
+    size: remoteDoc.fileSize,
+    submittedAt: remoteDoc.createdAt,
+    status: remoteDoc.status as StudentUploadStatus,
+    extractedText: remoteDoc.extractedText,
+    corpusId: remoteDoc.id,
     file: input.file,
   };
 
   try {
-    await new Promise<void>((resolve, reject) => {
+    const database = await openDatabase();
+    try {
+      await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(STORE_NAME, "readwrite");
-      transaction.objectStore(STORE_NAME).add(upload);
+      transaction.objectStore(STORE_NAME).put(upload);
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error ?? new Error("Không lưu được tài liệu."));
       transaction.onabort = () => reject(transaction.error ?? new Error("Việc lưu tài liệu đã bị hủy."));
-    });
-    return upload;
-  } finally {
-    database.close();
+      });
+    } finally {
+      database.close();
+    }
+  } catch {
+    // Không ảnh hưởng tài liệu đã lưu trên backend nếu bộ nhớ cục bộ không khả dụng.
   }
+  return upload;
 }
 
 export async function getStudentUploads(userId: string): Promise<StudentLibraryUpload[]> {
-  const database = await openDatabase();
   let localUploads: StudentLibraryUpload[] = [];
   try {
-    localUploads = await new Promise<StudentLibraryUpload[]>((resolve, reject) => {
-      const transaction = database.transaction(STORE_NAME, "readonly");
-      const request = transaction.objectStore(STORE_NAME).index("userId").getAll(userId);
-      request.onsuccess = () => {
-        const uploads = request.result as StudentLibraryUpload[];
-        resolve(uploads.sort((left, right) => right.submittedAt.localeCompare(left.submittedAt)));
-      };
-      request.onerror = () => reject(request.error ?? new Error("Không tải được tài liệu đã gửi."));
-    });
-  } finally {
-    database.close();
+    const database = await openDatabase();
+    try {
+      localUploads = await new Promise<StudentLibraryUpload[]>((resolve, reject) => {
+        const transaction = database.transaction(STORE_NAME, "readonly");
+        const request = transaction.objectStore(STORE_NAME).index("userId").getAll(userId);
+        request.onsuccess = () => resolve(request.result as StudentLibraryUpload[]);
+        request.onerror = () => reject(request.error ?? new Error("Không tải được tài liệu đã gửi."));
+      });
+    } finally {
+      database.close();
+    }
+  } catch {
+    // The backend list remains available even when this browser has no local preview cache.
   }
 
-  // Đồng bộ trạng thái duyệt từ Kho dữ liệu AI (Backend hoặc LocalStorage Corpus)
   try {
     const remoteCorpus = await apiClient.getCorpusDocuments("all");
-    const statusMap = new Map(remoteCorpus.map((d) => [d.id, d.status as StudentUploadStatus]));
-    return localUploads.map((item) => ({
-      ...item,
-      status: statusMap.get(item.corpusId || item.id) || item.status,
+    const ownDocuments = new Map(remoteCorpus.filter((document) => document.uploaderId === userId).map((document) => [document.id, document]));
+    const localByCorpusId = new Map(localUploads.map((item) => [item.corpusId || item.id, item]));
+
+    // Older uploads may have been cached locally after a temporary API failure. Retry syncing them
+    // from the device that still has the file, so the other frontend can see them too.
+    const localOnly = localUploads.filter((item) => !ownDocuments.has(item.corpusId || item.id));
+    const retriedDocuments = await Promise.all(localOnly.map(async (item) => {
+      if (!item.file) return null;
+      try {
+        const file = new File([item.file], item.fileName, { type: item.mimeType });
+        return await apiClient.uploadCorpusDocument({
+          id: item.corpusId || item.id,
+          title: item.title,
+          description: item.description,
+          subject: item.subject,
+          category: item.category,
+          fileName: item.fileName,
+          mimeType: item.mimeType,
+          fileSize: item.size,
+          extractedText: item.extractedText,
+        }, file);
+      } catch {
+        return null;
+      }
     }));
+    for (const document of retriedDocuments) {
+      if (document) ownDocuments.set(document.id, document);
+    }
+
+    const remoteUploads: StudentLibraryUpload[] = [...ownDocuments.values()].map((document) => {
+      const local = localByCorpusId.get(document.id);
+      return {
+        id: document.id,
+        userId: document.uploaderId,
+        title: document.title,
+        description: document.description || "",
+        subject: document.subject,
+        category: document.category,
+        fileName: document.fileName,
+        mimeType: document.mimeType,
+        size: document.fileSize,
+        submittedAt: document.createdAt,
+        status: document.status as StudentUploadStatus,
+        extractedText: document.extractedText,
+        corpusId: document.id,
+        file: local?.file,
+      };
+    });
+    const unsyncedLocalUploads = localUploads.filter((item) => !ownDocuments.has(item.corpusId || item.id));
+    return [...remoteUploads, ...unsyncedLocalUploads].sort((left, right) => right.submittedAt.localeCompare(left.submittedAt));
   } catch {
     const localCorpus = storageService.getCorpusDocuments();
     const statusMap = new Map(localCorpus.map((d) => [d.id, d.status as StudentUploadStatus]));
     return localUploads.map((item) => ({
       ...item,
       status: statusMap.get(item.corpusId || item.id) || item.status,
-    }));
+    })).sort((left, right) => right.submittedAt.localeCompare(left.submittedAt));
   }
 }

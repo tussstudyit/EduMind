@@ -142,33 +142,52 @@ export function LibraryView({ onBrowseClasses }: { onBrowseClasses: () => void }
 
   useEffect(() => {
     let mounted = true;
+    let loading = false;
     const load = async () => {
-      const [activeEnrollments, publishedCourses, allMaterials] = await Promise.all([
-        courseDataService.getEnrollments("student", currentUser.id),
-        courseDataService.getCourses("student", currentUser.id),
-        courseDataService.getMaterials(),
-      ]);
-      const activeCourseIds = new Set(activeEnrollments
-        .filter((enrollment) => enrollment.status === "active")
-        .map((enrollment) => enrollment.courseId));
-      const enrolledCourses = publishedCourses.filter((course) => activeCourseIds.has(course.id));
-      const schoolResources = enrolledCourses.flatMap((course) =>
-        allMaterials.filter((m) => m.courseId === course.id).map((item) => toSchoolResource(item, course)),
-      );
-      if (!mounted) return;
-      setResources([...schoolResources, ...externalResources]);
-      setSavedIds(storageService.getSavedLibraryItems());
+      if (loading) return;
+      loading = true;
       try {
-        const uploads = await getStudentUploads(currentUser.id);
-        if (mounted) setResources([...uploads.map(toUploadedResource), ...schoolResources, ...externalResources]);
-      } catch {
-        if (mounted) error("Không tải được tài liệu đã gửi", "Bạn vẫn có thể tiếp tục dùng thư viện và thử tải lại trang.");
+        const [activeEnrollments, publishedCourses, allMaterials] = await Promise.all([
+          courseDataService.getEnrollments("student", currentUser.id),
+          courseDataService.getCourses("student", currentUser.id),
+          courseDataService.getMaterials(),
+        ]);
+        const activeCourseIds = new Set(activeEnrollments
+          .filter((enrollment) => enrollment.status === "active")
+          .map((enrollment) => enrollment.courseId));
+        const enrolledCourses = publishedCourses.filter((course) => activeCourseIds.has(course.id));
+        const schoolResources = enrolledCourses.flatMap((course) =>
+          allMaterials.filter((m) => m.courseId === course.id).map((item) => toSchoolResource(item, course)),
+        );
+        if (!mounted) return;
+        setResources([...schoolResources, ...externalResources]);
+        setSavedIds(storageService.getSavedLibraryItems());
+        try {
+          const uploads = await getStudentUploads(currentUser.id);
+          if (mounted) setResources([...uploads.map(toUploadedResource), ...schoolResources, ...externalResources]);
+        } catch {
+          if (mounted) error("Không tải được tài liệu đã gửi", "Bạn vẫn có thể tiếp tục dùng thư viện và thử tải lại trang.");
+        }
+      } finally {
+        loading = false;
       }
     };
-    void load().catch((err) => {
-      if (mounted) error("Không tải được khóa học đã tham gia", err instanceof Error ? err.message : "Vui lòng thử lại.");
-    });
-    return () => { mounted = false; };
+    const refresh = () => {
+      if (document.visibilityState === "hidden") return;
+      void load().catch((err) => {
+        if (mounted) error("Không tải được khóa học đã tham gia", err instanceof Error ? err.message : "Vui lòng thử lại.");
+      });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    const refreshTimer = window.setInterval(refresh, 30000);
+    return () => {
+      mounted = false;
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      window.clearInterval(refreshTimer);
+    };
   }, [currentUser.id, error]);
 
   const subjects = useMemo(() => Array.from(new Set(resources.map((resource) => resource.subject))).sort(), [resources]);
