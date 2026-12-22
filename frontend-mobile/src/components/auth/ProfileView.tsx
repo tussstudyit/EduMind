@@ -253,7 +253,7 @@ export function ProfileView() {
                 fontWeight: 800,
               }}
             >
-              ⚡ Điểm trung bình được cập nhật tự động
+              Cập nhật tự động
             </span>
           </div>
 

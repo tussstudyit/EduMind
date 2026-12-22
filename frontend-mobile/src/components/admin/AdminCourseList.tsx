@@ -217,7 +217,7 @@ export function AdminCourseList({ initialReportId }: { initialReportId?: string 
               fontWeight: 800,
             }}
           >
-            ⚡ Đang hoạt động
+            Đang hoạt động
           </span>
         </div>
 

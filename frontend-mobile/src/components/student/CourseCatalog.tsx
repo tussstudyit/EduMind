@@ -434,7 +434,7 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
               </strong>
             </div>
             <span style={{ fontSize: "12px", color: "#047857", fontWeight: 700 }}>
-              ⚡ Đánh giá tổng hợp từ học viên
+              Cập nhật từ đánh giá của học viên
             </span>
           </div>
 
@@ -753,7 +753,7 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
                         cursor: "pointer",
                       }}
                     >
-                      ⭐ Đánh giá giảng viên
+                      Đánh giá giảng viên
                     </button>
                     <button
                       type="button"
@@ -774,7 +774,7 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
                       }}
                       title="Gửi báo cáo khóa học tới Quản trị viên"
                     >
-                      🚨 Báo cáo vi phạm
+                      Báo cáo vi phạm
                     </button>
                   </div>
 
@@ -812,7 +812,7 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
                             cursor: "pointer",
                           }}
                         >
-                          ▶️ Vào Phòng học
+                          Vào Phòng học
                         </button>
                         <button
                           onClick={() => void handleDrop(c)}
@@ -1068,7 +1068,7 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
                 {/* Submit Review Form */}
                 <div style={{ padding: 14, borderRadius: 10, border: "1px solid #DED8FF", background: "#FAF9FD" }}>
                   <strong style={{ color: "#46516B", fontSize: 14 }}>
-                    ⭐ Gửi đánh giá và nhận xét cho giảng viên
+                    Gửi đánh giá và nhận xét cho giảng viên
                   </strong>
                   <div role="radiogroup" aria-label="Mức đánh giá" style={{ display: "flex", gap: 6, margin: "8px 0" }}>
                     {[1, 2, 3, 4, 5].map((value) => (
@@ -1139,7 +1139,7 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
       <Modal
         isOpen={!!reportingCourse}
         onClose={() => setReportingCourse(null)}
-        title="🚨 Báo cáo vi phạm khóa học"
+        title="Báo cáo vi phạm khóa học"
         subtitle={
           reportingCourse
             ? `Khóa học: ${reportingCourse.title} · Giảng viên: ${reportingCourse.teacherName}`
@@ -1160,7 +1160,7 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
                 lineHeight: 1.55,
               }}
             >
-              <strong>⚡ Báo cáo sẽ được gửi tới Quản trị viên để xem xét.</strong>{" "}
+              <strong>Gửi báo cáo tới Admin:</strong> Báo cáo của bạn sẽ được chuyển tới bộ phận quản trị để xem xét.{" "}
               Quản trị viên sẽ xử lý phù hợp và bạn sẽ nhận được thông báo khi có kết quả.
             </div>
 
@@ -1243,7 +1243,7 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
                   cursor: isSubmittingReport ? "wait" : "pointer",
                 }}
               >
-                {isSubmittingReport ? "⏳ Đang gửi..." : "🚨 Gửi báo cáo tới Quản trị viên"}
+                {isSubmittingReport ? "Đang gửi..." : "Gửi báo cáo tới Admin"}
               </button>
             </div>
           </form>

@@ -1083,7 +1083,7 @@ export function TeacherCourses() {
                                             cursor: "pointer",
                                           }}
                                         >
-                                          ▶️ Phát
+                                          Phát
                                         </button>
                                       )}
                                       <button type="button" onClick={() => handleOpenEditMaterial(material)} title="Sửa thông tin tệp / link" style={{ padding: "3px", border: 0, background: "transparent", color: "#5B4BC4", cursor: "pointer" }}><Icon name="edit" size={12} /></button>
@@ -1632,14 +1632,14 @@ export function TeacherCourses() {
                   <div style={{ marginTop: "6px", fontSize: "11.5px", color: "#4338CA", fontWeight: 700 }}>
                     {(() => {
                       const detected = parseVideoSource(matExternalUrl);
-                      if (!detected) return "⚠️ Đường dẫn chưa đúng định dạng URL.";
+                      if (!detected) return "Đường dẫn chưa đúng định dạng URL.";
                       if (matInputMode === "drive_link" && detected.provider === "google-drive") {
-                        return "✓ Liên kết Drive hợp lệ. Học viên sẽ mở tệp hoặc thư mục Drive.";
+                        return "Liên kết Drive hợp lệ. Học viên bấm nút để mở tệp hoặc thư mục Drive.";
                       }
                       if (matInputMode === "youtube_link" && detected.provider === "youtube") {
-                        return "✓ Liên kết YouTube hợp lệ. Video sẽ phát trong trang học.";
+                        return "Liên kết YouTube hợp lệ. Video sẽ phát ngay trong trang học.";
                       }
-                      return "⚠️ Liên kết chưa đúng với cách xem đã chọn.";
+                      return "Liên kết chưa đúng với cách xem đã chọn.";
                     })()}
                   </div>
                 )}

@@ -54,6 +54,18 @@ const MODEL_OPTIONS: Record<AIProviderType, { value: string; label: string }[]> 
   ],
 };
 
+const providerLabel = (value: string) => {
+  const normalized = value.toLowerCase();
+  if (normalized.includes("ollama") || normalized.includes("n8n")) return "Mô hình cục bộ";
+  return ({
+    gemini: "Google Gemini",
+    openai: "OpenAI",
+    anthropic: "Anthropic",
+    ollama: "Mô hình cục bộ",
+    "edumind-tuned": "Mô hình EduMind",
+  } as Record<string, string>)[normalized] || value;
+};
+
 export function SystemConfigView({
   initialTab = "config",
   initialDocumentId,
@@ -468,7 +480,7 @@ export function SystemConfigView({
       {/* Header */}
       <div className="section-heading" style={{ margin: 0 }}>
         <div>
-          <h2>Trung tâm Điều hành AI, Kho Dữ liệu Huấn luyện (Fine-tune) & Audit Logs</h2>
+          <h2>Cấu hình AI và nhật ký hoạt động</h2>
         </div>
       </div>
 
@@ -606,10 +618,10 @@ export function SystemConfigView({
       {/* Sub-navigation Tabs */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", borderBottom: "1px solid #E5E8F2", paddingBottom: "10px" }}>
         {[
-          { id: "config", label: "⚙️ Cấu hình AI / OCR & Nhật ký Audit" },
-          { id: "corpus", label: `📚 Kho học liệu AI (${corpusList.length} tài liệu)` },
-          { id: "dataset", label: `🏷️ Bộ dữ liệu Gán nhãn (${datasets.length} mẫu Q&A)` },
-          { id: "training", label: `🚀 Huấn luyện & Phiên bản Model (${models.length})` },
+          { id: "config", label: "Cấu hình và nhật ký" },
+          { id: "corpus", label: `Kho học liệu (${corpusList.length})` },
+          { id: "dataset", label: `Dữ liệu gán nhãn (${datasets.length})` },
+          { id: "training", label: `Huấn luyện và phiên bản (${models.length})` },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -658,7 +670,7 @@ export function SystemConfigView({
                   cursor: isTestingAi ? "wait" : "pointer",
                 }}
               >
-                {isTestingAi ? "Đang kiểm tra..." : "⚡ Kiểm tra kết nối AI"}
+                {isTestingAi ? "Đang kiểm tra..." : "Kiểm tra kết nối AI"}
               </button>
             </div>
 
@@ -675,7 +687,7 @@ export function SystemConfigView({
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, marginBottom: "4px" }}>
-                  <span>✓ Phản hồi từ {testReply.modelName} ({testReply.provider.toUpperCase()})</span>
+                  <span>Phản hồi từ {testReply.modelName} · {providerLabel(testReply.provider)}</span>
                   <span>{testReply.latencyMs} ms</span>
                 </div>
                 <div style={{ color: "#46516B", lineHeight: 1.5 }}>{testReply.sampleReply}</div>
@@ -903,7 +915,7 @@ export function SystemConfigView({
                   color: "#667085",
                 }}
               >
-                🔒 <strong>Khóa API đang hoạt động:</strong> {config.apiKeyMasked} (Cấu hình được lưu vào bảng <code>ai_config</code> trên PostgreSQL và kết nối trực tiếp vào luồng AI Tutor, OCR, Sinh đề & Đề xuất học tập).
+                <strong>Khóa truy cập:</strong> {config.apiKeyMasked} · Được lưu bảo mật và dùng cho các tính năng AI.
               </div>
 
               <button
@@ -1367,7 +1379,7 @@ export function SystemConfigView({
                     cursor: isHarvesting ? "wait" : "pointer",
                   }}
                 >
-                  {isHarvesting ? "Đang thu thập..." : "✨ Tự động thu thập từ Bài giảng & Đề thi"}
+                  {isHarvesting ? "Đang thu thập..." : "Thu thập từ bài giảng và đề thi"}
                 </button>
                 <button
                   type="button"
@@ -1563,7 +1575,7 @@ export function SystemConfigView({
                   boxShadow: "0 2px 6px rgba(91, 75, 196,0.25)",
                 }}
               >
-                {isStartingJob ? "Đang khởi tạo..." : "🚀 Bắt đầu Huấn luyện (Start Fine-tuning)"}
+                {isStartingJob ? "Đang khởi tạo..." : "Bắt đầu huấn luyện"}
               </button>
             </form>
           </div>
@@ -1765,7 +1777,7 @@ export function SystemConfigView({
                               cursor: "pointer",
                             }}
                           >
-                            🚀 Triển khai phiên bản này
+                            Triển khai phiên bản này
                           </button>
                         )}
                       </div>

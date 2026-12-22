@@ -275,7 +275,7 @@ export function CourseVideoPlayer({
                   cursor: "pointer",
                 }}
               >
-                📺 Thu nhỏ góc
+                Thu nhỏ góc
               </button>
             </>
           )}
@@ -320,13 +320,6 @@ export function CourseVideoPlayer({
                   gap: "6px",
                 }}
               >
-                <span>
-                  {itemParsed?.provider === "google-drive"
-                    ? "☁️"
-                    : itemParsed?.provider === "youtube"
-                    ? "▶️"
-                    : "🎬"}
-                </span>
                 <span>
                   Phần {idx + 1}: {cleanCourseVideoTitle(item.title)}
                 </span>
