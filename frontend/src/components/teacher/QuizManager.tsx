@@ -478,7 +478,6 @@ export function QuizManager() {
           gap: "8px",
         }}
       >
-        <span style={{ color: "#059669" }}><Icon name="shield" size={16} /></span>
         <span>
           <strong>Quy trình ra đề & chấm điểm:</strong> (1) Gõ hoặc tải file đề để xem trước, tích chọn đáp án đúng và chỉnh sửa; (2) Cài đặt thời gian, điểm đạt chuẩn để hệ thống tự động chấm trắc nghiệm; (3) Với bài tự luận, đính kèm file đề để sinh viên xem trên web và nộp file bài làm về cho giảng viên chấm trực tuyến.
         </span>
@@ -576,9 +575,9 @@ export function QuizManager() {
                 <h2 style={{ margin: "4px 0", fontSize: "16px", color: "#2E3452" }}>{selectedQuiz.title}</h2>
                 <div style={{ fontSize: "12.5px", color: "#667085", display: "flex", flexWrap: "wrap", gap: "12px" }}>
                   <span>Thời gian: <strong>{selectedQuiz.timeLimitMinutes} phút</strong></span>
-                  <span>🎯 Điểm đạt chuẩn: <strong>{selectedQuiz.passingScore}đ</strong></span>
-                  <span>🏆 Tổng điểm tối đa: <strong>{selectedQuiz.maxScore}đ</strong></span>
-                  <span>📋 Số câu hỏi: <strong>{questions.length} câu</strong></span>
+                  <span>Điểm đạt chuẩn: <strong>{selectedQuiz.passingScore}đ</strong></span>
+                  <span>Tổng điểm tối đa: <strong>{selectedQuiz.maxScore}đ</strong></span>
+                  <span>Số câu hỏi: <strong>{questions.length} câu</strong></span>
                 </div>
               </div>
 
@@ -596,7 +595,7 @@ export function QuizManager() {
                     cursor: "pointer",
                   }}
                 >
-                  ⚙️ Cài đặt chấm điểm
+                  Cài đặt chấm điểm
                 </button>
                 <button
                   onClick={handleOpenPreview}
@@ -630,7 +629,7 @@ export function QuizManager() {
                     cursor: "pointer",
                   }}
                 >
-                  {selectedQuiz.isPublished ? "Tạm ẩn đề thi" : "🚀 Phát hành đề thi"}
+                  {selectedQuiz.isPublished ? "Tạm ẩn đề thi" : "Phát hành đề thi"}
                 </button>
                 <button
                   onClick={() => handleDeleteQuiz(selectedQuiz.id)}
