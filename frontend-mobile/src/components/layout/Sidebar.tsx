@@ -54,6 +54,7 @@ export function Sidebar({
         { id: "teacher_grading", label: "Chấm điểm bài nộp", shortLabel: "Chấm bài", icon: "award", badge: "Mới" },
         { id: "teacher_progress", label: "Tiến độ học viên", shortLabel: "Tiến độ", icon: "chart" },
         { id: "teacher_ocr", label: "Quét Camera & Upload AI", shortLabel: "Camera AI", icon: "camera", badge: "AI" },
+        { id: "teacher_library", label: "Thư viện tài liệu", shortLabel: "Thư viện", icon: "book" },
       ];
     } else {
       return [

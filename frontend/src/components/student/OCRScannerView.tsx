@@ -399,7 +399,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
       });
       success(
         "Đã Upload tài liệu lên hệ thống!",
-        "Tài liệu sau khi quét và biên dịch bằng AI đã được lưu vào Kho học liệu & Tri thức AI.",
+        "Tài liệu sau khi quét và biên dịch bằng AI đã được lưu vào Thư viện tài liệu và Kho tri thức AI.",
       );
     } catch (err) {
       warning("Không thể upload tài liệu", err instanceof Error ? err.message : "Vui lòng thử lại.");

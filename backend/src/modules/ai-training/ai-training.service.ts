@@ -42,16 +42,10 @@ export class AiTrainingService {
   // ==========================================================================
   // 1. KHO DỮ LIỆU & TÀI LIỆU SINH VIÊN / GIẢNG VIÊN (AI CORPUS)
   // ==========================================================================
-  async listCorpus(user: UserEntity, status?: string) {
+  async listCorpus(_user: UserEntity, status?: string) {
     const qb = this.corpus.createQueryBuilder('doc');
     if (status && status !== 'all') {
       qb.andWhere('doc.status = :status', { status });
-    }
-    if (user.role === 'student') {
-      qb.andWhere('(doc.uploaderId = :uid OR doc.status IN (:...publicStatuses))', {
-        uid: user.id,
-        publicStatuses: ['approved', 'indexed'],
-      });
     }
     return qb.orderBy('doc.createdAt', 'DESC').getMany();
   }
@@ -143,12 +137,9 @@ export class AiTrainingService {
     return saved;
   }
 
-  async getCorpusFile(user: UserEntity, id: string) {
+  async getCorpusFile(_user: UserEntity, id: string) {
     const document = await this.corpus.findOneBy({ id });
     if (!document) throw new NotFoundException('Không tìm thấy tài liệu trong kho dữ liệu.');
-    if (user.role === 'student' && document.uploaderId !== user.id) {
-      throw new ForbiddenException('Bạn không có quyền xem tệp gốc này.');
-    }
 
     const filePath = getAiCorpusFilePath(document.id, document.fileName);
     if (!filePath) throw new NotFoundException('Bản gốc của tài liệu chưa được lưu trên máy chủ.');

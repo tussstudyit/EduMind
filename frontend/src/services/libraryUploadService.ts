@@ -7,6 +7,8 @@ export type StudentUploadStatus = "pending_review" | "approved" | "rejected" | "
 export interface StudentLibraryUpload {
   id: string;
   userId: string;
+  uploaderName?: string;
+  uploaderRole?: string;
   title: string;
   description: string;
   subject: string;
@@ -152,12 +154,13 @@ export async function getStudentUploads(userId: string): Promise<StudentLibraryU
 
   try {
     const remoteCorpus = await apiClient.getCorpusDocuments("all");
-    const ownDocuments = new Map(remoteCorpus.filter((document) => document.uploaderId === userId).map((document) => [document.id, document]));
+    // The backend is the shared library source for every authenticated role.
+    const accessibleDocuments = new Map(remoteCorpus.map((document) => [document.id, document]));
     const localByCorpusId = new Map(localUploads.map((item) => [item.corpusId || item.id, item]));
 
     // Older uploads may have been cached locally after a temporary API failure. Retry syncing them
     // from the device that still has the file, so the other frontend can see them too.
-    const localOnly = localUploads.filter((item) => !ownDocuments.has(item.corpusId || item.id));
+    const localOnly = localUploads.filter((item) => !accessibleDocuments.has(item.corpusId || item.id));
     const retriedDocuments = await Promise.all(localOnly.map(async (item) => {
       if (!item.file) return null;
       try {
@@ -178,14 +181,16 @@ export async function getStudentUploads(userId: string): Promise<StudentLibraryU
       }
     }));
     for (const document of retriedDocuments) {
-      if (document) ownDocuments.set(document.id, document);
+      if (document) accessibleDocuments.set(document.id, document);
     }
 
-    const remoteUploads: StudentLibraryUpload[] = [...ownDocuments.values()].map((document) => {
+    const remoteUploads: StudentLibraryUpload[] = [...accessibleDocuments.values()].map((document) => {
       const local = localByCorpusId.get(document.id);
       return {
         id: document.id,
         userId: document.uploaderId,
+        uploaderName: document.uploaderName,
+        uploaderRole: document.uploaderRole,
         title: document.title,
         description: document.description || "",
         subject: document.subject,
@@ -200,7 +205,7 @@ export async function getStudentUploads(userId: string): Promise<StudentLibraryU
         file: local?.file,
       };
     });
-    const unsyncedLocalUploads = localUploads.filter((item) => !ownDocuments.has(item.corpusId || item.id));
+    const unsyncedLocalUploads = localUploads.filter((item) => !accessibleDocuments.has(item.corpusId || item.id));
     return [...remoteUploads, ...unsyncedLocalUploads].sort((left, right) => right.submittedAt.localeCompare(left.submittedAt));
   } catch {
     const localCorpus = storageService.getCorpusDocuments();

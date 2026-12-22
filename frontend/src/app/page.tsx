@@ -108,6 +108,8 @@ export default function Home() {
           return <TeacherDashboard onNavigate={setActiveView} />;
         case "teacher_courses":
           return <TeacherCourses />;
+        case "teacher_library":
+          return <LibraryView onBrowseClasses={() => setActiveView("teacher_courses")} />;
         case "teacher_quizzes":
           return <QuizManager />;
         case "teacher_grading":

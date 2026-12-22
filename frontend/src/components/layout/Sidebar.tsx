@@ -44,6 +44,7 @@ export function Sidebar({ activeView, onSelectView }: SidebarProps) {
         { id: "teacher_grading", label: "Chấm điểm bài nộp", icon: "award", badge: "Mới" },
         { id: "teacher_progress", label: "Tiến độ học viên", icon: "chart" },
         { id: "teacher_ocr", label: "Quét Camera & Upload AI", icon: "camera", badge: "AI" },
+        { id: "teacher_library", label: "Thư viện tài liệu", icon: "book" },
       ];
     } else {
       return [

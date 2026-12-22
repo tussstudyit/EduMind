@@ -26,6 +26,7 @@ type LibraryResource = {
   teacherName?: string;
   updatedAt?: string;
   fileBlob?: Blob;
+  fileAvailable?: boolean;
   fileName?: string;
   mimeType?: string;
   extractedText?: string;
@@ -40,17 +41,21 @@ function formatFileSize(bytes: number): string {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function toUploadedResource(upload: StudentLibraryUpload): LibraryResource {
+function toUploadedResource(upload: StudentLibraryUpload, viewerId: string): LibraryResource {
+  const isOwnUpload = upload.userId === viewerId;
+  const uploaderRole = upload.uploaderRole === "teacher" ? "Giảng viên" : upload.uploaderRole === "admin" ? "Quản trị viên" : "Sinh viên";
+  const contributor = isOwnUpload ? "Bạn đã tải lên" : `${uploaderRole}${upload.uploaderName ? `: ${upload.uploaderName}` : ""}`;
   return {
     id: upload.id,
     title: upload.title,
-    description: upload.description || "Tài liệu do bạn tải lên thư viện EduMind.",
+    description: upload.description || (isOwnUpload ? "Tài liệu do bạn tải lên thư viện EduMind." : `Tài liệu được chia sẻ bởi ${contributor}.`),
     source: "mine",
-    sourceName: "Bạn đã tải lên",
+    sourceName: contributor,
     subject: upload.subject,
     kind: upload.category,
     url: "",
     fileSize: formatFileSize(upload.size),
+    fileAvailable: upload.size > 0,
     updatedAt: upload.submittedAt,
     fileBlob: upload.file,
     fileName: upload.fileName,
@@ -147,16 +152,20 @@ export function LibraryView({ onBrowseClasses }: { onBrowseClasses: () => void }
       if (loading) return;
       loading = true;
       try {
-        const [activeEnrollments, publishedCourses, allMaterials] = await Promise.all([
-          courseDataService.getEnrollments("student", currentUser.id),
-          courseDataService.getCourses("student", currentUser.id),
+        const [activeEnrollments, availableCourses, allMaterials] = await Promise.all([
+          currentUser.role === "student"
+            ? courseDataService.getEnrollments("student", currentUser.id)
+            : Promise.resolve([]),
+          courseDataService.getCourses(currentUser.role, currentUser.id),
           courseDataService.getMaterials(),
         ]);
         const activeCourseIds = new Set(activeEnrollments
           .filter((enrollment) => enrollment.status === "active")
           .map((enrollment) => enrollment.courseId));
-        const enrolledCourses = publishedCourses.filter((course) => activeCourseIds.has(course.id));
-        const schoolResources = enrolledCourses.flatMap((course) =>
+        const visibleCourses = currentUser.role === "teacher"
+          ? availableCourses.filter((course) => course.teacherId === currentUser.id)
+          : availableCourses.filter((course) => activeCourseIds.has(course.id));
+        const schoolResources = visibleCourses.flatMap((course) =>
           allMaterials.filter((m) => m.courseId === course.id).map((item) => toSchoolResource(item, course)),
         );
         if (!mounted) return;
@@ -164,7 +173,7 @@ export function LibraryView({ onBrowseClasses }: { onBrowseClasses: () => void }
         setSavedIds(storageService.getSavedLibraryItems());
         try {
           const uploads = await getStudentUploads(currentUser.id);
-          if (mounted) setResources([...uploads.map(toUploadedResource), ...schoolResources, ...externalResources]);
+          if (mounted) setResources([...uploads.map((upload) => toUploadedResource(upload, currentUser.id)), ...schoolResources, ...externalResources]);
         } catch {
           if (mounted) error("Không tải được tài liệu đã gửi", "Bạn vẫn có thể tiếp tục dùng thư viện và thử tải lại trang.");
         }
@@ -257,10 +266,13 @@ export function LibraryView({ onBrowseClasses }: { onBrowseClasses: () => void }
         description: uploadDescription,
         file: selectedFile,
       });
-      setResources((current) => [toUploadedResource(upload), ...current]);
+      setResources((current) => [toUploadedResource(upload, currentUser.id), ...current]);
       setSourceFilter("mine");
       setUploadStep(3);
-      success("Đã tải lên & đồng bộ Kho dữ liệu AI", "Tài liệu đã được trích xuất văn bản gửi vào hàng đợi kiểm duyệt Kho tri thức AI (AI Corpus).");
+      success(
+        currentUser.role === "teacher" ? "Đã tải lên thư viện tài liệu" : "Đã tải lên & đồng bộ Kho dữ liệu AI",
+        currentUser.role === "teacher" ? "Tài liệu đã xuất hiện trong mục Đã tải lên và được lập chỉ mục cho AI Tutor." : "Tài liệu đã được trích xuất văn bản gửi vào hàng đợi kiểm duyệt Kho tri thức AI (AI Corpus).",
+      );
     } catch (uploadError) {
       error("Chưa thể lưu tài liệu", uploadError instanceof Error ? uploadError.message : "Hãy thử lại sau.");
     } finally {
@@ -273,7 +285,7 @@ export function LibraryView({ onBrowseClasses }: { onBrowseClasses: () => void }
       <header className="section-heading" style={{ margin: 0, alignItems: "center" }}>
         <div>
           <h2 style={{ marginBottom: 5 }}>Thư viện học tập</h2>
-          <p style={{ margin: 0, color: "#667085", fontSize: 14 }}>Tìm tài liệu trong lớp đã tham gia và nguồn học tập bên ngoài trường.</p>
+          <p style={{ margin: 0, color: "#667085", fontSize: 14 }}>{currentUser.role === "teacher" ? "Tìm tài liệu trong kho dùng chung, học liệu các lớp đang phụ trách và nguồn học tập bên ngoài." : "Tìm tài liệu trong kho dùng chung, lớp đã tham gia và nguồn học tập bên ngoài."}</p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <button type="button" onClick={() => setIsUploadOpen(true)} style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 9, border: 0, background: "#5B4BC4", color: "#FFFFFF", fontWeight: 700, cursor: "pointer" }}>
@@ -287,7 +299,7 @@ export function LibraryView({ onBrowseClasses }: { onBrowseClasses: () => void }
 
       <div style={{ padding: 20, borderRadius: 14, background: "linear-gradient(120deg,#EEEAFE,#F7F4FC 55%,#FCE8F3)", border: "1px solid #EEEAFE" }}>
         <div style={{ fontSize: 18, fontWeight: 750, color: "#2E3452" }}>Một nơi để gom tài liệu học tập</div>
-        <p style={{ margin: "6px 0 0", maxWidth: 670, fontSize: 14, lineHeight: 1.6, color: "#667085" }}>Lưu tài liệu quan trọng để xem lại nhanh. Tài liệu lớp học chỉ xuất hiện khi bạn đã tham gia lớp; nguồn bên ngoài mở tại trang cung cấp.</p>
+        <p style={{ margin: "6px 0 0", maxWidth: 670, fontSize: 14, lineHeight: 1.6, color: "#667085" }}>Tài liệu của giảng viên và sinh viên được hiển thị chung tại đây; tài liệu đang chờ duyệt chưa được AI sử dụng.</p>
       </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, borderBottom: "1px solid #E5E8F2", paddingBottom: 10 }}>
@@ -317,7 +329,7 @@ export function LibraryView({ onBrowseClasses }: { onBrowseClasses: () => void }
               <article key={resource.id} style={{ display: "flex", flexDirection: "column", minHeight: 205, padding: 16, border: "1px solid #E5E8F2", borderRadius: 12, background: "#FFFFFF", boxShadow: "0 5px 16px rgba(15,23,42,.035)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 13 }}>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 8px", borderRadius: 999, background: resource.source === "school" ? "#ecfdf5" : resource.source === "mine" ? "#F7F4FC" : "#F0F5FF", color: resource.source === "school" ? "#047857" : resource.source === "mine" ? "#8B5CF6" : "#4338CA", fontSize: 11, fontWeight: 750 }}>
-                    <Icon name={resource.source === "school" ? "book" : resource.source === "mine" ? "upload" : "arrow"} size={12} /> {resource.source === "school" ? "Trong trường" : resource.source === "mine" ? "Bạn đã tải lên" : "Ngoài trường"}
+                    <Icon name={resource.source === "school" ? "book" : resource.source === "mine" ? "upload" : "arrow"} size={12} /> {resource.source === "school" ? "Trong trường" : resource.source === "mine" ? resource.sourceName : "Ngoài trường"}
                   </span>
                   <button type="button" onClick={(event) => { event.stopPropagation(); toggleSaved(resource.id); }} aria-label={saved ? "Bỏ lưu tài liệu" : "Lưu tài liệu"} title={saved ? "Bỏ lưu" : "Lưu tài liệu"} style={{ display: "grid", placeItems: "center", width: 30, height: 30, border: "1px solid #E5E8F2", borderRadius: 8, background: saved ? "#fffbeb" : "#FFFFFF", color: saved ? "#d97706" : "#667085", cursor: "pointer" }}>
                     <Icon name="star" size={15} />
@@ -357,7 +369,7 @@ export function LibraryView({ onBrowseClasses }: { onBrowseClasses: () => void }
         />
       )}
 
-      <Modal isOpen={isUploadOpen} onClose={closeUpload} title="Tải tài liệu lên" subtitle="Chia sẻ tài liệu học tập bạn có quyền sử dụng" maxWidth="680px">
+      <Modal isOpen={isUploadOpen} onClose={closeUpload} title="Tải tài liệu lên" subtitle={currentUser.role === "teacher" ? "Thêm tài liệu vào thư viện và Kho dữ liệu AI" : "Chia sẻ tài liệu học tập bạn có quyền sử dụng"} maxWidth="680px">
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 20 }}>
           {["Chọn tệp", "Thông tin", "Hoàn tất"].map((label, index) => {
             const step = (index + 1) as 1 | 2 | 3;
@@ -379,7 +391,7 @@ export function LibraryView({ onBrowseClasses }: { onBrowseClasses: () => void }
             {selectedFile && <span style={{ color: "#5B4BC4", fontSize: 12, fontWeight: 700 }}>{formatFileSize(selectedFile.size)} · Nhấn để đổi tệp</span>}
           </label>
           <input id="student-library-file" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(event) => chooseFile(event.target.files?.[0])} style={{ display: "none" }} />
-          <div style={{ marginTop: 13, padding: 12, borderRadius: 9, background: "#F8F9FD", color: "#667085", fontSize: 12, lineHeight: 1.6 }}>Hệ thống sẽ tự động trích xuất văn bản của tệp để đồng bộ lên Kho dữ liệu AI (AI Corpus) trên máy chủ và lưu bản xem trước trong trình duyệt. Sau khi Quản trị viên / Giảng viên duyệt, tài liệu sẽ được lập chỉ mục huấn luyện cho AI Tutor.</div>
+          <div style={{ marginTop: 13, padding: 12, borderRadius: 9, background: "#F8F9FD", color: "#667085", fontSize: 12, lineHeight: 1.6 }}>{currentUser.role === "teacher" ? "Hệ thống sẽ trích xuất văn bản, lưu tài liệu vào thư viện và lập chỉ mục để AI Tutor có thể tham khảo." : "Hệ thống sẽ tự động trích xuất văn bản của tệp để đồng bộ lên Kho dữ liệu AI (AI Corpus) trên máy chủ và lưu bản xem trước trong trình duyệt. Sau khi Quản trị viên / Giảng viên duyệt, tài liệu sẽ được lập chỉ mục huấn luyện cho AI Tutor."}</div>
           <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 18 }}>
             <button type="button" disabled={!selectedFile} onClick={() => setUploadStep(2)} style={{ padding: "10px 16px", border: 0, borderRadius: 8, background: selectedFile ? "#5B4BC4" : "#E4E7F1", color: "#FFFFFF", fontWeight: 700, cursor: selectedFile ? "pointer" : "not-allowed" }}>Tiếp tục</button>
           </div>
@@ -415,7 +427,7 @@ export function LibraryView({ onBrowseClasses }: { onBrowseClasses: () => void }
         {uploadStep === 3 && <div style={{ padding: "14px 4px 4px", textAlign: "center" }}>
           <span style={{ display: "grid", placeItems: "center", width: 56, height: 56, margin: "0 auto 12px", borderRadius: 999, background: "#FCE8F3", color: "#CA5797" }}><Icon name="checkCircle" size={30} /></span>
           <h4 style={{ margin: "0 0 7px", color: "#2E3452", fontSize: 17 }}>Đã nhận tài liệu</h4>
-          <p style={{ margin: "0 auto", maxWidth: 430, color: "#667085", fontSize: 13, lineHeight: 1.65 }}>Tài liệu đang chờ duyệt và hiện chỉ hiển thị trong mục “Đã tải lên” của bạn. Bạn có thể mở bản xem trước hoặc tải lại tệp từ thư viện.</p>
+          <p style={{ margin: "0 auto", maxWidth: 430, color: "#667085", fontSize: 13, lineHeight: 1.65 }}>{currentUser.role === "teacher" ? "Tài liệu đã lưu và hiển thị trong mục “Đã tải lên” của thư viện. AI Tutor có thể tham khảo nội dung này." : "Tài liệu đang chờ duyệt và hiện chỉ hiển thị trong mục “Đã tải lên” của bạn. Bạn có thể mở bản xem trước hoặc tải lại tệp từ thư viện."}</p>
           <button type="button" onClick={closeUpload} style={{ marginTop: 18, padding: "10px 16px", border: 0, borderRadius: 8, background: "#5B4BC4", color: "#FFFFFF", fontWeight: 700, cursor: "pointer" }}>Về thư viện</button>
         </div>}
       </Modal>
@@ -466,7 +478,7 @@ function DocumentPreview({
 
     if (resource.fileBlob) {
       showBlob(resource.fileBlob, resource.fileName || resource.title);
-    } else if (resource.source === "mine" && resource.corpusId) {
+    } else if (resource.source === "mine" && resource.corpusId && resource.fileAvailable !== false) {
       apiClient.getCorpusFile(resource.corpusId)
         .then((blob) => showBlob(blob, resource.fileName || resource.title))
         .catch((previewError) => {
@@ -613,7 +625,7 @@ function DocumentPreview({
           <article style={{ boxSizing: "border-box", width: `min(${Math.round(820 * zoom / 100)}px, 100%)`, minHeight: Math.round(1060 * zoom / 100), padding: "72px clamp(28px, 8vw, 78px)", border: "1px solid #E5E8F2", borderRadius: 15, background: "#FFFFFF", boxShadow: "0 8px 30px rgba(15,23,42,.09)" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, paddingBottom: 16, borderBottom: "2px solid #2E3452" }}>
               <div style={{ color: "#5B4BC4", fontSize: 13, fontWeight: 800, letterSpacing: ".08em" }}>EDUMIND AI · THƯ VIỆN HỌC TẬP</div>
-              <div style={{ padding: "5px 8px", borderRadius: 6, background: resource.source === "school" ? "#ecfdf5" : resource.source === "mine" ? "#F7F4FC" : "#F0F5FF", color: resource.source === "school" ? "#047857" : resource.source === "mine" ? "#8B5CF6" : "#4338CA", fontSize: 11, fontWeight: 750 }}>{resource.source === "school" ? "TÀI LIỆU TRONG TRƯỜNG" : resource.source === "mine" ? "TÀI LIỆU BẠN ĐÃ TẢI LÊN" : "NGUỒN HỌC TẬP BÊN NGOÀI"}</div>
+              <div style={{ padding: "5px 8px", borderRadius: 6, background: resource.source === "school" ? "#ecfdf5" : resource.source === "mine" ? "#F7F4FC" : "#F0F5FF", color: resource.source === "school" ? "#047857" : resource.source === "mine" ? "#8B5CF6" : "#4338CA", fontSize: 11, fontWeight: 750 }}>{resource.source === "school" ? "TÀI LIỆU TRONG TRƯỜNG" : resource.source === "mine" ? "TÀI LIỆU ĐÃ TẢI LÊN" : "NGUỒN HỌC TẬP BÊN NGOÀI"}</div>
             </div>
             <div style={{ marginTop: 48 }}>
               <div style={{ color: "#667085", fontSize: 12, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase" }}>{resource.subject} · {resource.kind}</div>
