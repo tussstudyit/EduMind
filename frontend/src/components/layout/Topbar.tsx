@@ -7,18 +7,16 @@
 
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { storageService } from "@/services/storageService";
 import { Icon } from "@/components/ui/Icons";
 import { NotificationDrawer } from "./NotificationDrawer";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { apiClient } from "@/services/apiClient";
 
 interface TopbarProps {
-  onSearch?: (query: string) => void;
   onNavigate?: (view: string) => void;
 }
 
-export function Topbar({ onSearch, onNavigate }: TopbarProps) {
+export function Topbar({ onNavigate }: TopbarProps) {
   const { currentUser, role, isAuthenticated, signOut } = useAuth();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
@@ -27,28 +25,27 @@ export function Topbar({ onSearch, onNavigate }: TopbarProps) {
 
   useEffect(() => {
     let isMounted = true;
-    const local = storageService.getNotifications(currentUser.id);
-    if (!isAuthenticated) {
-      setUnreadCount(local.filter((notification) => !notification.isRead).length);
-      return () => {
-        isMounted = false;
-      };
-    }
+    const refreshUnreadCount = async () => {
+      if (!isAuthenticated) {
+        if (isMounted) setUnreadCount(0);
+        return;
+      }
 
-    apiClient
-      .getNotifications()
-      .then((serverNotifications) => {
+      try {
+        const serverNotifications = await apiClient.getNotifications();
         if (!isMounted) return;
-        const merged = new Map(local.map((notification) => [notification.id, notification]));
-        serverNotifications.forEach((notification) => merged.set(notification.id, notification));
-        setUnreadCount([...merged.values()].filter((notification) => !notification.isRead).length);
-      })
-      .catch(() => {
-        if (isMounted) setUnreadCount(local.filter((notification) => !notification.isRead).length);
-      });
+        setUnreadCount(serverNotifications.filter((notification) => !notification.isRead).length);
+      } catch {
+        if (isMounted) setUnreadCount(0);
+      }
+    };
+
+    void refreshUnreadCount();
+    const pollId = isAuthenticated ? window.setInterval(() => void refreshUnreadCount(), 15000) : undefined;
 
     return () => {
       isMounted = false;
+      if (pollId !== undefined) window.clearInterval(pollId);
     };
   }, [currentUser.id, isNotifOpen, isAuthenticated]);
 
@@ -61,33 +58,26 @@ export function Topbar({ onSearch, onNavigate }: TopbarProps) {
     : "Học viên";
 
   const roleColor = !isAuthenticated
-    ? { bg: "#f1f5f9", text: "#64748b", border: "#cbd5e1" }
+    ? { bg: "#F3F5FB", text: "#667085", border: "#E4E7F1" }
     : role === "admin"
     ? { bg: "#fee2e2", text: "#b91c1c", border: "#fca5a5" }
     : role === "teacher"
-    ? { bg: "#dbeafe", text: "#1d4ed8", border: "#93c5fd" }
+    ? { bg: "#DDEBFA", text: "#4338CA", border: "#9CC9F0" }
     : { bg: "#d1fae5", text: "#047857", border: "#6ee7b7" };
 
   return (
     <>
       <header className="topbar">
-        {/* Search Bar */}
-        <label className="search-box">
-          <Icon name="search" size={17} />
-          <input
-            type="search"
-            placeholder={
-              role === "admin"
-                ? "Tìm người dùng, môn học, nhật ký..."
-                : role === "teacher"
-                ? "Tìm khóa học, bài nộp, câu hỏi..."
-                : "Tìm khóa học, bài học, tài liệu..."
-            }
-            aria-label="Tìm kiếm hệ thống"
-            onChange={(e) => onSearch?.(e.target.value)}
-          />
-          <kbd>⌘ K</kbd>
-        </label>
+        <div className="topbar-context">
+          <span className="topbar-context-mark" aria-hidden="true" />
+          <span>
+            {role === "admin"
+              ? "Không gian quản trị"
+              : role === "teacher"
+              ? "Không gian giảng dạy"
+              : "Không gian học tập"}
+          </span>
+        </div>
 
         {/* Actions & Profile */}
         <div className="topbar-actions">
@@ -103,10 +93,10 @@ export function Topbar({ onSearch, onNavigate }: TopbarProps) {
               title={isAuthenticated ? "Mở tùy chọn tài khoản" : "Đăng nhập hoặc đăng ký"}
               style={{
                 padding: "5px 8px",
-                border: `1px solid ${isAccountMenuOpen ? "#c7d2fe" : "transparent"}`,
+                border: `1px solid ${isAccountMenuOpen ? "#DED8FF" : "transparent"}`,
                 borderRadius: "9px",
-                background: isAccountMenuOpen ? "#f8faff" : "transparent",
-                color: "#334155",
+                background: isAccountMenuOpen ? "#F8F9FD" : "transparent",
+                color: "#46516B",
                 textAlign: "left",
                 cursor: "pointer",
               }}
@@ -118,9 +108,9 @@ export function Topbar({ onSearch, onNavigate }: TopbarProps) {
                     role === "admin"
                       ? "linear-gradient(140deg, #fca5a5, #ef4444)"
                       : role === "teacher"
-                      ? "linear-gradient(140deg, #93c5fd, #3b82f6)"
+                      ? "linear-gradient(140deg, #9CC9F0, #6559DD)"
                       : "linear-gradient(140deg, #ffdfc6, #f2b89e)",
-                  color: role === "student" ? "#7e4537" : "#ffffff",
+                  color: role === "student" ? "#7e4537" : "#FFFFFF",
                 }}
               >
                 {isAuthenticated ? currentUser.avatar : "?"}
@@ -135,7 +125,7 @@ export function Topbar({ onSearch, onNavigate }: TopbarProps) {
                         borderRadius: "999px",
                         background: roleColor.bg,
                         color: roleColor.text,
-                        fontSize: "9px",
+                        fontSize: "10px",
                         fontWeight: 700,
                         whiteSpace: "nowrap",
                       }}
@@ -164,24 +154,24 @@ export function Topbar({ onSearch, onNavigate }: TopbarProps) {
                   right: 0,
                   width: "236px",
                   padding: "8px",
-                  border: "1px solid #e2e8f0",
+                  border: "1px solid #E5E8F2",
                   borderRadius: "10px",
-                  background: "#ffffff",
+                  background: "#FFFFFF",
                   boxShadow: "0 12px 32px rgba(15, 23, 42, .14)",
                 }}
               >
-                <div style={{ padding: "8px 10px 10px", borderBottom: "1px solid #f1f5f9", marginBottom: "6px" }}>
+                <div style={{ padding: "8px 10px 10px", borderBottom: "1px solid #F3F5FB", marginBottom: "6px" }}>
                   {isAuthenticated ? (
                     <>
-                      <strong style={{ display: "block", fontSize: "12px", color: "#1e293b", marginBottom: "2px" }}>
+                      <strong style={{ display: "block", fontSize: "13px", color: "#2E3452", marginBottom: "2px" }}>
                         {currentUser.name} ({roleLabel})
                       </strong>
-                      <span style={{ display: "block", fontSize: "10px", color: "#64748b", overflowWrap: "anywhere" }}>
+                      <span style={{ display: "block", fontSize: "11px", color: "#667085", overflowWrap: "anywhere" }}>
                         {currentUser.email}
                       </span>
                     </>
                   ) : (
-                    <strong style={{ display: "block", fontSize: "12px", color: "#1e293b" }}>
+                    <strong style={{ display: "block", fontSize: "13px", color: "#2E3452" }}>
                       Bạn chưa đăng nhập
                     </strong>
                   )}
@@ -247,13 +237,13 @@ export function Topbar({ onSearch, onNavigate }: TopbarProps) {
                   height: "18px",
                   borderRadius: "10px",
                   background: "#ef4444",
-                  color: "#ffffff",
-                  fontSize: "10px",
+                  color: "#FFFFFF",
+                  fontSize: "11px",
                   fontWeight: 800,
                   display: "grid",
                   placeItems: "center",
                   padding: "0 4px",
-                  border: "2px solid #ffffff",
+                  border: "2px solid #FFFFFF",
                   boxShadow: "0 2px 4px rgba(239, 68, 68, 0.3)",
                 }}
               >
@@ -286,8 +276,8 @@ const accountMenuItemStyle: React.CSSProperties = {
   border: 0,
   borderRadius: "7px",
   background: "transparent",
-  color: "#334155",
-  fontSize: "12px",
+  color: "#46516B",
+  fontSize: "13px",
   textAlign: "left",
   cursor: "pointer",
 };

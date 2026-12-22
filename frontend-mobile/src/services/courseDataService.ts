@@ -1,5 +1,4 @@
 import { apiClient } from "@/services/apiClient";
-import { storageService } from "@/services/storageService";
 import { Course, Enrollment, Lesson, Material, Subject, User, UserRole } from "@/types";
 
 type CourseInput = Partial<Course> & Pick<Course, "title" | "subjectId" | "teacherId">;
@@ -11,19 +10,43 @@ export const courseDataService = {
   },
 
   async getCourses(_role?: UserRole, _teacherId?: string): Promise<Course[]> {
-    try {
-      return await apiClient.getCourses();
-    } catch {
-      return [];
-    }
+    return apiClient.getCourses();
+  },
+
+  getCourse(courseId: string): Promise<Course> {
+    return apiClient.getCourse(courseId);
+  },
+
+  updateCourse(courseId: string, data: Parameters<typeof apiClient.updateCourse>[1]): Promise<Course> {
+    return apiClient.updateCourse(courseId, data);
+  },
+
+  getCourseReports(courseId?: string) {
+    return apiClient.getCourseReports(courseId);
+  },
+
+  submitCourseReport(courseId: string, data: Parameters<typeof apiClient.submitCourseReport>[1]) {
+    return apiClient.submitCourseReport(courseId, data);
+  },
+
+  moderateCourseReport(reportId: string, data: Parameters<typeof apiClient.moderateCourseReport>[1]) {
+    return apiClient.moderateCourseReport(reportId, data);
+  },
+
+  getTeacherDirectory(): Promise<User[]> {
+    return apiClient.getTeacherDirectory();
+  },
+
+  getTeacherReviews(teacherId?: string, courseId?: string) {
+    return apiClient.getTeacherReviews(teacherId, courseId);
+  },
+
+  submitTeacherReview(data: Parameters<typeof apiClient.submitTeacherReview>[0]) {
+    return apiClient.submitTeacherReview(data);
   },
 
   async getSubjects(includeHidden = false): Promise<Subject[]> {
-    try {
-      return await apiClient.getSubjects(includeHidden);
-    } catch {
-      return [];
-    }
+    return apiClient.getSubjects(includeHidden);
   },
 
   saveCourse(course: CourseInput): Promise<Course> {
@@ -62,11 +85,7 @@ export const courseDataService = {
   },
 
   async getLessons(courseId: string): Promise<Lesson[]> {
-    try {
-      return await apiClient.getLessons(courseId);
-    } catch {
-      return [];
-    }
+    return apiClient.getLessons(courseId);
   },
 
   saveLesson(lesson: LessonInput): Promise<Lesson> {
@@ -106,11 +125,7 @@ export const courseDataService = {
   },
 
   async getMaterials(courseId?: string, lessonId?: string): Promise<Material[]> {
-    try {
-      return await apiClient.getMaterials(courseId, lessonId);
-    } catch {
-      return [];
-    }
+    return apiClient.getMaterials(courseId, lessonId);
   },
 
   saveMaterial(
@@ -145,11 +160,7 @@ export const courseDataService = {
   },
 
   async getEnrollments(role: UserRole, userId?: string, courseId?: string): Promise<Enrollment[]> {
-    try {
-      return await apiClient.getEnrollments(role === "student" ? userId : undefined, courseId);
-    } catch {
-      return storageService.getEnrollments(userId, courseId);
-    }
+    return apiClient.getEnrollments(role === "student" ? userId : undefined, courseId);
   },
 
   enrollCourse(courseId: string, _student?: User): Promise<Enrollment> {

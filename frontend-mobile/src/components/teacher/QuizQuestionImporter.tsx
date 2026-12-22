@@ -23,9 +23,9 @@ const buttonStyle: React.CSSProperties = {
   padding: "9px 13px",
   border: "1px solid #dbe2ea",
   borderRadius: 8,
-  background: "#fff",
-  color: "#475569",
-  fontSize: 12,
+  background: "#FFFFFF",
+  color: "#667085",
+  fontSize: 13,
   fontWeight: 700,
   cursor: "pointer",
 };
@@ -130,14 +130,14 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
       if (parsed.length > 0) {
         setDrafts(parsed);
         setMessage(
-          `✅ AI Vision đã quét & biên dịch thành công ${parsed.length} câu hỏi từ "${imageName}". Hãy kiểm tra Bản xem trước Azota bên dưới, tích chọn đáp án đúng (●) và sửa nội dung nếu cần!`,
+          `✅ AI Vision đã quét và biên dịch ${parsed.length} câu hỏi từ "${imageName}". Hãy kiểm tra bản xem trước bên dưới, chọn đáp án đúng và sửa nội dung nếu cần.`,
         );
       } else if (recognized) {
         // Nếu ảnh đề thi dạng tự do, dùng AI chuyển hóa thành bộ câu hỏi trắc nghiệm
         const aiQuiz = await apiClient.rewriteQuizQuestionsWithAi({
           rawText: recognized,
           mode: "unstructured_to_quiz",
-          instruction: "Biên dịch văn bản quét từ đề thi thành câu hỏi trắc nghiệm chuẩn Azota",
+          instruction: "Biên dịch văn bản quét từ đề thi thành câu hỏi trắc nghiệm có đáp án",
         });
         setDrafts(aiQuiz.questions);
         setMessage(
@@ -164,7 +164,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
       const parsed = parseQuestionsFromText(sampleScannedQuiz);
       setDrafts(parsed);
       setMessage(
-        `✅ AI Vision đã quét và biên dịch ${parsed.length} câu hỏi vào Bản xem trước Azota bên dưới. Giảng viên có thể sửa câu hỏi, tích đáp án đúng và phát hành!`,
+        `✅ AI Vision đã biên dịch ${parsed.length} câu hỏi vào bản xem trước. Giảng viên có thể sửa câu hỏi, chọn đáp án đúng và phát hành.`,
       );
     } finally {
       setIsReadingFile(false);
@@ -434,7 +434,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
       subtitle="Tải file đề, dán nội dung hoặc yêu cầu AI tự động biên soạn & viết lại câu hỏi kèm lời giải thích."
       maxWidth="920px"
     >
-      <div style={{ display: "flex", gap: 8, marginBottom: 14, borderBottom: "1px solid #e2e8f0", flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: 8, marginBottom: 14, borderBottom: "1px solid #E5E8F2", flexWrap: "wrap" }}>
         {(
           [
             ["file", "📄 Tải file đề (Word/PDF)"],
@@ -453,10 +453,10 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
             style={{
               padding: "9px 14px",
               border: 0,
-              borderBottom: sourceMode === mode ? "2px solid #4f46e5" : "2px solid transparent",
+              borderBottom: sourceMode === mode ? "2px solid #5B4BC4" : "2px solid transparent",
               background: "transparent",
-              color: sourceMode === mode ? "#4338ca" : "#64748b",
-              fontSize: 12,
+              color: sourceMode === mode ? "#4338CA" : "#667085",
+              fontSize: 13,
               fontWeight: 750,
               cursor: "pointer",
             }}
@@ -472,10 +472,10 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
           marginBottom: 12,
           padding: "9px 12px",
           borderRadius: 8,
-          background: "linear-gradient(135deg, #eef2ff 0%, #ecfeff 100%)",
-          border: "1px solid #c7d2fe",
-          color: "#3730a3",
-          fontSize: 11,
+          background: "linear-gradient(135deg, #EEEAFE 0%, #FCE8F3 100%)",
+          border: "1px solid #DED8FF",
+          color: "#4338CA",
+          fontSize: 12,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
@@ -499,9 +499,9 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
               alignItems: "center",
               gap: 12,
               padding: 13,
-              border: "1px dashed #a5b4fc",
+              border: "1px dashed #DED8FF",
               borderRadius: 10,
-              background: "#fafaff",
+              background: "#FAF9FD",
               cursor: "pointer",
             }}
           >
@@ -512,19 +512,19 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                 width: 38,
                 height: 38,
                 borderRadius: 10,
-                background: "#eef2ff",
-                color: "#4f46e5",
+                background: "#EEEAFE",
+                color: "#5B4BC4",
               }}
             >
               <Icon name="upload" size={18} />
             </span>
             <span style={{ display: "grid", gap: 3, flex: 1 }}>
-              <strong style={{ color: "#334155", fontSize: 12 }}>
+              <strong style={{ color: "#46516B", fontSize: 13 }}>
                 {isReadingFile ? "Đang đọc tệp..." : fileName || "Chọn file đề thi hoặc tài liệu bài giảng"}
               </strong>
-              <span style={{ color: "#64748b", fontSize: 10 }}>DOCX, PDF, TXT hoặc MD · tối đa 20 MB</span>
+              <span style={{ color: "#667085", fontSize: 11 }}>DOCX, PDF, TXT hoặc MD · tối đa 20 MB</span>
             </span>
-            <span style={{ color: "#4f46e5", fontSize: 11, fontWeight: 750 }}>Chọn tệp</span>
+            <span style={{ color: "#5B4BC4", fontSize: 12, fontWeight: 750 }}>Chọn tệp</span>
           </label>
           <input
             id="quiz-import-file"
@@ -542,20 +542,20 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
             marginBottom: 12,
             padding: 14,
             borderRadius: 10,
-            border: "1px solid #c7d2fe",
-            background: "#f8fafc",
+            border: "1px solid #DED8FF",
+            background: "#F8F9FD",
             display: "flex",
             flexDirection: "column",
             gap: 12,
           }}
         >
-          <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 14, alignItems: "center" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 14, alignItems: "center" }} data-mobile-stack="true">
             <div
               style={{
                 width: "100%",
                 height: 210,
                 borderRadius: 10,
-                background: "#0f172a",
+                background: "#252843",
                 position: "relative",
                 overflow: "hidden",
                 display: "flex",
@@ -577,7 +577,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                   position: "absolute",
                   width: "80%",
                   height: "74%",
-                  border: "2px dashed #38bdf8",
+                  border: "2px dashed #6559DD",
                   borderRadius: 8,
                   display: "grid",
                   placeItems: "center",
@@ -587,8 +587,8 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                 <span
                   style={{
                     background: "rgba(15, 23, 42, 0.75)",
-                    color: "#e0f2fe",
-                    fontSize: 10.5,
+                    color: "#FCE8F3",
+                    fontSize: 11.5,
                     fontWeight: 700,
                     padding: "4px 10px",
                     borderRadius: 99,
@@ -600,11 +600,11 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <strong style={{ fontSize: 12.5, color: "#1e293b" }}>
+              <strong style={{ fontSize: 13.5, color: "#2E3452" }}>
                 📷 Quét đề thi bằng Thị giác máy tính (AI Vision Camera)
               </strong>
-              <p style={{ margin: 0, fontSize: 11, color: "#475569", lineHeight: 1.55 }}>
-                Giảng viên có thể dùng Camera Web chụp trực tiếp đề thi giấy hoặc tải ảnh chụp đề thi. AI tự động nhận diện, biên dịch lại câu hỏi & đáp án vào <strong>Bản xem trước chuẩn Azota</strong> để đánh dấu đáp án đúng và phát hành.
+              <p style={{ margin: 0, fontSize: 12, color: "#667085", lineHeight: 1.55 }}>
+                Giảng viên có thể chụp đề thi giấy bằng camera hoặc tải ảnh lên. AI nhận diện và chuyển nội dung thành câu hỏi có thể chỉnh sửa trước khi phát hành.
               </p>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <button
@@ -613,9 +613,9 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                   onClick={handleCaptureCameraExam}
                   style={{
                     ...buttonStyle,
-                    background: "#4f46e5",
-                    borderColor: "#4f46e5",
-                    color: "#fff",
+                    background: "#5B4BC4",
+                    borderColor: "#5B4BC4",
+                    color: "#FFFFFF",
                   }}
                 >
                   📸 Chụp đề từ Camera & Biên dịch AI
@@ -623,7 +623,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                 <button
                   type="button"
                   onClick={() => setCameraFacing((prev) => (prev === "environment" ? "user" : "environment"))}
-                  style={{ ...buttonStyle, background: "#eef2ff", borderColor: "#c7d2fe", color: "#4338ca" }}
+                  style={{ ...buttonStyle, background: "#EEEAFE", borderColor: "#DED8FF", color: "#4338CA" }}
                 >
                   🔄 Đổi Camera ({cameraFacing === "environment" ? "Sau" : "Trước"})
                 </button>
@@ -636,10 +636,10 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                   gap: 6,
                   padding: "8px 12px",
                   borderRadius: 8,
-                  border: "1px dashed #6366f1",
-                  background: "#fff",
-                  color: "#4338ca",
-                  fontSize: 11.5,
+                  border: "1px dashed #6559DD",
+                  background: "#FFFFFF",
+                  color: "#4338CA",
+                  fontSize: 12.5,
                   fontWeight: 700,
                   cursor: "pointer",
                   width: "fit-content",
@@ -664,34 +664,34 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
           style={{
             padding: 14,
             borderRadius: 10,
-            border: "1px solid #e0e7ff",
-            background: "#f8fafc",
+            border: "1px solid #EEEAFE",
+            background: "#F8F9FD",
             display: "flex",
             flexDirection: "column",
             gap: 12,
           }}
         >
-          <div style={{ display: "grid", gridTemplateColumns: "1.6fr 0.7fr 0.9fr 0.9fr", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1.6fr 0.7fr 0.9fr 0.9fr", gap: 10 }} data-mobile-stack="true">
             <div>
-              <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#46516B", marginBottom: 4 }}>
                 Chủ đề / Nội dung cần kiểm tra *
               </label>
               <input
                 value={aiTopic}
                 onChange={(e) => setAiTopic(e.target.value)}
                 placeholder="VD: Vòng lặp For, While và hàm đệ quy trong Python"
-                style={{ width: "100%", padding: "8px 10px", borderRadius: 7, border: "1px solid #cbd5e1", fontSize: 12, background: "#fff" }}
+                style={{ width: "100%", padding: "8px 10px", borderRadius: 7, border: "1px solid #E4E7F1", fontSize: 13, background: "#FFFFFF" }}
               />
             </div>
 
             <div>
-              <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#46516B", marginBottom: 4 }}>
                 Số lượng câu
               </label>
               <select
                 value={aiCount}
                 onChange={(e) => setAiCount(Number(e.target.value))}
-                style={{ width: "100%", padding: "8px 10px", borderRadius: 7, border: "1px solid #cbd5e1", fontSize: 12, background: "#fff" }}
+                style={{ width: "100%", padding: "8px 10px", borderRadius: 7, border: "1px solid #E4E7F1", fontSize: 13, background: "#FFFFFF" }}
               >
                 <option value={3}>3 câu hỏi</option>
                 <option value={5}>5 câu hỏi</option>
@@ -701,13 +701,13 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
             </div>
 
             <div>
-              <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#46516B", marginBottom: 4 }}>
                 Mức độ nhận thức
               </label>
               <select
                 value={aiDifficulty}
                 onChange={(e) => setAiDifficulty(e.target.value as typeof aiDifficulty)}
-                style={{ width: "100%", padding: "8px 10px", borderRadius: 7, border: "1px solid #cbd5e1", fontSize: 12, background: "#fff" }}
+                style={{ width: "100%", padding: "8px 10px", borderRadius: 7, border: "1px solid #E4E7F1", fontSize: 13, background: "#FFFFFF" }}
               >
                 <option value="beginner">Cơ bản (Nhận biết)</option>
                 <option value="intermediate">Trung bình (Thông hiểu)</option>
@@ -717,13 +717,13 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
             </div>
 
             <div>
-              <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+              <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#46516B", marginBottom: 4 }}>
                 Hình thức câu hỏi
               </label>
               <select
                 value={aiQuestionType}
                 onChange={(e) => setAiQuestionType(e.target.value as typeof aiQuestionType)}
-                style={{ width: "100%", padding: "8px 10px", borderRadius: 7, border: "1px solid #cbd5e1", fontSize: 12, background: "#fff" }}
+                style={{ width: "100%", padding: "8px 10px", borderRadius: 7, border: "1px solid #E4E7F1", fontSize: 13, background: "#FFFFFF" }}
               >
                 <option value="multiple_choice">Trắc nghiệm (4 đáp án)</option>
                 <option value="essay">Tự luận</option>
@@ -733,7 +733,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+            <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#667085", marginBottom: 4 }}>
               Ngữ liệu / Nội dung bài giảng tham khảo (Không bắt buộc — có thể lấy từ file đã tải lên)
             </label>
             <textarea
@@ -745,11 +745,11 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                 boxSizing: "border-box",
                 width: "100%",
                 padding: 10,
-                border: "1px solid #cbd5e1",
+                border: "1px solid #E4E7F1",
                 borderRadius: 8,
-                fontSize: 11.5,
+                fontSize: 12.5,
                 fontFamily: "inherit",
-                background: "#fff",
+                background: "#FFFFFF",
               }}
             />
           </div>
@@ -761,9 +761,9 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
               onClick={() => void handleAiGenerateByTopic()}
               style={{
                 ...buttonStyle,
-                background: "linear-gradient(135deg, #4f46e5, #7c3aed)",
-                borderColor: "#4f46e5",
-                color: "#fff",
+                background: "linear-gradient(135deg, #5B4BC4, #8B5CF6)",
+                borderColor: "#5B4BC4",
+                color: "#FFFFFF",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 6,
@@ -778,7 +778,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
       ) : (
         <>
           {sourceMode === "paste" && (
-            <p style={{ margin: "0 0 8px", color: "#64748b", fontSize: 11 }}>
+            <p style={{ margin: "0 0 8px", color: "#667085", fontSize: 12 }}>
               Gõ trực tiếp hoặc dán nội dung câu hỏi vào ô dưới đây — hệ thống sẽ <strong>tự động tách câu hỏi & đáp án ra Bản xem trước</strong> ngay bên dưới để giảng viên chọn đáp án đúng và chỉnh sửa!
             </p>
           )}
@@ -804,11 +804,11 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
               width: "100%",
               resize: "vertical",
               padding: 11,
-              border: "1px solid #cbd5e1",
+              border: "1px solid #E4E7F1",
               borderRadius: 9,
-              color: "#1e293b",
+              color: "#2E3452",
               fontFamily: "inherit",
-              fontSize: 12,
+              fontSize: 13,
               lineHeight: 1.6,
             }}
           />
@@ -823,7 +823,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
               marginTop: 10,
             }}
           >
-            <span style={{ color: "#64748b", fontSize: 10.5 }}>
+            <span style={{ color: "#667085", fontSize: 11.5 }}>
               Hệ thống tự động dựng Bản xem trước khi gõ hoặc tải file. Có thể thêm câu thủ công hoặc dùng AI chuẩn hóa.
             </span>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -832,9 +832,9 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                 onClick={handleAddBlankDraft}
                 style={{
                   ...buttonStyle,
-                  background: "#f8fafc",
-                  borderColor: "#cbd5e1",
-                  color: "#334155",
+                  background: "#F8F9FD",
+                  borderColor: "#E4E7F1",
+                  color: "#46516B",
                 }}
               >
                 + Thêm câu thủ công vào Bản xem trước
@@ -845,9 +845,9 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                 disabled={isReadingFile || isAiRunning || !sourceText.trim()}
                 style={{
                   ...buttonStyle,
-                  background: "#ffffff",
-                  borderColor: "#4f46e5",
-                  color: "#4f46e5",
+                  background: "#FFFFFF",
+                  borderColor: "#5B4BC4",
+                  color: "#5B4BC4",
                   opacity: isReadingFile || isAiRunning || !sourceText.trim() ? 0.55 : 1,
                 }}
               >
@@ -859,9 +859,9 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                 disabled={isReadingFile || isAiRunning || !sourceText.trim()}
                 style={{
                   ...buttonStyle,
-                  background: "linear-gradient(135deg, #4f46e5, #7c3aed)",
-                  borderColor: "#4f46e5",
-                  color: "#fff",
+                  background: "linear-gradient(135deg, #5B4BC4, #8B5CF6)",
+                  borderColor: "#5B4BC4",
+                  color: "#FFFFFF",
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 6,
@@ -885,7 +885,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
             borderRadius: 8,
             background: drafts.length ? "#ecfdf5" : "#fffbeb",
             color: drafts.length ? "#047857" : "#92400e",
-            fontSize: 11,
+            fontSize: 12,
             lineHeight: 1.5,
           }}
         >
@@ -901,8 +901,8 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
               marginTop: 14,
               padding: "10px 14px",
               borderRadius: 10,
-              background: "#f5f3ff",
-              border: "1px solid #ddd6fe",
+              background: "#F7F4FC",
+              border: "1px solid #DED8FF",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
@@ -911,10 +911,10 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
             }}
           >
             <div>
-              <div style={{ fontSize: 12, fontWeight: 800, color: "#3730a3" }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#4338CA" }}>
                 👁️ BẢN XEM TRƯỚC CÂU HỎI & ĐÁP ÁN ({drafts.length} câu — Tổng: {totalPreviewPoints.toFixed(1)} điểm)
               </div>
-              <div style={{ fontSize: 10.5, color: "#5b21b6", marginTop: 2 }}>
+              <div style={{ fontSize: 11.5, color: "#8B5CF6", marginTop: 2 }}>
                 Tích chọn nút tròn (●) ở phương án đúng, sửa trực tiếp nội dung câu hỏi/đáp án nếu sai trước khi phát hành.
               </div>
             </div>
@@ -925,10 +925,10 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                 style={{
                   padding: "5px 10px",
                   borderRadius: 6,
-                  border: "1px solid #a5b4fc",
-                  background: "#eef2ff",
-                  color: "#3730a3",
-                  fontSize: 10.5,
+                  border: "1px solid #DED8FF",
+                  background: "#EEEAFE",
+                  color: "#4338CA",
+                  fontSize: 11.5,
                   fontWeight: 700,
                   cursor: "pointer",
                 }}
@@ -941,10 +941,10 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                 style={{
                   padding: "5px 10px",
                   borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  background: "#fff",
-                  color: "#334155",
-                  fontSize: 10.5,
+                  border: "1px solid #E4E7F1",
+                  background: "#FFFFFF",
+                  color: "#46516B",
+                  fontSize: 11.5,
                   fontWeight: 700,
                   cursor: "pointer",
                 }}
@@ -958,10 +958,10 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                 style={{
                   padding: "5px 10px",
                   borderRadius: 6,
-                  border: "1px solid #c7d2fe",
-                  background: "#fff",
-                  color: "#4338ca",
-                  fontSize: 10.5,
+                  border: "1px solid #DED8FF",
+                  background: "#FFFFFF",
+                  color: "#4338CA",
+                  fontSize: 11.5,
                   fontWeight: 700,
                   cursor: isAiRunning ? "wait" : "pointer",
                 }}
@@ -975,10 +975,10 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                 style={{
                   padding: "5px 10px",
                   borderRadius: 6,
-                  border: "1px solid #c7d2fe",
-                  background: "#fff",
-                  color: "#0e7490",
-                  fontSize: 10.5,
+                  border: "1px solid #DED8FF",
+                  background: "#FFFFFF",
+                  color: "#CA5797",
+                  fontSize: 11.5,
                   fontWeight: 700,
                   cursor: isAiRunning ? "wait" : "pointer",
                 }}
@@ -1004,9 +1004,9 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                 key={index}
                 style={{
                   padding: 14,
-                  border: "1px solid #cbd5e1",
+                  border: "1px solid #E4E7F1",
                   borderRadius: 12,
-                  background: "#fff",
+                  background: "#FFFFFF",
                   boxShadow: "0 1px 3px rgba(15,23,42,0.04)",
                 }}
               >
@@ -1025,9 +1025,9 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                       style={{
                         padding: "3px 9px",
                         borderRadius: 6,
-                        background: "#eef2ff",
-                        color: "#3730a3",
-                        fontSize: 11.5,
+                        background: "#EEEAFE",
+                        color: "#4338CA",
+                        fontSize: 12.5,
                         fontWeight: 800,
                       }}
                     >
@@ -1058,11 +1058,11 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                       style={{
                         padding: "4px 8px",
                         borderRadius: 6,
-                        border: "1px solid #cbd5e1",
-                        fontSize: 11,
+                        border: "1px solid #E4E7F1",
+                        fontSize: 12,
                         fontWeight: 600,
-                        color: "#334155",
-                        background: "#f8fafc",
+                        color: "#46516B",
+                        background: "#F8F9FD",
                       }}
                     >
                       <option value="multiple_choice">Trắc nghiệm (Chấm tự động)</option>
@@ -1078,17 +1078,17 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                       style={{
                         padding: "4px 8px",
                         borderRadius: 6,
-                        border: "1px solid #ddd6fe",
-                        background: "#f5f3ff",
-                        color: "#6d28d9",
-                        fontSize: 10.5,
+                        border: "1px solid #DED8FF",
+                        background: "#F7F4FC",
+                        color: "#8B5CF6",
+                        fontSize: 11.5,
                         fontWeight: 700,
                         cursor: isAiRunning ? "wait" : "pointer",
                       }}
                     >
                       ✨ AI Viết lại
                     </button>
-                    <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, color: "#475569" }}>
+                    <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, fontWeight: 700, color: "#667085" }}>
                       Điểm:
                       <input
                         aria-label={`Điểm câu ${index + 1}`}
@@ -1100,9 +1100,9 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                         style={{
                           width: 64,
                           padding: "4px 7px",
-                          border: "1px solid #cbd5e1",
+                          border: "1px solid #E4E7F1",
                           borderRadius: 6,
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: 700,
                         }}
                       />
@@ -1117,7 +1117,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                         border: "1px solid #fecaca",
                         background: "#fef2f2",
                         color: "#dc2626",
-                        fontSize: 10.5,
+                        fontSize: 11.5,
                         fontWeight: 700,
                         cursor: "pointer",
                       }}
@@ -1137,12 +1137,12 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                     boxSizing: "border-box",
                     width: "100%",
                     padding: 9,
-                    border: "1px solid #cbd5e1",
+                    border: "1px solid #E4E7F1",
                     borderRadius: 8,
                     fontFamily: "inherit",
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: 600,
-                    color: "#0f172a",
+                    color: "#252843",
                     lineHeight: 1.5,
                   }}
                 />
@@ -1157,7 +1157,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                         marginBottom: 6,
                       }}
                     >
-                      <span style={{ fontSize: 10.5, fontWeight: 700, color: "#475569" }}>
+                      <span style={{ fontSize: 11.5, fontWeight: 700, color: "#667085" }}>
                         Tích chọn đáp án đúng và chỉnh sửa nội dung các phương án:
                       </span>
                       {draft.options.length < 6 && (
@@ -1167,10 +1167,10 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                           style={{
                             padding: "2px 8px",
                             borderRadius: 5,
-                            border: "1px solid #cbd5e1",
-                            background: "#f8fafc",
-                            color: "#334155",
-                            fontSize: 10,
+                            border: "1px solid #E4E7F1",
+                            background: "#F8F9FD",
+                            color: "#46516B",
+                            fontSize: 11,
                             fontWeight: 700,
                             cursor: "pointer",
                           }}
@@ -1190,9 +1190,9 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                               alignItems: "center",
                               gap: 7,
                               padding: "7px 9px",
-                              border: isCorrect ? "2px solid #10b981" : "1px solid #e2e8f0",
+                              border: isCorrect ? "2px solid #10b981" : "1px solid #E5E8F2",
                               borderRadius: 8,
-                              background: isCorrect ? "#ecfdf5" : "#fff",
+                              background: isCorrect ? "#ecfdf5" : "#FFFFFF",
                             }}
                           >
                             <input
@@ -1206,8 +1206,8 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                             <span
                               onClick={() => updateDraft(index, { correctOptionLabel: option.label })}
                               style={{
-                                color: isCorrect ? "#047857" : "#64748b",
-                                fontSize: 11.5,
+                                color: isCorrect ? "#047857" : "#667085",
+                                fontSize: 12.5,
                                 fontWeight: 800,
                                 cursor: "pointer",
                               }}
@@ -1229,17 +1229,17 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                                 padding: "4px 6px",
                                 border: "1px solid transparent",
                                 borderRadius: 5,
-                                background: isCorrect ? "#d1fae5" : "#f8fafc",
+                                background: isCorrect ? "#d1fae5" : "#F8F9FD",
                                 outline: 0,
-                                fontSize: 11.5,
+                                fontSize: 12.5,
                                 fontWeight: isCorrect ? 700 : 500,
-                                color: "#0f172a",
+                                color: "#252843",
                               }}
                             />
                             {isCorrect && (
                               <span
                                 style={{
-                                  fontSize: 9.5,
+                                  fontSize: 10.5,
                                   fontWeight: 800,
                                   color: "#047857",
                                   background: "#a7f3d0",
@@ -1259,9 +1259,9 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                                 style={{
                                   border: 0,
                                   background: "transparent",
-                                  color: "#94a3b8",
+                                  color: "#8E98AC",
                                   cursor: "pointer",
-                                  fontSize: 13,
+                                  fontSize: 14,
                                   fontWeight: 700,
                                   padding: "0 3px",
                                 }}
@@ -1273,7 +1273,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                         );
                       })}
                       {!draft.correctOptionLabel && (
-                        <div style={{ gridColumn: "1 / -1", color: "#b45309", fontSize: 10.5, fontWeight: 700 }}>
+                        <div style={{ gridColumn: "1 / -1", color: "#b45309", fontSize: 11.5, fontWeight: 700 }}>
                           ⚠️ Chưa chọn đáp án đúng. Hãy tích chọn 1 đáp án để hệ thống chấm điểm tự động!
                         </div>
                       )}
@@ -1289,10 +1289,10 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                     width: "100%",
                     marginTop: 8,
                     padding: "7px 9px",
-                    border: "1px solid #e2e8f0",
+                    border: "1px solid #E5E8F2",
                     borderRadius: 7,
-                    fontSize: 11,
-                    color: "#475569",
+                    fontSize: 12,
+                    color: "#667085",
                   }}
                 />
               </article>
@@ -1301,8 +1301,8 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
         </>
       )}
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 16, paddingTop: 12, borderTop: "1px solid #e2e8f0" }}>
-        <div style={{ fontSize: 11, color: "#64748b" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 16, paddingTop: 12, borderTop: "1px solid #E5E8F2" }}>
+        <div style={{ fontSize: 12, color: "#667085" }}>
           {drafts.length > 0
             ? `Đã sẵn sàng ${drafts.length} câu hỏi (${totalPreviewPoints.toFixed(1)} điểm).`
             : "Hãy tải file hoặc gõ nội dung để xem trước câu hỏi."}
@@ -1317,9 +1317,9 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
             onClick={() => handleImport(false)}
             style={{
               ...buttonStyle,
-              borderColor: "#4f46e5",
-              background: "#eef2ff",
-              color: "#4338ca",
+              borderColor: "#5B4BC4",
+              background: "#EEEAFE",
+              color: "#4338CA",
               opacity: !drafts.length || drafts.some((draft) => !draft.content.trim()) ? 0.55 : 1,
             }}
           >
@@ -1333,7 +1333,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
               ...buttonStyle,
               borderColor: "#059669",
               background: "linear-gradient(135deg, #059669, #10b981)",
-              color: "#fff",
+              color: "#FFFFFF",
               opacity: !drafts.length || drafts.some((draft) => !draft.content.trim()) ? 0.55 : 1,
             }}
           >

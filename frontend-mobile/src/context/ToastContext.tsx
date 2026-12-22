@@ -78,22 +78,22 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               gap: "12px",
               padding: "12px 16px",
               borderRadius: "10px",
-              background: "#ffffff",
-              border: "1px solid #e2e8f0",
+              background: "#FFFFFF",
+              border: "1px solid #E5E8F2",
               boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
               animation: "slideIn 0.25s ease-out",
             }}
           >
             <div style={{ marginTop: "2px", flexShrink: 0 }}>
-              {t.type === "success" && <span style={{ color: "#06b6d4" }}><Icon name="checkCircle" size={18} /></span>}
+              {t.type === "success" && <span style={{ color: "#E879B8" }}><Icon name="checkCircle" size={18} /></span>}
               {t.type === "error" && <span style={{ color: "#ef4444" }}><Icon name="alertCircle" size={18} /></span>}
               {t.type === "warning" && <span style={{ color: "#f59e0b" }}><Icon name="alertCircle" size={18} /></span>}
-              {t.type === "info" && <span style={{ color: "#6366f1" }}><Icon name="sparkles" size={18} /></span>}
+              {t.type === "info" && <span style={{ color: "#6559DD" }}><Icon name="sparkles" size={18} /></span>}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: "13px", fontWeight: 650, color: "#1e293b" }}>{t.title}</div>
+              <div style={{ fontSize: "14px", fontWeight: 650, color: "#2E3452" }}>{t.title}</div>
               {t.message && (
-                <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px", lineHeight: "1.4" }}>
+                <div style={{ fontSize: "12px", color: "#667085", marginTop: "2px", lineHeight: "1.4" }}>
                   {t.message}
                 </div>
               )}
@@ -104,7 +104,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 background: "transparent",
                 border: "none",
                 cursor: "pointer",
-                color: "#94a3b8",
+                color: "#8E98AC",
                 padding: "2px",
                 borderRadius: "4px",
               }}

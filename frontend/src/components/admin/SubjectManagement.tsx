@@ -239,7 +239,7 @@ export function SubjectManagement() {
         <button
           onClick={handleOpenCreateSubject}
           className="quick-action"
-          style={{ cursor: "pointer", background: "#4f46e5", color: "#fff", borderColor: "#4f46e5" }}
+          style={{ cursor: "pointer", background: "#5B4BC4", color: "#FFFFFF", borderColor: "#5B4BC4" }}
         >
           <span>+</span> Thêm môn học mới
         </button>
@@ -249,17 +249,17 @@ export function SubjectManagement() {
       <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: "20px", alignItems: "start" }}>
         {/* Left: Subjects List */}
         <div className="panel" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-          <strong style={{ fontSize: "13px", color: "#1e293b" }}>
+          <strong style={{ fontSize: "14px", color: "#2E3452" }}>
             Danh sách Môn học ({subjects.length})
           </strong>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             {isLoading ? (
-              <div style={{ padding: "20px", textAlign: "center", color: "#94a3b8", fontSize: "12px" }}>
+              <div style={{ padding: "20px", textAlign: "center", color: "#8E98AC", fontSize: "13px" }}>
                 Đang tải danh sách môn học...
               </div>
             ) : subjects.length === 0 ? (
-              <div style={{ padding: "24px 12px", textAlign: "center", color: "#94a3b8", fontSize: "12px" }}>
+              <div style={{ padding: "24px 12px", textAlign: "center", color: "#8E98AC", fontSize: "13px" }}>
                 Chưa có môn học nào trong hệ thống. Bấm &quot;+ Thêm môn học mới&quot; để tạo.
               </div>
             ) : (
@@ -272,8 +272,8 @@ export function SubjectManagement() {
                     style={{
                       padding: "12px",
                       borderRadius: "10px",
-                      border: isSelected ? "1.5px solid #4f46e5" : "1px solid #e2e8f0",
-                      background: isSelected ? "#f5f3ff" : sub.isHidden ? "#f8fafc" : "#ffffff",
+                      border: isSelected ? "1.5px solid #5B4BC4" : "1px solid #E5E8F2",
+                      background: isSelected ? "#F7F4FC" : sub.isHidden ? "#F8F9FD" : "#FFFFFF",
                       cursor: "pointer",
                       display: "flex",
                       flexDirection: "column",
@@ -288,9 +288,9 @@ export function SubjectManagement() {
                           style={{
                             padding: "2px 6px",
                             borderRadius: "4px",
-                            background: isSelected ? "#4f46e5" : "#e2e8f0",
-                            color: isSelected ? "#ffffff" : "#475569",
-                            fontSize: "9px",
+                            background: isSelected ? "#5B4BC4" : "#E5E8F2",
+                            color: isSelected ? "#FFFFFF" : "#667085",
+                            fontSize: "10px",
                             fontWeight: 800,
                           }}
                         >
@@ -303,7 +303,7 @@ export function SubjectManagement() {
                               borderRadius: "4px",
                               background: "#fee2e2",
                               color: "#dc2626",
-                              fontSize: "8.5px",
+                              fontSize: "9.5px",
                               fontWeight: 700,
                             }}
                           >
@@ -323,9 +323,9 @@ export function SubjectManagement() {
                           style={{
                             padding: "4px",
                             borderRadius: "4px",
-                            background: "#fff",
-                            border: "1px solid #e2e8f0",
-                            color: sub.isHidden ? "#d97706" : "#64748b",
+                            background: "#FFFFFF",
+                            border: "1px solid #E5E8F2",
+                            color: sub.isHidden ? "#d97706" : "#667085",
                             cursor: "pointer",
                           }}
                         >
@@ -340,9 +340,9 @@ export function SubjectManagement() {
                           style={{
                             padding: "4px",
                             borderRadius: "4px",
-                            background: "#fff",
-                            border: "1px solid #e2e8f0",
-                            color: "#4f46e5",
+                            background: "#FFFFFF",
+                            border: "1px solid #E5E8F2",
+                            color: "#5B4BC4",
                             cursor: "pointer",
                           }}
                         >
@@ -368,10 +368,10 @@ export function SubjectManagement() {
                       </div>
                     </div>
 
-                    <strong style={{ fontSize: "12.5px", color: "#1e293b", margin: "2px 0" }}>
+                    <strong style={{ fontSize: "13.5px", color: "#2E3452", margin: "2px 0" }}>
                       {sub.name}
                     </strong>
-                    <div style={{ fontSize: "10.5px", color: "#94a3b8" }}>
+                    <div style={{ fontSize: "11.5px", color: "#8E98AC" }}>
                       {sub.topicCount || 0} Chủ đề con · {sub.courseCount || 0} Khóa học
                     </div>
                   </div>
@@ -389,8 +389,8 @@ export function SubjectManagement() {
               style={{
                 padding: "16px 20px",
                 borderRadius: "12px",
-                background: "#ffffff",
-                border: "1px solid #e2e8f0",
+                background: "#FFFFFF",
+                border: "1px solid #E5E8F2",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
@@ -398,17 +398,17 @@ export function SubjectManagement() {
             >
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <span style={{ fontSize: "11px", fontWeight: 800, color: "#6366f1" }}>
+                  <span style={{ fontSize: "12px", fontWeight: 800, color: "#6559DD" }}>
                     {selectedSubject.code}
                   </span>
                   {selectedSubject.isHidden && (
-                    <span style={{ padding: "2px 6px", borderRadius: "4px", background: "#fee2e2", color: "#dc2626", fontSize: "9px", fontWeight: 700 }}>
+                    <span style={{ padding: "2px 6px", borderRadius: "4px", background: "#fee2e2", color: "#dc2626", fontSize: "10px", fontWeight: 700 }}>
                       ẨN KHỎI HỌC SINH
                     </span>
                   )}
                 </div>
-                <h2 style={{ margin: "4px 0", fontSize: "17px", color: "#1e293b" }}>{selectedSubject.name}</h2>
-                <p style={{ margin: 0, fontSize: "12px", color: "#64748b" }}>{selectedSubject.description}</p>
+                <h2 style={{ margin: "4px 0", fontSize: "17px", color: "#2E3452" }}>{selectedSubject.name}</h2>
+                <p style={{ margin: 0, fontSize: "13px", color: "#667085" }}>{selectedSubject.description}</p>
               </div>
 
               <div style={{ display: "flex", gap: "8px" }}>
@@ -417,10 +417,10 @@ export function SubjectManagement() {
                   style={{
                     padding: "6px 12px",
                     borderRadius: "6px",
-                    border: "1px solid #cbd5e1",
+                    border: "1px solid #E4E7F1",
                     background: selectedSubject.isHidden ? "#ecfdf5" : "#fffbeb",
                     color: selectedSubject.isHidden ? "#065f46" : "#b45309",
-                    fontSize: "11px",
+                    fontSize: "12px",
                     fontWeight: 700,
                     cursor: "pointer",
                   }}
@@ -440,7 +440,7 @@ export function SubjectManagement() {
                 <button
                   onClick={handleOpenCreateTopic}
                   className="quick-action"
-                  style={{ cursor: "pointer", background: "#4f46e5", color: "#fff", borderColor: "#4f46e5" }}
+                  style={{ cursor: "pointer", background: "#5B4BC4", color: "#FFFFFF", borderColor: "#5B4BC4" }}
                 >
                   <span>+</span> Thêm chủ đề con
                 </button>
@@ -448,7 +448,7 @@ export function SubjectManagement() {
 
               <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                 {topics.length === 0 ? (
-                  <div style={{ padding: "30px", textAlign: "center", color: "#94a3b8", fontSize: "12px" }}>
+                  <div style={{ padding: "30px", textAlign: "center", color: "#8E98AC", fontSize: "13px" }}>
                     Chưa có chủ đề con nào. Hãy bấm &quot;+ Thêm chủ đề con&quot; để thiết lập khung kiến thức.
                   </div>
                 ) : (
@@ -458,8 +458,8 @@ export function SubjectManagement() {
                       style={{
                         padding: "12px 14px",
                         borderRadius: "8px",
-                        background: t.isHidden ? "#f8fafc" : "#ffffff",
-                        border: t.isHidden ? "1px dashed #cbd5e1" : "1px solid #e2e8f0",
+                        background: t.isHidden ? "#F8F9FD" : "#FFFFFF",
+                        border: t.isHidden ? "1px dashed #E4E7F1" : "1px solid #E5E8F2",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
@@ -473,9 +473,9 @@ export function SubjectManagement() {
                             width: "24px",
                             height: "24px",
                             borderRadius: "50%",
-                            background: "#e0e7ff",
-                            color: "#3730a3",
-                            fontSize: "11px",
+                            background: "#EEEAFE",
+                            color: "#4338CA",
+                            fontSize: "12px",
                             fontWeight: 800,
                             display: "grid",
                             placeItems: "center",
@@ -485,12 +485,12 @@ export function SubjectManagement() {
                         </span>
                         <div>
                           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                            <strong style={{ fontSize: "12.5px", color: "#1e293b" }}>{t.name}</strong>
+                            <strong style={{ fontSize: "13.5px", color: "#2E3452" }}>{t.name}</strong>
                             {t.isHidden && (
-                              <span style={{ fontSize: "9px", color: "#dc2626", fontWeight: 700 }}>[ĐÃ ẨN]</span>
+                              <span style={{ fontSize: "10px", color: "#dc2626", fontWeight: 700 }}>[ĐÃ ẨN]</span>
                             )}
                           </div>
-                          <p style={{ margin: "2px 0 0", fontSize: "11px", color: "#64748b" }}>
+                          <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#667085" }}>
                             {t.description || "Không có mô tả."}
                           </p>
                         </div>
@@ -504,9 +504,9 @@ export function SubjectManagement() {
                           style={{
                             padding: "4px 8px",
                             borderRadius: "4px",
-                            border: "1px solid #e2e8f0",
-                            background: "#fff",
-                            color: t.isHidden ? "#d97706" : "#64748b",
+                            border: "1px solid #E5E8F2",
+                            background: "#FFFFFF",
+                            color: t.isHidden ? "#d97706" : "#667085",
                             cursor: "pointer",
                           }}
                         >
@@ -518,9 +518,9 @@ export function SubjectManagement() {
                           style={{
                             padding: "4px 8px",
                             borderRadius: "4px",
-                            border: "1px solid #e2e8f0",
-                            background: "#fff",
-                            color: "#4f46e5",
+                            border: "1px solid #E5E8F2",
+                            background: "#FFFFFF",
+                            color: "#5B4BC4",
                             cursor: "pointer",
                           }}
                         >
@@ -548,7 +548,7 @@ export function SubjectManagement() {
             </div>
           </div>
         ) : (
-          <div className="panel" style={{ padding: "40px 24px", textAlign: "center", color: "#94a3b8", fontSize: "13px" }}>
+          <div className="panel" style={{ padding: "40px 24px", textAlign: "center", color: "#8E98AC", fontSize: "14px" }}>
             Chọn hoặc thêm mới một môn học ở cột bên trái để quản lý danh sách chủ đề con.
           </div>
         )}
@@ -564,7 +564,7 @@ export function SubjectManagement() {
         <form onSubmit={handleSaveSubject} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: "10px" }}>
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Mã môn học *
               </label>
               <input
@@ -573,11 +573,11 @@ export function SubjectManagement() {
                 placeholder="Vd: CS101"
                 value={formCode}
                 onChange={(e) => setFormCode(e.target.value)}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
               />
             </div>
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Tên môn học *
               </label>
               <input
@@ -586,13 +586,13 @@ export function SubjectManagement() {
                 placeholder="Vd: Lập trình máy tính & Thuật toán"
                 value={formName}
                 onChange={(e) => setFormName(e.target.value)}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
               />
             </div>
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Mô tả chi tiết
             </label>
             <textarea
@@ -600,7 +600,7 @@ export function SubjectManagement() {
               placeholder="Giới thiệu định hướng môn học..."
               value={formDesc}
               onChange={(e) => setFormDesc(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
             />
           </div>
 
@@ -612,7 +612,7 @@ export function SubjectManagement() {
               onChange={(e) => setFormHidden(e.target.checked)}
               style={{ cursor: "pointer" }}
             />
-            <label htmlFor="chk-sub-hidden" style={{ fontSize: "12px", color: "#475569", cursor: "pointer" }}>
+            <label htmlFor="chk-sub-hidden" style={{ fontSize: "13px", color: "#667085", cursor: "pointer" }}>
               Ẩn môn học này tạm thời (Học viên sẽ không thấy trên danh mục)
             </label>
           </div>
@@ -621,13 +621,13 @@ export function SubjectManagement() {
             <button
               type="button"
               onClick={() => setIsSubjectModalOpen(false)}
-              style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", fontSize: "12px", cursor: "pointer" }}
+              style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #E4E7F1", background: "#F8F9FD", fontSize: "13px", cursor: "pointer" }}
             >
               Hủy
             </button>
             <button
               type="submit"
-              style={{ padding: "8px 16px", borderRadius: "8px", background: "#4f46e5", color: "#fff", border: "none", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}
+              style={{ padding: "8px 16px", borderRadius: "8px", background: "#5B4BC4", color: "#FFFFFF", border: "none", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}
             >
               {editingSubject ? "Lưu thay đổi" : "Tạo môn học"}
             </button>
@@ -644,7 +644,7 @@ export function SubjectManagement() {
       >
         <form onSubmit={handleSaveTopic} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Tên chủ đề con *
             </label>
             <input
@@ -653,24 +653,24 @@ export function SubjectManagement() {
               placeholder="Vd: Vòng lặp & Cấu trúc lặp"
               value={topicName}
               onChange={(e) => setTopicName(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
             />
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: "10px" }}>
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Thứ tự (Order)
               </label>
               <input
                 type="number"
                 value={topicOrder}
                 onChange={(e) => setTopicOrder(Number(e.target.value))}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
               />
             </div>
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Tóm tắt chủ đề
               </label>
               <input
@@ -678,7 +678,7 @@ export function SubjectManagement() {
                 placeholder="Vd: For, While, lặp lồng nhau..."
                 value={topicDesc}
                 onChange={(e) => setTopicDesc(e.target.value)}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
               />
             </div>
           </div>
@@ -691,7 +691,7 @@ export function SubjectManagement() {
               onChange={(e) => setTopicHidden(e.target.checked)}
               style={{ cursor: "pointer" }}
             />
-            <label htmlFor="chk-top-hidden" style={{ fontSize: "12px", color: "#475569", cursor: "pointer" }}>
+            <label htmlFor="chk-top-hidden" style={{ fontSize: "13px", color: "#667085", cursor: "pointer" }}>
               Ẩn chủ đề con này
             </label>
           </div>
@@ -700,13 +700,13 @@ export function SubjectManagement() {
             <button
               type="button"
               onClick={() => setIsTopicModalOpen(false)}
-              style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", fontSize: "12px", cursor: "pointer" }}
+              style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #E4E7F1", background: "#F8F9FD", fontSize: "13px", cursor: "pointer" }}
             >
               Hủy
             </button>
             <button
               type="submit"
-              style={{ padding: "8px 16px", borderRadius: "8px", background: "#4f46e5", color: "#fff", border: "none", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}
+              style={{ padding: "8px 16px", borderRadius: "8px", background: "#5B4BC4", color: "#FFFFFF", border: "none", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}
             >
               {editingTopic ? "Cập nhật" : "Tạo chủ đề"}
             </button>

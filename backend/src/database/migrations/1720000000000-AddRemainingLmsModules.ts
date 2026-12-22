@@ -157,7 +157,6 @@ export class AddRemainingLmsModules1720000000000 implements MigrationInterface {
         "maxUploadSizeMB" integer NULL,
         "serviceStatus" varchar(16) NOT NULL DEFAULT 'offline',
         "dailyUsageCount" integer NOT NULL DEFAULT 0,
-        "dailyUsageLimit" integer NOT NULL DEFAULT 1000,
         "updatedAt" timestamptz NOT NULL DEFAULT now()
       );
       INSERT INTO "ai_config" ("id") VALUES ('default') ON CONFLICT ("id") DO NOTHING;

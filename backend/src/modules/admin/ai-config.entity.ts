@@ -17,6 +17,5 @@ export class AiConfigEntity {
   @Column({ type: 'integer', nullable: true, default: 10 }) maxUploadSizeMB: number | null;
   @Column({ type: 'varchar', length: 16, default: 'healthy' }) serviceStatus: string;
   @Column({ type: 'integer', default: 0 }) dailyUsageCount: number;
-  @Column({ type: 'integer', default: 15000 }) dailyUsageLimit: number;
   @UpdateDateColumn({ type: 'timestamptz' }) updatedAt: Date;
 }

@@ -30,28 +30,30 @@ export function Sidebar({ activeView, onSelectView }: SidebarProps) {
   const navItems: NavItem[] = React.useMemo(() => {
     if (role === "admin") {
       return [
-        { id: "admin_dashboard", label: "Dashboard Quản trị", icon: "chart" },
-        { id: "admin_users", label: "Quản lý Tài khoản (n8n)", icon: "users" },
-        { id: "admin_courses", label: "Khóa học & Báo cáo (n8n)", icon: "fileText", badge: "n8n" },
-        { id: "admin_system", label: "Cấu hình AI & Nhật ký", icon: "settings" },
+        { id: "admin_dashboard", label: "Tổng quan Quản trị", icon: "chart" },
+        { id: "admin_users", label: "Tài khoản & Quyền", icon: "users" },
+        { id: "admin_subjects", label: "Môn học & Chủ đề", icon: "book" },
+        { id: "admin_courses", label: "Quản lý Khóa học", icon: "fileText" },
+        { id: "admin_system", label: "Nhật ký & Cấu hình AI", icon: "settings" },
       ];
     } else if (role === "teacher") {
       return [
-        { id: "teacher_dashboard", label: "Dashboard Giảng viên", icon: "home" },
-        { id: "teacher_courses", label: "Quản lý Khóa học & Buổi", icon: "book" },
-        { id: "teacher_quizzes", label: "Đề thi & Câu hỏi (Azota)", icon: "fileText" },
-        { id: "teacher_grading", label: "Chấm điểm Trắc nghiệm/TL", icon: "award", badge: "n8n" },
-        { id: "teacher_progress", label: "Tiến độ & Nhắc học (n8n)", icon: "chart" },
+        { id: "teacher_dashboard", label: "Bàn làm việc", icon: "home" },
+        { id: "teacher_courses", label: "Khóa học của tôi", icon: "book" },
+        { id: "teacher_quizzes", label: "Đề thi & Câu hỏi", icon: "fileText" },
+        { id: "teacher_grading", label: "Chấm điểm bài nộp", icon: "award", badge: "Mới" },
+        { id: "teacher_progress", label: "Tiến độ học viên", icon: "chart" },
         { id: "teacher_ocr", label: "Quét Camera & Upload AI", icon: "camera", badge: "AI" },
-        { id: "profile", label: "Profile & Đánh giá Sao", icon: "users", badge: "⭐" },
       ];
     } else {
       return [
-        { id: "student_courses", label: "Tìm kiếm & Gợi ý (Studocu)", icon: "book", badge: "HOT" },
-        { id: "student_learn", label: "Phòng học trực tuyến", icon: "play" },
-        { id: "student_quiz", label: "Thi Trắc nghiệm & Tự luận", icon: "award" },
-        { id: "student_tutor", label: "Trợ lý AI Chatbox", icon: "sparkles", badge: "AI" },
-        { id: "student_ocr", label: "Quét Camera & Upload AI", icon: "camera" },
+        { id: "student_courses", label: "Lớp học & Giảng viên", icon: "users" },
+        { id: "student_library", label: "Thư viện tài liệu", icon: "book" },
+        { id: "student_learn", label: "Phòng học & Bài giảng", icon: "play" },
+        { id: "student_quiz", label: "Làm bài kiểm tra", icon: "award" },
+        { id: "student_tutor", label: "AI Tutor", icon: "sparkles", badge: "HOT" },
+        { id: "student_ocr", label: "Quét tài liệu OCR", icon: "camera" },
+        { id: "student_recommendations", label: "Đề xuất học tập AI", icon: "chart", badge: "AI" },
       ];
     }
   }, [role]);
@@ -107,7 +109,7 @@ export function Sidebar({ activeView, onSelectView }: SidebarProps) {
                   border: "none",
                   textAlign: "left",
                   cursor: "pointer",
-                  background: isActive ? "#eef2ff" : "transparent",
+                  background: isActive ? "#EEEAFE" : "transparent",
                 }}
               >
                 <Icon name={item.icon} size={18} />
@@ -135,15 +137,15 @@ export function Sidebar({ activeView, onSelectView }: SidebarProps) {
               style={{
                 padding: "12px",
                 borderRadius: "10px",
-                background: "#eff6ff",
-                border: "1px solid #dbeafe",
+                background: "#F0F5FF",
+                border: "1px solid #DDEBFA",
                 marginBottom: "14px",
               }}
             >
-              <div style={{ fontSize: "11px", fontWeight: 700, color: "#1e40af" }}>
+              <div style={{ fontSize: "12px", fontWeight: 700, color: "#4338CA" }}>
                 💡 Mẹo giảng dạy
               </div>
-              <div style={{ fontSize: "10px", color: "#3b82f6", marginTop: "3px" }}>
+              <div style={{ fontSize: "11px", color: "#6559DD", marginTop: "3px" }}>
                 Đáp án đúng của đề kiểm tra được bảo mật hoàn toàn trước học viên.
               </div>
             </div>
@@ -159,10 +161,10 @@ export function Sidebar({ activeView, onSelectView }: SidebarProps) {
                 marginBottom: "14px",
               }}
             >
-              <div style={{ fontSize: "11px", fontWeight: 700, color: "#991b1b" }}>
+              <div style={{ fontSize: "12px", fontWeight: 700, color: "#991b1b" }}>
                 🛡️ Quyền Quản trị viên
               </div>
-              <div style={{ fontSize: "10px", color: "#b91c1c", marginTop: "3px" }}>
+              <div style={{ fontSize: "11px", color: "#b91c1c", marginTop: "3px" }}>
                 Bạn có quyền cao nhất để cấp vai trò và quản lý cấu hình AI.
               </div>
             </div>

@@ -273,10 +273,13 @@ export interface WeeklyActivityLog {
 // ----------------------------------------------------------------------------
 // MODULE 9: TRỢ LÝ HỌC TẬP AI (AI Tutor)
 // ----------------------------------------------------------------------------
+export type ConversationContextMode = "course_only" | "course_plus_general" | "general";
+
 export interface Conversation {
   id: string;
   studentId: string;
   courseId?: string;
+  contextMode?: ConversationContextMode;
   title: string;
   createdAt: string;
   updatedAt: string;
@@ -378,7 +381,6 @@ export interface AIConfig {
   maxUploadSizeMB?: number;
   serviceStatus: "healthy" | "degraded" | "offline";
   dailyUsageCount: number;
-  dailyUsageLimit: number;
   updatedAt: string;
 }
 

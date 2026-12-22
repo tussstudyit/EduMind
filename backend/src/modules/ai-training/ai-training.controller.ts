@@ -1,10 +1,14 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
+import { Response } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { UserEntity } from '../users/user.entity';
 import { AiTrainingService } from './ai-training.service';
+import { resolveSafeAiCorpusExtension } from './ai-corpus-file-storage';
 
 @Controller('ai-training')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -18,6 +22,19 @@ export class AiTrainingController {
   }
 
   @Post('corpus')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 25 * 1024 * 1024 },
+      fileFilter: (_request, file, callback) => {
+        if (!resolveSafeAiCorpusExtension(file.originalname)) {
+          callback(new BadRequestException('Chỉ nhận tệp PDF, DOC hoặc DOCX.'), false);
+          return;
+        }
+        callback(null, true);
+      },
+    }),
+  )
   uploadCorpus(
     @CurrentUser() user: UserEntity,
     @Body()
@@ -32,8 +49,24 @@ export class AiTrainingController {
       fileSize?: number;
       extractedText?: string;
     },
+    @UploadedFile()
+    file?: {
+      originalname: string;
+      mimetype: string;
+      size: number;
+      buffer: Buffer;
+    },
   ) {
-    return this.training.uploadToCorpus(user, body);
+    return this.training.uploadToCorpus(user, body, file);
+  }
+
+  @Get('corpus/:id/file')
+  async getCorpusFile(@CurrentUser() user: UserEntity, @Param('id') id: string, @Res() response: Response) {
+    const { document, filePath } = await this.training.getCorpusFile(user, id);
+    response.setHeader('Content-Type', document.mimeType || 'application/octet-stream');
+    response.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(document.fileName)}`);
+    response.setHeader('Cache-Control', 'private, no-store');
+    return response.sendFile(filePath);
   }
 
   @Patch('corpus/:id/review')

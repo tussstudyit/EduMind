@@ -1,7 +1,7 @@
 // ============================================================================
 // EDUMIND AI - DYNAMIC RBAC SIDEBAR COMPONENT
 // Điều hướng theo vai trò (Admin / Teacher / Student) & Hồ sơ cá nhân
-// Giữ nguyên 100% giao diện Desktop gốc; hỗ trợ Drawer & Bottom Nav riêng cho Mobile (<= 680px)
+// Giữ nguyên 100% giao diện Desktop gốc; hỗ trợ Drawer & Bottom Nav riêng cho Mobile (<= 767px)
 // ============================================================================
 
 "use client";
@@ -57,9 +57,8 @@ export function Sidebar({
       ];
     } else {
       return [
-        { id: "student_dashboard", label: "Tổng quan", shortLabel: "Tổng quan", icon: "home" },
-        { id: "student_library", label: "Thư viện tài liệu", shortLabel: "Thư viện", icon: "book" },
         { id: "student_courses", label: "Lớp học & Giảng viên", shortLabel: "Lớp học", icon: "users" },
+        { id: "student_library", label: "Thư viện tài liệu", shortLabel: "Thư viện", icon: "book" },
         { id: "student_learn", label: "Phòng học & Bài giảng", shortLabel: "Phòng học", icon: "play" },
         { id: "student_quiz", label: "Làm bài kiểm tra", shortLabel: "Kiểm tra", icon: "award" },
         { id: "student_tutor", label: "AI Tutor", shortLabel: "AI Tutor", icon: "sparkles", badge: "HOT" },
@@ -69,11 +68,11 @@ export function Sidebar({
     }
   }, [role]);
 
-  // 4 tab chính hiển thị trên thanh Bottom Tab Bar chỉ riêng cho Mobile (<= 680px)
+  // 4 tab chính hiển thị trên thanh Bottom Tab Bar chỉ riêng cho Mobile (<= 767px)
   const primaryMobileTabs = React.useMemo(() => {
     if (role === "student") {
       return [
-        navItems.find((i) => i.id === "student_dashboard")!,
+        navItems.find((i) => i.id === "student_courses")!,
         navItems.find((i) => i.id === "student_learn")!,
         navItems.find((i) => i.id === "student_tutor")!,
         navItems.find((i) => i.id === "student_ocr")!,
@@ -155,7 +154,7 @@ export function Sidebar({
                   border: "none",
                   textAlign: "left",
                   cursor: "pointer",
-                  background: isActive ? "#eef2ff" : "transparent",
+                  background: isActive ? "#EEEAFE" : "transparent",
                 }}
               >
                 <Icon name={item.icon} size={18} />
@@ -183,15 +182,15 @@ export function Sidebar({
               style={{
                 padding: "12px",
                 borderRadius: "10px",
-                background: "#eff6ff",
-                border: "1px solid #dbeafe",
+                background: "#F0F5FF",
+                border: "1px solid #DDEBFA",
                 marginBottom: "14px",
               }}
             >
-              <div style={{ fontSize: "11px", fontWeight: 700, color: "#1e40af" }}>
+              <div style={{ fontSize: "12px", fontWeight: 700, color: "#4338CA" }}>
                 💡 Mẹo giảng dạy
               </div>
-              <div style={{ fontSize: "10px", color: "#3b82f6", marginTop: "3px" }}>
+              <div style={{ fontSize: "11px", color: "#6559DD", marginTop: "3px" }}>
                 Đáp án đúng của đề kiểm tra được bảo mật hoàn toàn trước học viên.
               </div>
             </div>
@@ -207,10 +206,10 @@ export function Sidebar({
                 marginBottom: "14px",
               }}
             >
-              <div style={{ fontSize: "11px", fontWeight: 700, color: "#991b1b" }}>
+              <div style={{ fontSize: "12px", fontWeight: 700, color: "#991b1b" }}>
                 🛡️ Quyền Quản trị viên
               </div>
-              <div style={{ fontSize: "10px", color: "#b91c1c", marginTop: "3px" }}>
+              <div style={{ fontSize: "11px", color: "#b91c1c", marginTop: "3px" }}>
                 Bạn có quyền cao nhất để cấp vai trò và quản lý cấu hình AI.
               </div>
             </div>
@@ -235,7 +234,7 @@ export function Sidebar({
         </div>
       </aside>
 
-      {/* Thanh điều hướng dưới đáy (Chỉ hiển thị trên màn hình Mobile <= 680px) */}
+      {/* Thanh điều hướng dưới đáy (Chỉ hiển thị trên màn hình Mobile <= 767px) */}
       <nav className="mobile-nav" aria-label="Điều hướng di động">
         {primaryMobileTabs.map((item) => {
           const isActive = activeView === item.id && !isMobileDrawerOpen;

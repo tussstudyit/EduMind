@@ -34,7 +34,7 @@ export function PasswordInput({ style, ...inputProps }: PasswordInputProps) {
           border: 0,
           borderRadius: "6px",
           background: "transparent",
-          color: "#64748b",
+          color: "#667085",
           cursor: "pointer",
         }}
       >

@@ -58,6 +58,5 @@ export const initialAIConfig: AIConfig = {
   maxUploadSizeMB: 10,
   serviceStatus: "healthy",
   dailyUsageCount: 0,
-  dailyUsageLimit: 15000,
   updatedAt: new Date().toISOString(),
 };

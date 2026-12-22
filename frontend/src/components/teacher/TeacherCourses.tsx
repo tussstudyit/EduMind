@@ -11,6 +11,7 @@ import { Course, Lesson, LessonStatus, Material, Enrollment, CourseStatus, Cours
 import { storageService } from "@/services/storageService";
 import { courseDataService } from "@/services/courseDataService";
 import {
+  cleanCourseVideoTitle,
   deleteCourseFile,
   isStoredCourseFile,
   migrateLocalCourseFile,
@@ -81,13 +82,12 @@ export function TeacherCourses() {
   const [lessonDesc, setLessonDesc] = useState("");
   const [lessonDuration, setLessonDuration] = useState(30);
   const [lessonStatus, setLessonStatus] = useState<LessonStatus>("published");
-  const [lessonVideoUrl, setLessonVideoUrl] = useState("");
   const [lessonContent, setLessonContent] = useState("");
 
   // Modal Tài liệu / Video
   const [isMaterialModalOpen, setIsMaterialModalOpen] = useState(false);
   const [editingMaterial, setEditingMaterial] = useState<Material | null>(null);
-  const [matInputMode, setMatInputMode] = useState<"drive_link" | "file_upload">("drive_link");
+  const [matInputMode, setMatInputMode] = useState<"drive_link" | "youtube_link" | "file_upload">("youtube_link");
   const [matExternalUrl, setMatExternalUrl] = useState("");
   const [matTitle, setMatTitle] = useState("");
   const [matDesc, setMatDesc] = useState("");
@@ -104,12 +104,29 @@ export function TeacherCourses() {
     ]);
     setCourses(list);
     setSubjects(subs);
-    if (list.length > 0 && !selectedCourse) setSelectedCourse(list[0]);
+    const refreshedSelection = selectedCourse ? list.find((course) => course.id === selectedCourse.id) : undefined;
+    setSelectedCourse(refreshedSelection || list[0] || null);
   };
 
   useEffect(() => {
-    void loadData().catch((err) => error("Không tải được dữ liệu khóa học", err instanceof Error ? err.message : "Vui lòng thử lại."));
-  }, [currentUser.id]);
+    let cancelled = false;
+    const refresh = () => {
+      void loadData().catch((err) => {
+        if (!cancelled) error("Không tải được dữ liệu khóa học", err instanceof Error ? err.message : "Vui lòng thử lại.");
+      });
+    };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [currentUser.id, selectedCourse?.id]);
 
   useEffect(() => {
     if (!selectedCourse) return;
@@ -263,7 +280,6 @@ export function TeacherCourses() {
     setLessonDesc("");
     setLessonDuration(30);
     setLessonStatus("published");
-    setLessonVideoUrl("");
     setLessonContent("### Nội dung bài giảng\n\nNội dung chi tiết...");
     setIsLessonModalOpen(true);
   };
@@ -274,7 +290,6 @@ export function TeacherCourses() {
     setLessonDesc(lesson.description);
     setLessonDuration(lesson.durationMinutes);
     setLessonStatus(lesson.status || "published");
-    setLessonVideoUrl(lesson.videoUrl || "");
     setLessonContent(lesson.contentMarkdown);
     setIsLessonModalOpen(true);
   };
@@ -308,7 +323,6 @@ export function TeacherCourses() {
     if (!selectedCourse || !lessonTitle.trim()) return;
 
     try {
-      const cleanVideoUrl = lessonVideoUrl.trim();
       const savedLesson = await courseDataService.saveLesson({
         id: editingLesson ? editingLesson.id : undefined,
         courseId: selectedCourse.id,
@@ -316,32 +330,8 @@ export function TeacherCourses() {
         description: lessonDesc.trim(),
         durationMinutes: Number(lessonDuration),
         status: lessonStatus,
-        videoUrl: cleanVideoUrl || undefined,
         contentMarkdown: lessonContent,
       });
-
-      if (cleanVideoUrl) {
-        const hasExistingVideoMaterial = materials.some(
-          (m) => m.lessonId === savedLesson.id && m.fileUrl === cleanVideoUrl,
-        );
-        if (!hasExistingVideoMaterial && !isStoredCourseFile(cleanVideoUrl)) {
-          const parsed = parseVideoSource(cleanVideoUrl);
-          await courseDataService.saveMaterial({
-            courseId: selectedCourse.id,
-            lessonId: savedLesson.id,
-            title: `Video bài giảng - ${savedLesson.title}`,
-            description: parsed?.label || "Video bài giảng liên kết qua Google Drive / Web",
-            fileType: "video",
-            fileSize:
-              parsed?.provider === "google-drive"
-                ? "Google Drive"
-                : parsed?.provider === "youtube"
-                ? "YouTube"
-                : "Link Video",
-            fileUrl: cleanVideoUrl,
-          });
-        }
-      }
 
       success(editingLesson ? "Đã sửa bài học" : "Đã thêm bài học mới");
       setIsLessonModalOpen(false);
@@ -397,29 +387,30 @@ export function TeacherCourses() {
   };
 
   // Material Actions
-  const handleOpenCreateMaterial = (preferredMode: "drive_link" | "file_upload" = "drive_link") => {
+  const handleOpenCreateMaterial = (preferredMode: "drive_link" | "youtube_link" | "file_upload" = "youtube_link") => {
     if (!selectedFolderLessonId) {
-      info("Chọn buổi học trước", "Hãy mở một buổi học rồi thêm link video Drive hoặc tải tệp vào thư mục đó.");
+      info("Chọn buổi học trước", "Hãy mở buổi học cần thêm hoặc thay video bài giảng.");
       return;
     }
     const currentLes = lessons.find((l) => l.id === selectedFolderLessonId);
     setEditingMaterial(null);
     setMatInputMode(preferredMode);
     setMatExternalUrl("");
-    setMatTitle(preferredMode === "drive_link" ? `Video bài giảng - ${currentLes?.title || "Buổi học"}` : "");
+    setMatTitle(preferredMode !== "file_upload" ? `Video bài giảng - ${currentLes?.title || "Buổi học"}` : "");
     setMatDesc("");
-    setMatType(preferredMode === "drive_link" ? "video" : "pdf");
-    setMatSize(preferredMode === "drive_link" ? "Google Drive" : "1.5 MB");
+    setMatType(preferredMode === "file_upload" ? "pdf" : "video");
+    setMatSize(preferredMode === "drive_link" ? "Google Drive" : preferredMode === "youtube_link" ? "YouTube" : "1.5 MB");
     setMatFile(null);
     setIsMaterialModalOpen(true);
   };
 
   const handleOpenEditMaterial = (m: Material) => {
     setEditingMaterial(m);
+    const parsedSource = parseVideoSource(m.fileUrl);
     const isExternalLink = !isStoredCourseFile(m.fileUrl) && /^https?:\/\//i.test(m.fileUrl);
-    setMatInputMode(isExternalLink ? "drive_link" : "file_upload");
+    setMatInputMode(isExternalLink ? (parsedSource?.provider === "youtube" ? "youtube_link" : "drive_link") : "file_upload");
     setMatExternalUrl(isExternalLink ? m.fileUrl : "");
-    setMatTitle(m.title);
+    setMatTitle(m.fileType === "video" ? cleanCourseVideoTitle(m.title) : m.title);
     setMatDesc(m.description || "");
     setMatType(m.fileType);
     setMatSize(m.fileSize);
@@ -431,42 +422,51 @@ export function TeacherCourses() {
     e.preventDefault();
     if (!selectedCourse || !selectedFolderLessonId || !matTitle.trim()) return;
 
-    if (matInputMode === "drive_link") {
+    if (matInputMode !== "file_upload") {
       if (!matExternalUrl.trim()) {
-        error("Chưa nhập đường dẫn Video", "Hãy dán link Google Drive, YouTube hoặc URL video bài giảng.");
+        error("Chưa nhập liên kết", matInputMode === "youtube_link" ? "Hãy dán liên kết video YouTube." : "Hãy dán liên kết tệp hoặc thư mục Google Drive.");
         return;
       }
       setIsSavingMaterial(true);
       try {
         const cleanUrl = matExternalUrl.trim();
         const parsed = parseVideoSource(cleanUrl);
+        const expectedProvider = matInputMode === "youtube_link" ? "youtube" : "google-drive";
+        if (!parsed || parsed.provider !== expectedProvider) {
+          error("Liên kết chưa đúng loại", matInputMode === "youtube_link" ? "Hãy nhập liên kết YouTube hợp lệ." : "Hãy nhập liên kết tệp hoặc thư mục Google Drive.");
+          setIsSavingMaterial(false);
+          return;
+        }
         const providerSizeLabel =
-          parsed?.provider === "google-drive"
+          parsed.provider === "google-drive"
             ? "Google Drive"
-            : parsed?.provider === "youtube"
-            ? "YouTube"
-            : parsed?.provider === "vimeo"
-            ? "Vimeo"
-            : "Link Video";
-        const materialId = editingMaterial?.id || `mat-${crypto.randomUUID()}`;
+            : "YouTube";
+        const existingVideo = materials.find((material) => material.lessonId === selectedFolderLessonId && material.fileType === "video");
+        const editingVideo = editingMaterial?.fileType === "video";
+        const materialId = (editingVideo ? editingMaterial?.id : undefined) || existingVideo?.id || `mat-${crypto.randomUUID()}`;
         await courseDataService.saveMaterial(
           {
             id: materialId,
             courseId: selectedCourse.id,
             lessonId: selectedFolderLessonId,
             title: matTitle.trim(),
-            description: matDesc.trim() || parsed?.label || "Video bài giảng trực tuyến",
+            description: matDesc.trim() || parsed?.label || "Liên kết bài giảng",
             fileType: "video",
             fileSize: providerSizeLabel,
             fileUrl: cleanUrl,
           },
-          Boolean(editingMaterial),
+          Boolean(editingVideo || existingVideo),
         );
+
+        for (const duplicate of materials.filter((material) => material.lessonId === selectedFolderLessonId && material.fileType === "video" && material.id !== materialId)) {
+          if (isStoredCourseFile(duplicate.fileUrl)) await deleteCourseFile(duplicate.id).catch(() => undefined);
+          await courseDataService.deleteMaterial(duplicate.id);
+        }
 
         const lesson = lessons.find((item) => item.id === selectedFolderLessonId);
         success(
-          editingMaterial ? "Đã cập nhật link video" : "Đã gắn link Video bài giảng",
-          `Học viên đã có thể xem trực tiếp video (${providerSizeLabel}) ngay trên Web trong ${lesson?.title || "buổi học"}.`,
+          editingVideo || existingVideo ? "Đã cập nhật video buổi học" : "Đã thêm video bài giảng",
+          `${providerSizeLabel} là nguồn video duy nhất của ${lesson?.title || "buổi học"}.`,
         );
         setIsMaterialModalOpen(false);
         setMatExternalUrl("");
@@ -478,7 +478,7 @@ export function TeacherCourses() {
         setMaterials(refreshedMaterials);
         setActivePreviewVideoId(materialId);
       } catch (err) {
-        error("Không lưu được link video", err instanceof Error ? err.message : "Vui lòng thử lại.");
+        error("Không lưu được liên kết", err instanceof Error ? err.message : "Vui lòng thử lại.");
       } finally {
         setIsSavingMaterial(false);
       }
@@ -492,11 +492,14 @@ export function TeacherCourses() {
 
     setIsSavingMaterial(true);
     try {
-      const materialId = editingMaterial?.id || `mat-${crypto.randomUUID()}`;
+      const existingVideo = materials.find((material) => material.lessonId === selectedFolderLessonId && material.fileType === "video");
+      const inferredType = matFile ? getMaterialType(matFile) : matType;
+      const editingVideo = editingMaterial?.fileType === "video";
+      const materialId = (editingVideo ? editingMaterial?.id : undefined) || (inferredType === "video" ? existingVideo?.id : editingMaterial?.id) || `mat-${crypto.randomUUID()}`;
       const uploadedFileUrl = matFile
         ? await saveCourseFile(materialId, selectedCourse.id, selectedFolderLessonId, matFile)
         : undefined;
-      const finalFileType = matFile ? getMaterialType(matFile) : matType;
+      const finalFileType = inferredType;
 
       await courseDataService.saveMaterial(
         {
@@ -509,13 +512,22 @@ export function TeacherCourses() {
           fileSize: matFile ? formatFileSize(matFile.size) : editingMaterial?.fileSize || matSize,
           fileUrl: uploadedFileUrl || editingMaterial?.fileUrl || `/materials/${materialId}`,
         },
-        Boolean(editingMaterial),
+        Boolean(editingMaterial?.id === materialId || (finalFileType === "video" && existingVideo)),
       );
+
+      if (finalFileType === "video") {
+        for (const duplicate of materials.filter((material) => material.lessonId === selectedFolderLessonId && material.fileType === "video" && material.id !== materialId)) {
+          if (isStoredCourseFile(duplicate.fileUrl)) await deleteCourseFile(duplicate.id).catch(() => undefined);
+          await courseDataService.deleteMaterial(duplicate.id);
+        }
+      }
 
       const lesson = lessons.find((item) => item.id === selectedFolderLessonId);
       success(
-        editingMaterial ? "Đã cập nhật tệp" : "Tải tệp lên thành công",
-        `Tệp đã được lưu lên máy chủ và đồng bộ trong ${lesson?.title || "buổi học"}.`,
+        finalFileType === "video" ? "Đã cập nhật video buổi học" : editingMaterial ? "Đã cập nhật tệp" : "Tải tệp lên thành công",
+        finalFileType === "video"
+          ? `Video đã được lưu và phát trong ${lesson?.title || "buổi học"}. Đây là nguồn video duy nhất của buổi.`
+          : `Tệp đã được lưu lên máy chủ và đồng bộ trong ${lesson?.title || "buổi học"}.`,
       );
       setIsMaterialModalOpen(false);
       setMatFile(null);
@@ -538,13 +550,17 @@ export function TeacherCourses() {
   const handleDeleteMaterial = async (matId: string) => {
     if (!selectedCourse) return;
     if (confirm("Xóa tài liệu này khỏi khóa học?")) {
-      const material = materials.find((item) => item.id === matId);
-      if (material && isStoredCourseFile(material.fileUrl)) {
-        await deleteCourseFile(material.id).catch(() => undefined);
+      try {
+        const material = materials.find((item) => item.id === matId);
+        if (material && isStoredCourseFile(material.fileUrl)) {
+          await deleteCourseFile(material.id).catch(() => undefined);
+        }
+        await courseDataService.deleteMaterial(matId);
+        info("Đã xóa tài liệu");
+        setMaterials(await courseDataService.getMaterials(selectedCourse.id));
+      } catch (err) {
+        error("Không xóa được tài liệu", err instanceof Error ? err.message : "Vui lòng thử lại.");
       }
-      await courseDataService.deleteMaterial(matId);
-      info("Đã xóa tài liệu");
-      setMaterials(await courseDataService.getMaterials(selectedCourse.id));
     }
   };
 
@@ -566,32 +582,37 @@ export function TeacherCourses() {
   const folderMaterials = selectedFolderLessonId
     ? materials.filter((material) => material.lessonId === selectedFolderLessonId)
     : [];
-  const visibleFolderMaterials = folderMaterials.filter((material) =>
+  let hasPrimaryVideoInFolder = false;
+  const displayedFolderMaterials = folderMaterials.filter((material) => {
+    if (material.fileType !== "video") return true;
+    if (hasPrimaryVideoInFolder) return false;
+    hasPrimaryVideoInFolder = true;
+    return true;
+  });
+  const visibleFolderMaterials = displayedFolderMaterials.filter((material) =>
     `${material.title} ${material.description || ""} ${material.fileType}`.toLowerCase().includes(fileSearch.trim().toLowerCase()),
   );
 
   const folderVideoItems: VideoPlayableItem[] = React.useMemo(() => {
     if (!selectedLesson) return [];
-    const items: VideoPlayableItem[] = folderMaterials
-      .filter((m) => m.fileType === "video" || Boolean(parseVideoSource(m.fileUrl)?.isIframe))
-      .map((m) => ({
-        id: m.id,
-        title: m.title,
-        url: m.fileUrl,
-        fileSize: m.fileSize,
-        description: m.description,
-      }));
-    if (
-      selectedLesson.videoUrl &&
-      !items.some((item) => item.url === selectedLesson.videoUrl)
-    ) {
-      items.unshift({
+    const primaryVideo = folderMaterials.find((material) => material.fileType === "video");
+    if (primaryVideo) {
+      return [{
+        id: primaryVideo.id,
+        title: primaryVideo.title,
+        url: primaryVideo.fileUrl,
+        fileSize: primaryVideo.fileSize,
+        description: primaryVideo.description,
+      }];
+    }
+    if (selectedLesson.videoUrl) {
+      return [{
         id: `lesson-video-${selectedLesson.id}`,
         title: `${selectedLesson.title} (Video chính)`,
         url: selectedLesson.videoUrl,
-      });
+      }];
     }
-    return items;
+    return [];
   }, [selectedLesson, folderMaterials]);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
@@ -604,7 +625,7 @@ export function TeacherCourses() {
         <button
           onClick={handleOpenCreateCourse}
           className="quick-action"
-          style={{ cursor: "pointer", background: "#4f46e5", color: "#fff", borderColor: "#4f46e5" }}
+          style={{ cursor: "pointer", background: "#5B4BC4", color: "#FFFFFF", borderColor: "#5B4BC4" }}
         >
           <span>+</span> Soạn khóa học mới
         </button>
@@ -614,7 +635,7 @@ export function TeacherCourses() {
       <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: "20px", alignItems: "start" }}>
         {/* Left: Courses list */}
         <div className="panel" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-          <strong style={{ fontSize: "13px", color: "#1e293b" }}>Khóa học của bạn ({courses.length})</strong>
+          <strong style={{ fontSize: "14px", color: "#2E3452" }}>Khóa học của bạn ({courses.length})</strong>
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             {courses.map((c) => {
               const isSelected = selectedCourse?.id === c.id;
@@ -625,19 +646,19 @@ export function TeacherCourses() {
                   style={{
                     padding: "12px",
                     borderRadius: "8px",
-                    border: isSelected ? "1.5px solid #4f46e5" : "1px solid #e2e8f0",
-                    background: isSelected ? "#f5f3ff" : "#f8fafc",
+                    border: isSelected ? "1.5px solid #5B4BC4" : "1px solid #E5E8F2",
+                    background: isSelected ? "#F7F4FC" : "#F8F9FD",
                     cursor: "pointer",
                     transition: "all 0.15s ease",
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: "9px", fontWeight: 800, color: "#6366f1" }}>{getCourseSubjectName(c)}</span>
+                    <span style={{ fontSize: "10px", fontWeight: 800, color: "#6559DD" }}>{getCourseSubjectName(c)}</span>
                     <span
                       style={{
                         padding: "1px 5px",
                         borderRadius: "3px",
-                        fontSize: "8.5px",
+                        fontSize: "9.5px",
                         fontWeight: 700,
                         background:
                           c.status === "published"
@@ -646,7 +667,7 @@ export function TeacherCourses() {
                             ? "#fffbeb"
                             : c.status === "hidden"
                             ? "#fef2f2"
-                            : "#f1f5f9",
+                            : "#F3F5FB",
                         color:
                           c.status === "published"
                             ? "#065f46"
@@ -654,16 +675,16 @@ export function TeacherCourses() {
                             ? "#b45309"
                             : c.status === "hidden"
                             ? "#dc2626"
-                            : "#475569",
+                            : "#667085",
                       }}
                     >
                       {c.status.toUpperCase()}
                     </span>
                   </div>
-                  <strong style={{ display: "block", fontSize: "12px", color: "#1e293b", margin: "4px 0" }}>
+                  <strong style={{ display: "block", fontSize: "13px", color: "#2E3452", margin: "4px 0" }}>
                     {c.title}
                   </strong>
-                  <div style={{ fontSize: "10px", color: "#94a3b8" }}>
+                  <div style={{ fontSize: "11px", color: "#8E98AC" }}>
                     {c.lessonCount} Bài học · {c.enrolledCount} Học viên ghi danh
                   </div>
                 </div>
@@ -680,8 +701,8 @@ export function TeacherCourses() {
               style={{
                 padding: "18px 20px",
                 borderRadius: "12px",
-                background: "#ffffff",
-                border: "1px solid #e2e8f0",
+                background: "#FFFFFF",
+                border: "1px solid #E5E8F2",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
@@ -689,14 +710,14 @@ export function TeacherCourses() {
             >
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <span style={{ fontSize: "9.5px", fontWeight: 800, color: "#6366f1" }}>
+                  <span style={{ fontSize: "10.5px", fontWeight: 800, color: "#6559DD" }}>
                     {getCourseSubjectName(selectedCourse)} · CẤP ĐỘ: {selectedCourse.level.toUpperCase()}
                   </span>
                   <span
                     style={{
                       padding: "2px 6px",
                       borderRadius: "4px",
-                      fontSize: "9px",
+                      fontSize: "10px",
                       fontWeight: 700,
                       background: selectedCourse.status === "published" ? "#ecfdf5" : "#fffbeb",
                       color: selectedCourse.status === "published" ? "#065f46" : "#b45309",
@@ -705,8 +726,8 @@ export function TeacherCourses() {
                     TRẠNG THÁI: {selectedCourse.status.toUpperCase()}
                   </span>
                 </div>
-                <h2 style={{ margin: "4px 0", fontSize: "18px", color: "#1e293b" }}>{selectedCourse.title}</h2>
-                <p style={{ margin: 0, fontSize: "12px", color: "#64748b" }}>{selectedCourse.description}</p>
+                <h2 style={{ margin: "4px 0", fontSize: "18px", color: "#2E3452" }}>{selectedCourse.title}</h2>
+                <p style={{ margin: 0, fontSize: "13px", color: "#667085" }}>{selectedCourse.description}</p>
               </div>
 
               {/* Sửa thông tin và chọn trạng thái khóa học */}
@@ -717,10 +738,10 @@ export function TeacherCourses() {
                   style={{
                     padding: "7px 11px",
                     borderRadius: "6px",
-                    border: "1px solid #c7d2fe",
-                    background: "#eef2ff",
-                    color: "#4338ca",
-                    fontSize: "11.5px",
+                    border: "1px solid #DED8FF",
+                    background: "#EEEAFE",
+                    color: "#4338CA",
+                    fontSize: "12.5px",
                     fontWeight: 700,
                     cursor: "pointer",
                     whiteSpace: "nowrap",
@@ -734,10 +755,10 @@ export function TeacherCourses() {
                   style={{
                     padding: "6px 10px",
                     borderRadius: "6px",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "11.5px",
+                    border: "1px solid #E4E7F1",
+                    fontSize: "12.5px",
                     fontWeight: 700,
-                    background: "#fff",
+                    background: "#FFFFFF",
                     cursor: "pointer",
                   }}
                 >
@@ -754,7 +775,7 @@ export function TeacherCourses() {
               style={{
                 display: "flex",
                 gap: "8px",
-                borderBottom: "1px solid #e2e8f0",
+                borderBottom: "1px solid #E5E8F2",
                 paddingBottom: "2px",
               }}
             >
@@ -763,11 +784,11 @@ export function TeacherCourses() {
                 style={{
                   padding: "8px 16px",
                   border: "none",
-                  borderBottom: activeTab === "lessons" ? "2px solid #4f46e5" : "2px solid transparent",
+                  borderBottom: activeTab === "lessons" ? "2px solid #5B4BC4" : "2px solid transparent",
                   background: "none",
-                  fontSize: "12px",
+                  fontSize: "13px",
                   fontWeight: activeTab === "lessons" ? 700 : 500,
-                  color: activeTab === "lessons" ? "#4f46e5" : "#64748b",
+                  color: activeTab === "lessons" ? "#5B4BC4" : "#667085",
                   cursor: "pointer",
                 }}
               >
@@ -778,11 +799,11 @@ export function TeacherCourses() {
                 style={{
                   padding: "8px 16px",
                   border: "none",
-                  borderBottom: activeTab === "roster" ? "2px solid #4f46e5" : "2px solid transparent",
+                  borderBottom: activeTab === "roster" ? "2px solid #5B4BC4" : "2px solid transparent",
                   background: "none",
-                  fontSize: "12px",
+                  fontSize: "13px",
                   fontWeight: activeTab === "roster" ? 700 : 500,
-                  color: activeTab === "roster" ? "#4f46e5" : "#64748b",
+                  color: activeTab === "roster" ? "#5B4BC4" : "#667085",
                   cursor: "pointer",
                 }}
               >
@@ -793,11 +814,11 @@ export function TeacherCourses() {
                 style={{
                   padding: "8px 16px",
                   border: "none",
-                  borderBottom: activeTab === "settings" ? "2px solid #4f46e5" : "2px solid transparent",
+                  borderBottom: activeTab === "settings" ? "2px solid #5B4BC4" : "2px solid transparent",
                   background: "none",
-                  fontSize: "12px",
+                  fontSize: "13px",
                   fontWeight: activeTab === "settings" ? 700 : 500,
-                  color: activeTab === "settings" ? "#4f46e5" : "#64748b",
+                  color: activeTab === "settings" ? "#5B4BC4" : "#667085",
                   cursor: "pointer",
                 }}
               >
@@ -808,7 +829,7 @@ export function TeacherCourses() {
             {/* TAB 1: COURSE DRIVE */}
             {activeTab === "lessons" && (
               <div className="panel" style={{ padding: 0, overflow: "hidden" }}>
-                <div className="panel-heading" style={{ padding: "16px 18px", margin: 0, borderBottom: "1px solid #e2e8f0" }}>
+                <div className="panel-heading" style={{ padding: "16px 18px", margin: 0, borderBottom: "1px solid #E5E8F2" }}>
                   <div>
                     <span className="eyebrow">THƯ VIỆN NỘI DUNG KHÓA HỌC</span>
                     <h2>Buổi học & video bài giảng</h2>
@@ -820,42 +841,51 @@ export function TeacherCourses() {
                       className="quick-action"
                       style={{ cursor: "pointer" }}
                     >
-                      <Icon name="plus" size={13} /> Tạo buổi học
+                      Tạo buổi học
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCreateMaterial("youtube_link")}
+                      className="quick-action"
+                      disabled={!selectedFolderLessonId}
+                      style={{
+                        cursor: selectedFolderLessonId ? "pointer" : "not-allowed",
+                        background: "#5B4BC4",
+                        color: "#FFFFFF",
+                        borderColor: "#5B4BC4",
+                        opacity: selectedFolderLessonId ? 1 : 0.55,
+                      }}
+                    >
+                      YouTube
                     </button>
                     <button
                       type="button"
                       onClick={() => handleOpenCreateMaterial("drive_link")}
                       className="quick-action"
                       disabled={!selectedFolderLessonId}
-                      style={{
-                        cursor: selectedFolderLessonId ? "pointer" : "not-allowed",
-                        background: "#0284c7",
-                        color: "#fff",
-                        borderColor: "#0284c7",
-                        opacity: selectedFolderLessonId ? 1 : 0.55,
-                      }}
+                      style={{ cursor: selectedFolderLessonId ? "pointer" : "not-allowed", background: selectedFolderLessonId ? "#EEEAFE" : "#F3F5FB", color: selectedFolderLessonId ? "#4338CA" : "#8E98AC", borderColor: "#DED8FF", opacity: selectedFolderLessonId ? 1 : 0.55 }}
                     >
-                      ☁️ Dán link Video Drive / YouTube
+                      Google Drive
                     </button>
                     <button
                       type="button"
                       onClick={() => handleOpenCreateMaterial("file_upload")}
                       className="quick-action"
                       disabled={!selectedFolderLessonId}
-                      style={{ cursor: selectedFolderLessonId ? "pointer" : "not-allowed", background: "#4f46e5", color: "#fff", borderColor: "#4f46e5", opacity: selectedFolderLessonId ? 1 : 0.55 }}
+                      style={{ cursor: selectedFolderLessonId ? "pointer" : "not-allowed", background: selectedFolderLessonId ? "#F8F9FD" : "#F3F5FB", color: selectedFolderLessonId ? "#46516B" : "#8E98AC", borderColor: "#E5E8F2", opacity: selectedFolderLessonId ? 1 : 0.55 }}
                     >
-                      <Icon name="upload" size={13} /> Tải video / tệp từ máy
+                      Tải video / tài liệu
                     </button>
                   </div>
                 </div>
 
                 <div style={{ display: "grid", gridTemplateColumns: "240px minmax(0, 1fr)", minHeight: "430px" }}>
-                  <aside style={{ padding: "14px 10px", background: "#f8fafc", borderRight: "1px solid #e2e8f0" }}>
-                    <div style={{ padding: "4px 10px 10px", color: "#94a3b8", fontSize: "9px", fontWeight: 800, letterSpacing: "0.08em" }}>THƯ MỤC KHÓA HỌC</div>
+                  <aside style={{ padding: "14px 10px", background: "#F8F9FD", borderRight: "1px solid #E5E8F2" }}>
+                    <div style={{ padding: "4px 10px 10px", color: "#8E98AC", fontSize: "10px", fontWeight: 800, letterSpacing: "0.08em" }}>THƯ MỤC KHÓA HỌC</div>
                     <button
                       type="button"
                       onClick={() => setSelectedFolderLessonId(null)}
-                      style={{ width: "100%", padding: "9px 10px", display: "flex", alignItems: "center", gap: "9px", border: 0, borderRadius: "7px", background: selectedFolderLessonId ? "transparent" : "#e0e7ff", color: selectedFolderLessonId ? "#475569" : "#4338ca", fontWeight: 700, fontSize: "11px", textAlign: "left", cursor: "pointer" }}
+                      style={{ width: "100%", padding: "9px 10px", display: "flex", alignItems: "center", gap: "9px", border: 0, borderRadius: "7px", background: selectedFolderLessonId ? "transparent" : "#EEEAFE", color: selectedFolderLessonId ? "#667085" : "#4338CA", fontWeight: 700, fontSize: "12px", textAlign: "left", cursor: "pointer" }}
                     >
                       <Icon name="folder" size={15} /> Tất cả buổi học
                     </button>
@@ -865,11 +895,11 @@ export function TeacherCourses() {
                         const active = selectedFolderLessonId === lesson.id;
                         const lst = lesson.status || "published";
                         return (
-                          <div key={lesson.id} style={{ display: "flex", alignItems: "center", borderRadius: "7px", background: active ? "#e0e7ff" : "transparent" }}>
+                          <div key={lesson.id} style={{ display: "flex", alignItems: "center", borderRadius: "7px", background: active ? "#EEEAFE" : "transparent" }}>
                             <button
                               type="button"
                               onClick={() => { setSelectedFolderLessonId(lesson.id); setFileSearch(""); }}
-                              style={{ minWidth: 0, flex: 1, padding: "9px 10px", display: "flex", alignItems: "center", gap: "6px", border: 0, background: "transparent", color: active ? "#4338ca" : "#475569", fontSize: "10.5px", fontWeight: active ? 700 : 600, textAlign: "left", cursor: "pointer" }}
+                              style={{ minWidth: 0, flex: 1, padding: "9px 10px", display: "flex", alignItems: "center", gap: "6px", border: 0, background: "transparent", color: active ? "#4338CA" : "#667085", fontSize: "11.5px", fontWeight: active ? 700 : 600, textAlign: "left", cursor: "pointer" }}
                             >
                               <Icon name="folder" size={14} />
                               <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{lesson.title || `Buổi ${index + 1}`}</span>
@@ -877,45 +907,45 @@ export function TeacherCourses() {
                                 style={{
                                   padding: "1px 5px",
                                   borderRadius: "4px",
-                                  fontSize: "8.5px",
+                                  fontSize: "9.5px",
                                   fontWeight: 800,
-                                  background: lst === "published" ? "#dcfce7" : lst === "draft" ? "#fef3c7" : "#f1f5f9",
-                                  color: lst === "published" ? "#166534" : lst === "draft" ? "#b45309" : "#475569",
+                                  background: lst === "published" ? "#dcfce7" : lst === "draft" ? "#fef3c7" : "#F3F5FB",
+                                  color: lst === "published" ? "#166534" : lst === "draft" ? "#b45309" : "#667085",
                                 }}
                               >
                                 {lst === "published" ? "PHÁT HÀNH" : lst === "draft" ? "NHÁP" : "ẨN"}
                               </span>
-                              <span style={{ marginLeft: "auto", color: "#94a3b8", fontSize: "9px" }}>{lessonFileCount}</span>
+                              <span style={{ marginLeft: "auto", color: "#8E98AC", fontSize: "10px" }}>{lessonFileCount}</span>
                             </button>
-                            <button type="button" disabled={index === 0} onClick={() => handleReorderLesson(lesson.id, "up")} title="Chuyển buổi lên" style={{ border: 0, background: "transparent", color: index === 0 ? "#cbd5e1" : "#64748b", padding: "4px", cursor: index === 0 ? "not-allowed" : "pointer" }}><Icon name="arrowUp" size={11} /></button>
-                            <button type="button" disabled={index === lessons.length - 1} onClick={() => handleReorderLesson(lesson.id, "down")} title="Chuyển buổi xuống" style={{ border: 0, background: "transparent", color: index === lessons.length - 1 ? "#cbd5e1" : "#64748b", padding: "4px", cursor: index === lessons.length - 1 ? "not-allowed" : "pointer" }}><Icon name="arrowDown" size={11} /></button>
-                            <button type="button" onClick={() => handleOpenEditLesson(lesson)} title="Sửa buổi học" style={{ border: 0, background: "transparent", color: "#64748b", padding: "4px", cursor: "pointer" }}><Icon name="edit" size={12} /></button>
+                            <button type="button" disabled={index === 0} onClick={() => handleReorderLesson(lesson.id, "up")} title="Chuyển buổi lên" style={{ border: 0, background: "transparent", color: index === 0 ? "#E4E7F1" : "#667085", padding: "4px", cursor: index === 0 ? "not-allowed" : "pointer" }}><Icon name="arrowUp" size={11} /></button>
+                            <button type="button" disabled={index === lessons.length - 1} onClick={() => handleReorderLesson(lesson.id, "down")} title="Chuyển buổi xuống" style={{ border: 0, background: "transparent", color: index === lessons.length - 1 ? "#E4E7F1" : "#667085", padding: "4px", cursor: index === lessons.length - 1 ? "not-allowed" : "pointer" }}><Icon name="arrowDown" size={11} /></button>
+                            <button type="button" onClick={() => handleOpenEditLesson(lesson)} title="Sửa buổi học" style={{ border: 0, background: "transparent", color: "#667085", padding: "4px", cursor: "pointer" }}><Icon name="edit" size={12} /></button>
                             <button type="button" onClick={() => handleDeleteLesson(lesson.id)} title="Xóa buổi học" style={{ border: 0, background: "transparent", color: "#ef4444", padding: "4px 8px 4px 4px", cursor: "pointer" }}><Icon name="trash" size={12} /></button>
                           </div>
                         );
                       })}
                     </div>
                     {lessons.length === 0 && (
-                      <p style={{ margin: "10px", color: "#94a3b8", fontSize: "10px", lineHeight: 1.5 }}>Tạo Buổi 1 trước, sau đó thêm video bài giảng và tài liệu vào thư mục.</p>
+                      <p style={{ margin: "10px", color: "#8E98AC", fontSize: "11px", lineHeight: 1.5 }}>Tạo Buổi 1 trước, sau đó thêm video bài giảng và tài liệu vào thư mục.</p>
                     )}
                   </aside>
 
                   <section style={{ minWidth: 0, padding: "16px 18px" }}>
-                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px", paddingBottom: "14px", borderBottom: "1px solid #f1f5f9" }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px", paddingBottom: "14px", borderBottom: "1px solid #F3F5FB" }}>
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "#64748b", fontSize: "10px" }}>
-                          <button type="button" onClick={() => setSelectedFolderLessonId(null)} style={{ border: 0, padding: 0, background: "transparent", color: "#64748b", cursor: "pointer" }}>Khóa học</button>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "#667085", fontSize: "11px" }}>
+                          <button type="button" onClick={() => setSelectedFolderLessonId(null)} style={{ border: 0, padding: 0, background: "transparent", color: "#667085", cursor: "pointer" }}>Khóa học</button>
                           <Icon name="chevron" size={12} />
-                          <strong style={{ color: "#334155" }}>{selectedLesson?.title || "Tất cả buổi học"}</strong>
+                          <strong style={{ color: "#46516B" }}>{selectedLesson?.title || "Tất cả buổi học"}</strong>
                         </div>
-                        <div style={{ marginTop: "5px", color: "#94a3b8", fontSize: "10px" }}>
+                        <div style={{ marginTop: "5px", color: "#8E98AC", fontSize: "11px" }}>
                           {selectedLesson ? `${selectedLesson.durationMinutes} phút${selectedLesson.description ? ` · ${selectedLesson.description}` : ""}` : `${lessons.length} buổi học · ${materials.length} video và tài liệu`}
                         </div>
                       </div>
                       {selectedFolderLessonId && (
                         <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                           {selectedLesson && (
-                            <div style={{ display: "flex", gap: "4px", background: "#f1f5f9", padding: "3px", borderRadius: "7px" }}>
+                            <div style={{ display: "flex", gap: "4px", background: "#F3F5FB", padding: "3px", borderRadius: "7px" }}>
                               {(
                                 [
                                   ["published", "🟢 Phát hành"],
@@ -933,9 +963,9 @@ export function TeacherCourses() {
                                       padding: "4px 8px",
                                       borderRadius: "5px",
                                       border: "none",
-                                      background: isCurrent ? "#4f46e5" : "transparent",
-                                      color: isCurrent ? "#fff" : "#475569",
-                                      fontSize: "10px",
+                                      background: isCurrent ? "#5B4BC4" : "transparent",
+                                      color: isCurrent ? "#FFFFFF" : "#667085",
+                                      fontSize: "11px",
                                       fontWeight: 700,
                                       cursor: "pointer",
                                     }}
@@ -947,7 +977,7 @@ export function TeacherCourses() {
                             </div>
                           )}
                           <div style={{ position: "relative", width: "min(200px, 100%)" }}>
-                            <input value={fileSearch} onChange={(event) => setFileSearch(event.target.value)} placeholder="Tìm video, tài liệu..." aria-label="Tìm trong buổi học" style={{ width: "100%", padding: "8px 10px", border: "1px solid #e2e8f0", borderRadius: "7px", fontSize: "10.5px" }} />
+                            <input value={fileSearch} onChange={(event) => setFileSearch(event.target.value)} placeholder="Tìm video, tài liệu..." aria-label="Tìm trong buổi học" style={{ width: "100%", padding: "8px 10px", border: "1px solid #E5E8F2", borderRadius: "7px", fontSize: "11.5px" }} />
                           </div>
                         </div>
                       )}
@@ -959,18 +989,18 @@ export function TeacherCourses() {
                           {lessons.map((lesson, index) => {
                             const count = materials.filter((material) => material.lessonId === lesson.id).length;
                             return (
-                              <button key={lesson.id} type="button" onClick={() => setSelectedFolderLessonId(lesson.id)} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "14px", borderRadius: "9px", border: "1px solid #e2e8f0", background: "#fff", textAlign: "left", cursor: "pointer" }}>
-                                <span style={{ width: "36px", height: "36px", display: "grid", placeItems: "center", borderRadius: "9px", background: "#eff6ff", color: "#3b82f6", flexShrink: 0 }}><Icon name="folder" size={20} /></span>
-                                <span style={{ minWidth: 0 }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "#1e293b", fontSize: "11px" }}>{lesson.title || `Buổi ${index + 1}`}</strong><span style={{ color: "#94a3b8", fontSize: "9px" }}>{count} tệp · {lesson.durationMinutes} phút</span></span>
+                              <button key={lesson.id} type="button" onClick={() => setSelectedFolderLessonId(lesson.id)} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "14px", borderRadius: "9px", border: "1px solid #E5E8F2", background: "#FFFFFF", textAlign: "left", cursor: "pointer" }}>
+                                <span style={{ width: "36px", height: "36px", display: "grid", placeItems: "center", borderRadius: "9px", background: "#F0F5FF", color: "#6559DD", flexShrink: 0 }}><Icon name="folder" size={20} /></span>
+                                <span style={{ minWidth: 0 }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "#2E3452", fontSize: "12px" }}>{lesson.title || `Buổi ${index + 1}`}</strong><span style={{ color: "#8E98AC", fontSize: "10px" }}>{count} tệp · {lesson.durationMinutes} phút</span></span>
                               </button>
                             );
                           })}
                         </div>
                       ) : (
                         <div style={{ padding: "62px 16px", textAlign: "center" }}>
-                          <div style={{ display: "grid", placeItems: "center", width: "48px", height: "48px", margin: "0 auto 12px", borderRadius: "14px", background: "#eff6ff", color: "#3b82f6" }}><Icon name="folder" size={24} /></div>
-                          <strong style={{ color: "#334155", fontSize: "12px" }}>Chưa có buổi học nào</strong>
-                          <p style={{ margin: "6px auto 14px", maxWidth: "320px", color: "#94a3b8", fontSize: "10.5px", lineHeight: 1.5 }}>Tạo các buổi học như Buổi 1, Buổi 2. Mỗi buổi là một thư mục chứa video và tài liệu của buổi đó.</p>
+                          <div style={{ display: "grid", placeItems: "center", width: "48px", height: "48px", margin: "0 auto 12px", borderRadius: "14px", background: "#F0F5FF", color: "#6559DD" }}><Icon name="folder" size={24} /></div>
+                          <strong style={{ color: "#46516B", fontSize: "13px" }}>Chưa có buổi học nào</strong>
+                          <p style={{ margin: "6px auto 14px", maxWidth: "320px", color: "#8E98AC", fontSize: "11.5px", lineHeight: 1.5 }}>Tạo các buổi học như Buổi 1, Buổi 2. Mỗi buổi là một thư mục chứa video và tài liệu của buổi đó.</p>
                           <button type="button" onClick={handleOpenCreateLesson} className="quick-action" style={{ cursor: "pointer" }}><Icon name="plus" size={13} /> Tạo Buổi 1</button>
                         </div>
                       )
@@ -989,7 +1019,7 @@ export function TeacherCourses() {
                         {visibleFolderMaterials.length > 0 ? (
                           <div style={{ overflowX: "auto" }}>
                             <div style={{ minWidth: "560px" }}>
-                              <div style={{ display: "grid", gridTemplateColumns: "minmax(220px, 1fr) 115px 90px 115px", gap: "10px", padding: "8px 10px", color: "#94a3b8", fontSize: "9px", fontWeight: 700, borderBottom: "1px solid #e2e8f0" }}>
+                              <div style={{ display: "grid", gridTemplateColumns: "minmax(220px, 1fr) 115px 90px 115px", gap: "10px", padding: "8px 10px", color: "#8E98AC", fontSize: "10px", fontWeight: 700, borderBottom: "1px solid #E5E8F2" }}>
                                 <span>Tên video / tài liệu</span>
                                 <span>Nguồn / Loại</span>
                                 <span>Ngày thêm</span>
@@ -999,28 +1029,28 @@ export function TeacherCourses() {
                                 const parsedVid = parseVideoSource(material.fileUrl);
                                 const isVideo = material.fileType === "video" || Boolean(parsedVid?.isIframe);
                                 return (
-                                  <div key={material.id} style={{ display: "grid", gridTemplateColumns: "minmax(220px, 1fr) 115px 90px 115px", gap: "10px", alignItems: "center", padding: "10px", borderBottom: "1px solid #f1f5f9", fontSize: "10.5px" }}>
+                                  <div key={material.id} style={{ display: "grid", gridTemplateColumns: "minmax(220px, 1fr) 115px 90px 115px", gap: "10px", alignItems: "center", padding: "10px", borderBottom: "1px solid #F3F5FB", fontSize: "11.5px" }}>
                                     <div style={{ display: "flex", alignItems: "center", gap: "9px", minWidth: 0 }}>
-                                      <span style={{ display: "grid", placeItems: "center", width: "30px", height: "30px", borderRadius: "7px", background: isVideo ? "#fef2f2" : "#eff6ff", color: isVideo ? "#dc2626" : "#3b82f6", flexShrink: 0 }}>
+                                      <span style={{ display: "grid", placeItems: "center", width: "30px", height: "30px", borderRadius: "7px", background: isVideo ? "#fef2f2" : "#F0F5FF", color: isVideo ? "#dc2626" : "#6559DD", flexShrink: 0 }}>
                                         <Icon name={isVideo ? "play" : "fileText"} size={15} />
                                       </span>
                                       <span style={{ minWidth: 0 }}>
-                                        <strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "#334155" }}>
-                                          {material.title}
+                                        <strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "#46516B" }}>
+                                          {isVideo ? cleanCourseVideoTitle(material.title) : material.title}
                                         </strong>
-                                        <span style={{ display: "block", marginTop: "3px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "#94a3b8" }}>
+                                        <span style={{ display: "block", marginTop: "3px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "#8E98AC" }}>
                                           {material.description || (isVideo ? parsedVid?.label || "Video bài giảng" : "Tài liệu buổi học")}
                                         </span>
                                       </span>
                                     </div>
-                                    <span style={{ color: "#475569", fontWeight: 700 }}>
+                                    <span style={{ color: "#667085", fontWeight: 700 }}>
                                       {parsedVid?.provider === "google-drive"
                                         ? "☁️ DRIVE VIDEO"
                                         : parsedVid?.provider === "youtube"
                                         ? "▶️ YOUTUBE"
                                         : `${material.fileType.toUpperCase()} (${material.fileSize})`}
                                     </span>
-                                    <span style={{ color: "#94a3b8" }}>{new Date(material.uploadedAt).toLocaleDateString("vi-VN")}</span>
+                                    <span style={{ color: "#8E98AC" }}>{new Date(material.uploadedAt).toLocaleDateString("vi-VN")}</span>
                                     <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px" }}>
                                       {isVideo && (
                                         <button
@@ -1029,18 +1059,18 @@ export function TeacherCourses() {
                                           style={{
                                             padding: "3px 7px",
                                             borderRadius: "5px",
-                                            border: "1px solid #c7d2fe",
-                                            background: "#eef2ff",
-                                            color: "#4338ca",
-                                            fontSize: "9.5px",
+                                            border: "1px solid #DED8FF",
+                                            background: "#EEEAFE",
+                                            color: "#4338CA",
+                                            fontSize: "10.5px",
                                             fontWeight: 700,
                                             cursor: "pointer",
                                           }}
                                         >
-                                          ▶️ Phát
+                                          Phát
                                         </button>
                                       )}
-                                      <button type="button" onClick={() => handleOpenEditMaterial(material)} title="Sửa thông tin tệp / link" style={{ padding: "3px", border: 0, background: "transparent", color: "#4f46e5", cursor: "pointer" }}><Icon name="edit" size={12} /></button>
+                                      <button type="button" onClick={() => handleOpenEditMaterial(material)} title="Sửa thông tin tệp / link" style={{ padding: "3px", border: 0, background: "transparent", color: "#5B4BC4", cursor: "pointer" }}><Icon name="edit" size={12} /></button>
                                       <button type="button" onClick={() => handleDeleteMaterial(material.id)} title="Xóa tệp" style={{ padding: "3px", border: 0, background: "transparent", color: "#ef4444", cursor: "pointer" }}><Icon name="trash" size={12} /></button>
                                     </div>
                                   </div>
@@ -1050,12 +1080,13 @@ export function TeacherCourses() {
                           </div>
                         ) : (
                           <div style={{ padding: "42px 16px", textAlign: "center" }}>
-                            <div style={{ display: "grid", placeItems: "center", width: "44px", height: "44px", margin: "0 auto 10px", borderRadius: "13px", background: "#f1f5f9", color: "#64748b" }}><Icon name="upload" size={21} /></div>
-                            <strong style={{ color: "#334155", fontSize: "11px" }}>Buổi học chưa có video hoặc tài liệu</strong>
-                            <p style={{ margin: "5px 0 12px", color: "#94a3b8", fontSize: "10px" }}>Dán link video từ Google Drive / YouTube hoặc tải tệp video MP4, slide, bài tập vào thư mục này.</p>
+                            <div style={{ display: "grid", placeItems: "center", width: "44px", height: "44px", margin: "0 auto 10px", borderRadius: "13px", background: "#F3F5FB", color: "#667085" }}><Icon name="upload" size={21} /></div>
+                            <strong style={{ color: "#46516B", fontSize: "12px" }}>Buổi học chưa có video hoặc tài liệu</strong>
+                            <p style={{ margin: "5px 0 12px", color: "#8E98AC", fontSize: "11px" }}>Thêm liên kết để học viên mở nhanh hoặc tải video, slide và bài tập vào thư mục này.</p>
                             <div style={{ display: "flex", justifyContent: "center", gap: "8px", flexWrap: "wrap" }}>
-                              <button type="button" onClick={() => handleOpenCreateMaterial("drive_link")} className="quick-action" style={{ cursor: "pointer", background: "#0284c7", color: "#fff", borderColor: "#0284c7" }}>☁️ Dán link Video Google Drive</button>
-                              <button type="button" onClick={() => handleOpenCreateMaterial("file_upload")} className="quick-action" style={{ cursor: "pointer" }}><Icon name="upload" size={13} /> Tải tệp từ máy tính</button>
+                              <button type="button" onClick={() => handleOpenCreateMaterial("youtube_link")} className="quick-action" style={{ cursor: "pointer", background: "#5B4BC4", color: "#FFFFFF", borderColor: "#5B4BC4" }}>YouTube</button>
+                              <button type="button" onClick={() => handleOpenCreateMaterial("drive_link")} className="quick-action" style={{ cursor: "pointer", background: "#EEEAFE", color: "#4338CA", borderColor: "#DED8FF" }}>Google Drive</button>
+                              <button type="button" onClick={() => handleOpenCreateMaterial("file_upload")} className="quick-action" style={{ cursor: "pointer" }}>Tải video / tài liệu</button>
                             </div>
                           </div>
                         )}
@@ -1074,19 +1105,19 @@ export function TeacherCourses() {
                     <span className="eyebrow">HỌC VIÊN ĐÃ GHI DANH VÀO KHÓA NÀY</span>
                     <h2>Danh sách Sinh viên & Tiến độ học tập</h2>
                   </div>
-                  <span style={{ fontSize: "11px", color: "#64748b" }}>
+                  <span style={{ fontSize: "12px", color: "#667085" }}>
                     Tổng số: <strong>{enrollments.length}</strong> học viên
                   </span>
                 </div>
 
                 {enrollments.length === 0 ? (
-                  <div style={{ padding: "30px", textAlign: "center", color: "#94a3b8", fontSize: "12px" }}>
+                  <div style={{ padding: "30px", textAlign: "center", color: "#8E98AC", fontSize: "13px" }}>
                     Chưa có học viên nào ghi danh vào khóa học này.
                   </div>
                 ) : (
-                  <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "12px" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
                     <thead>
-                      <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#64748b" }}>
+                      <tr style={{ background: "#F8F9FD", borderBottom: "1px solid #E5E8F2", color: "#667085" }}>
                         <th style={{ padding: "10px 14px", fontWeight: 700 }}>Sinh viên</th>
                         <th style={{ padding: "10px 14px", fontWeight: 700 }}>Ngày ghi danh</th>
                         <th style={{ padding: "10px 14px", fontWeight: 700 }}>Tiến độ (%)</th>
@@ -1096,7 +1127,7 @@ export function TeacherCourses() {
                     </thead>
                     <tbody>
                       {enrollments.map((enr) => (
-                        <tr key={enr.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                        <tr key={enr.id} style={{ borderBottom: "1px solid #F3F5FB" }}>
                           <td style={{ padding: "10px 14px" }}>
                             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                               <div
@@ -1108,37 +1139,37 @@ export function TeacherCourses() {
                                   color: "#dc2626",
                                   display: "grid",
                                   placeItems: "center",
-                                  fontSize: "10px",
+                                  fontSize: "11px",
                                   fontWeight: 800,
                                 }}
                               >
                                 {enr.studentAvatar}
                               </div>
                               <div>
-                                <strong style={{ color: "#1e293b", display: "block" }}>{enr.studentName}</strong>
-                                <span style={{ fontSize: "10px", color: "#94a3b8" }}>{enr.studentEmail}</span>
+                                <strong style={{ color: "#2E3452", display: "block" }}>{enr.studentName}</strong>
+                                <span style={{ fontSize: "11px", color: "#8E98AC" }}>{enr.studentEmail}</span>
                               </div>
                             </div>
                           </td>
-                          <td style={{ padding: "10px 14px", color: "#64748b" }}>
+                          <td style={{ padding: "10px 14px", color: "#667085" }}>
                             {new Date(enr.enrolledAt).toLocaleDateString("vi-VN")}
                           </td>
                           <td style={{ padding: "10px 14px" }}>
                             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                              <div style={{ width: "80px", height: "5px", background: "#f1f5f9", borderRadius: "10px", overflow: "hidden" }}>
+                              <div style={{ width: "80px", height: "5px", background: "#F3F5FB", borderRadius: "10px", overflow: "hidden" }}>
                                 <div
                                   style={{
                                     width: `${enr.progressPercent}%`,
                                     height: "100%",
-                                    background: enr.progressPercent >= 80 ? "#06b6d4" : "#4f46e5",
+                                    background: enr.progressPercent >= 80 ? "#E879B8" : "#5B4BC4",
                                     borderRadius: "10px",
                                   }}
                                 />
                               </div>
-                              <strong style={{ fontSize: "11px", color: "#4f46e5" }}>{enr.progressPercent}%</strong>
+                              <strong style={{ fontSize: "12px", color: "#5B4BC4" }}>{enr.progressPercent}%</strong>
                             </div>
                           </td>
-                          <td style={{ padding: "10px 14px", color: "#94a3b8", fontSize: "11px" }}>
+                          <td style={{ padding: "10px 14px", color: "#8E98AC", fontSize: "12px" }}>
                             {new Date(enr.lastAccessedAt).toLocaleDateString("vi-VN")}
                           </td>
                           <td style={{ padding: "10px 14px" }}>
@@ -1146,7 +1177,7 @@ export function TeacherCourses() {
                               style={{
                                 padding: "2px 6px",
                                 borderRadius: "4px",
-                                fontSize: "9.5px",
+                                fontSize: "10.5px",
                                 fontWeight: 700,
                                 background: enr.status === "active" ? "#ecfdf5" : "#fee2e2",
                                 color: enr.status === "active" ? "#065f46" : "#dc2626",
@@ -1177,14 +1208,14 @@ export function TeacherCourses() {
                   style={{
                     padding: "16px",
                     borderRadius: "10px",
-                    background: "#f8fafc",
-                    border: "1px solid #e2e8f0",
+                    background: "#F8F9FD",
+                    border: "1px solid #E5E8F2",
                     display: "flex",
                     flexDirection: "column",
                     gap: "10px",
                   }}
                 >
-                  <label style={{ fontSize: "12px", fontWeight: 700, color: "#1e293b" }}>
+                  <label style={{ fontSize: "13px", fontWeight: 700, color: "#2E3452" }}>
                     Chuyển đổi trạng thái hiển thị:
                   </label>
                   <div style={{ display: "flex", gap: "8px" }}>
@@ -1195,10 +1226,10 @@ export function TeacherCourses() {
                         style={{
                           padding: "6px 14px",
                           borderRadius: "6px",
-                          border: selectedCourse.status === st ? "1.5px solid #4f46e5" : "1px solid #cbd5e1",
-                          background: selectedCourse.status === st ? "#e0e7ff" : "#fff",
-                          color: selectedCourse.status === st ? "#3730a3" : "#475569",
-                          fontSize: "11px",
+                          border: selectedCourse.status === st ? "1.5px solid #5B4BC4" : "1px solid #E4E7F1",
+                          background: selectedCourse.status === st ? "#EEEAFE" : "#FFFFFF",
+                          color: selectedCourse.status === st ? "#4338CA" : "#667085",
+                          fontSize: "12px",
                           fontWeight: 700,
                           cursor: "pointer",
                           textTransform: "uppercase",
@@ -1229,8 +1260,8 @@ export function TeacherCourses() {
                   }}
                 >
                   <div>
-                    <strong style={{ fontSize: "12.5px", color: "#991b1b" }}>Xóa khóa học này</strong>
-                    <p style={{ margin: "2px 0 0", fontSize: "11px", color: "#b91c1c" }}>
+                    <strong style={{ fontSize: "13.5px", color: "#991b1b" }}>Xóa khóa học này</strong>
+                    <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#b91c1c" }}>
                       Hành động này sẽ xóa toàn bộ bài học, tài liệu và dữ liệu ghi danh liên quan.
                     </p>
                   </div>
@@ -1240,9 +1271,9 @@ export function TeacherCourses() {
                       padding: "8px 16px",
                       borderRadius: "6px",
                       background: "#dc2626",
-                      color: "#fff",
+                      color: "#FFFFFF",
                       border: "none",
-                      fontSize: "11.5px",
+                      fontSize: "12.5px",
                       fontWeight: 700,
                       cursor: "pointer",
                     }}
@@ -1265,7 +1296,7 @@ export function TeacherCourses() {
       >
         <form onSubmit={handleSaveCourse} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Tên khóa học *
             </label>
             <input
@@ -1274,16 +1305,16 @@ export function TeacherCourses() {
               placeholder="Vd: Cấp tốc lấy gốc Giải tích 1"
               value={courseFormTitle}
               onChange={(e) => setCourseFormTitle(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
             />
-            <small style={{ display: "block", marginTop: "4px", color: "#64748b", fontSize: "9.5px" }}>
+            <small style={{ display: "block", marginTop: "4px", color: "#667085", fontSize: "10.5px" }}>
               Tên chương trình hoặc lớp học; ví dụ: “Cấp tốc lấy gốc Giải tích 1”.
             </small>
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
             <div>
-              <label htmlFor="course-subject-name" style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label htmlFor="course-subject-name" style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Thuộc môn học
               </label>
               <input
@@ -1295,21 +1326,21 @@ export function TeacherCourses() {
                 maxLength={120}
                 placeholder="Vd: Giải tích 1"
                 autoComplete="off"
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px", background: "#fff" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px", background: "#FFFFFF" }}
               />
               <datalist id="course-subject-suggestions">
                 {suggestedSubjectNames.map((name) => <option key={name} value={name} />)}
               </datalist>
-              <small style={{ display: "block", marginTop: "4px", color: "#64748b", fontSize: "9.5px" }}>Đây là ô nhập chữ: gõ môn mới rồi lưu, hoặc chọn gợi ý khi tên môn trùng các chữ bạn nhập. Không cần mã môn.</small>
+              <small style={{ display: "block", marginTop: "4px", color: "#667085", fontSize: "10.5px" }}>Đây là ô nhập chữ: gõ môn mới rồi lưu, hoặc chọn gợi ý khi tên môn trùng các chữ bạn nhập. Không cần mã môn.</small>
             </div>
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Cấp độ
               </label>
               <select
                 value={courseFormLevel}
                 onChange={(e) => setCourseFormLevel(e.target.value as CourseLevel)}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px", background: "#fff" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px", background: "#FFFFFF" }}
               >
                 <option value="beginner">Cơ bản (Beginner)</option>
                 <option value="intermediate">Trung cấp (Intermediate)</option>
@@ -1320,7 +1351,7 @@ export function TeacherCourses() {
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Thời lượng ước tính (Giờ)
               </label>
               <input
@@ -1329,17 +1360,17 @@ export function TeacherCourses() {
                 step={1}
                 value={courseFormHours}
                 onChange={(e) => setCourseFormHours(Number(e.target.value))}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
               />
             </div>
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Trạng thái ban đầu
               </label>
               <select
                 value={courseFormStatus}
                 onChange={(e) => setCourseFormStatus(e.target.value as CourseStatus)}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px", background: "#fff" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px", background: "#FFFFFF" }}
               >
                 <option value="draft">Bản nháp (Draft)</option>
                 <option value="published">Xuất bản ngay (Published)</option>
@@ -1350,7 +1381,7 @@ export function TeacherCourses() {
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Mô tả khóa học
             </label>
             <textarea
@@ -1358,7 +1389,7 @@ export function TeacherCourses() {
               value={courseFormDesc}
               onChange={(e) => setCourseFormDesc(e.target.value)}
               placeholder="Giới thiệu mục tiêu, đối tượng và kiến thức đạt được. Video và tài liệu sẽ được sắp theo từng buổi học bên dưới."
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
             />
           </div>
 
@@ -1366,14 +1397,14 @@ export function TeacherCourses() {
             <button
               type="button"
               onClick={() => { setIsCourseModalOpen(false); setEditingCourse(null); }}
-              style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", fontSize: "12px", cursor: "pointer" }}
+              style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #E4E7F1", background: "#F8F9FD", fontSize: "13px", cursor: "pointer" }}
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={isSavingCourse}
-              style={{ padding: "8px 16px", borderRadius: "8px", background: isSavingCourse ? "#a5b4fc" : "#4f46e5", color: "#fff", border: "none", fontSize: "12px", fontWeight: 700, cursor: isSavingCourse ? "wait" : "pointer" }}
+              style={{ padding: "8px 16px", borderRadius: "8px", background: isSavingCourse ? "#DED8FF" : "#5B4BC4", color: "#FFFFFF", border: "none", fontSize: "13px", fontWeight: 700, cursor: isSavingCourse ? "wait" : "pointer" }}
             >
               {isSavingCourse ? "Đang lưu..." : editingCourse ? "Lưu thay đổi" : "Lưu khóa học"}
             </button>
@@ -1386,11 +1417,11 @@ export function TeacherCourses() {
         isOpen={isLessonModalOpen}
         onClose={() => setIsLessonModalOpen(false)}
         title={editingLesson ? "Sửa buổi học" : "Tạo buổi học mới"}
-        subtitle="Mỗi buổi là một thư mục riêng để chứa video bài giảng và tài liệu."
+        subtitle="Tạo nội dung và thời lượng buổi học. Thêm video hoặc liên kết sau khi tạo buổi."
       >
         <form onSubmit={handleSaveLesson} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Tiêu đề bài học *
             </label>
             <input
@@ -1399,30 +1430,30 @@ export function TeacherCourses() {
               placeholder="Vd: Buổi 1: Giới thiệu khóa học"
               value={lessonTitle}
               onChange={(e) => setLessonTitle(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
             />
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "0.8fr 1fr 1.2fr", gap: "10px" }}>
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Thời lượng (phút)
               </label>
               <input
                 type="number"
                 value={lessonDuration}
                 onChange={(e) => setLessonDuration(Number(e.target.value))}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
               />
             </div>
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Trạng thái buổi học
               </label>
               <select
                 value={lessonStatus}
                 onChange={(e) => setLessonStatus(e.target.value as LessonStatus)}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px", background: "#fff" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px", background: "#FFFFFF" }}
               >
                 <option value="published">🟢 Phát hành (Published)</option>
                 <option value="draft">🟡 Bản nháp (Draft)</option>
@@ -1430,7 +1461,7 @@ export function TeacherCourses() {
               </select>
             </div>
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Tóm tắt ngắn
               </label>
               <input
@@ -1438,36 +1469,20 @@ export function TeacherCourses() {
                 placeholder="Khái niệm và ví dụ thực tế..."
                 value={lessonDesc}
                 onChange={(e) => setLessonDesc(e.target.value)}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
               />
             </div>
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
-              ☁️ Link Video bài giảng chính (Google Drive / YouTube / URL — Không bắt buộc)
-            </label>
-            <input
-              type="text"
-              placeholder="Vd: https://drive.google.com/file/d/1aBcDeFg.../view?usp=sharing hoặc link YouTube"
-              value={lessonVideoUrl}
-              onChange={(e) => setLessonVideoUrl(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
-            />
-            <small style={{ display: "block", marginTop: "4px", color: "#64748b", fontSize: "10px" }}>
-              Thầy/cô có thể dán trực tiếp link chia sẻ video trên Google Drive vào đây để học viên xem ngay trên Web.
-            </small>
-          </div>
-
-          <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Nội dung bài giảng (Markdown)
             </label>
             <textarea
               rows={6}
               value={lessonContent}
               onChange={(e) => setLessonContent(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px", fontFamily: "monospace" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px", fontFamily: "monospace" }}
             />
           </div>
 
@@ -1475,13 +1490,13 @@ export function TeacherCourses() {
             <button
               type="button"
               onClick={() => setIsLessonModalOpen(false)}
-              style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", fontSize: "12px", cursor: "pointer" }}
+              style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #E4E7F1", background: "#F8F9FD", fontSize: "13px", cursor: "pointer" }}
             >
               Hủy
             </button>
             <button
               type="submit"
-              style={{ padding: "8px 16px", borderRadius: "8px", background: "#4f46e5", color: "#fff", border: "none", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}
+              style={{ padding: "8px 16px", borderRadius: "8px", background: "#5B4BC4", color: "#FFFFFF", border: "none", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}
             >
               Lưu bài học
             </button>
@@ -1489,19 +1504,19 @@ export function TeacherCourses() {
         </form>
       </Modal>
 
-      {/* Modal Add / Edit Material (Supports both Method 2: Google Drive/YouTube Link & Method 1: File Upload) */}
+      {/* Một buổi học chỉ giữ một nguồn video chính; tài liệu đính kèm vẫn được quản lý riêng. */}
       <Modal
         isOpen={isMaterialModalOpen}
         onClose={() => setIsMaterialModalOpen(false)}
-        title={editingMaterial ? "Chỉnh sửa Video / Tài liệu" : "Thêm Video bài giảng hoặc Tài liệu"}
-        subtitle={`${selectedLesson?.title || "Buổi học"} · Hỗ trợ dẫn link Video từ Google Drive / YouTube hoặc tải tệp trực tiếp lên máy chủ`}
+        title={editingMaterial ? "Chỉnh sửa nội dung buổi học" : "Chọn cách thêm video bài giảng"}
+        subtitle={`${selectedLesson?.title || "Buổi học"} · Chọn một nguồn video. Nguồn mới sẽ thay nguồn video hiện tại.`}
       >
         <form onSubmit={handleSaveMaterial} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", padding: "4px", background: "#f1f5f9", borderRadius: "9px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "8px", padding: "4px", background: "#F3F5FB", borderRadius: "9px" }}>
             <button
               type="button"
               onClick={() => {
-                setMatInputMode("drive_link");
+                setMatInputMode("file_upload");
                 setMatType("video");
                 if (!matTitle.trim() && selectedLesson) {
                   setMatTitle(`Video bài giảng - ${selectedLesson.title}`);
@@ -1511,71 +1526,95 @@ export function TeacherCourses() {
                 padding: "8px 10px",
                 borderRadius: "7px",
                 border: "none",
-                background: matInputMode === "drive_link" ? "#0284c7" : "transparent",
-                color: matInputMode === "drive_link" ? "#ffffff" : "#475569",
-                fontSize: "11.5px",
+                background: matInputMode === "file_upload" ? "#5B4BC4" : "transparent",
+                color: matInputMode === "file_upload" ? "#FFFFFF" : "#667085",
+                fontSize: "12.5px",
                 fontWeight: 700,
                 cursor: "pointer",
               }}
             >
-              ☁️ Dán link Google Drive / YouTube
+              Tải video lên
             </button>
             <button
               type="button"
-              onClick={() => setMatInputMode("file_upload")}
+              onClick={() => {
+                setMatInputMode("youtube_link");
+                setMatType("video");
+                if (!matTitle.trim() && selectedLesson) setMatTitle(`Video bài giảng - ${selectedLesson.title}`);
+              }}
               style={{
                 padding: "8px 10px",
                 borderRadius: "7px",
                 border: "none",
-                background: matInputMode === "file_upload" ? "#4f46e5" : "transparent",
-                color: matInputMode === "file_upload" ? "#ffffff" : "#475569",
-                fontSize: "11.5px",
+                background: matInputMode === "youtube_link" ? "#5B4BC4" : "transparent",
+                color: matInputMode === "youtube_link" ? "#FFFFFF" : "#667085",
+                fontSize: "12.5px",
                 fontWeight: 700,
                 cursor: "pointer",
               }}
             >
-              📤 Tải tệp / Video từ máy tính
+              YouTube · phát tại đây
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMatInputMode("drive_link");
+                setMatType("video");
+                if (!matTitle.trim() && selectedLesson) setMatTitle(`Video bài giảng - ${selectedLesson.title}`);
+              }}
+              style={{
+                padding: "8px 10px",
+                borderRadius: "7px",
+                border: "none",
+                background: matInputMode === "drive_link" ? "#5B4BC4" : "transparent",
+                color: matInputMode === "drive_link" ? "#FFFFFF" : "#667085",
+                fontSize: "12.5px",
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              Google Drive · mở thư mục
             </button>
           </div>
 
-          {matInputMode === "drive_link" ? (
+          {matInputMode !== "file_upload" ? (
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               <div>
-                <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#0369a1", marginBottom: "4px" }}>
-                  Đường dẫn (Link) Video trên Google Drive / YouTube *
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#4338CA", marginBottom: "4px" }}>
+                  {matInputMode === "youtube_link" ? "Liên kết video YouTube *" : "Liên kết video hoặc thư mục Google Drive *"}
                 </label>
                 <input
                   type="url"
                   required
-                  placeholder="Vd: https://drive.google.com/file/d/1aBcDeFgHiJkLmN.../view?usp=sharing"
+                  placeholder={matInputMode === "youtube_link" ? "https://www.youtube.com/watch?v=…" : "https://drive.google.com/drive/folders/… hoặc liên kết video"}
                   value={matExternalUrl}
                   onChange={(e) => setMatExternalUrl(e.target.value)}
-                  style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1.5px solid #38bdf8", fontSize: "12px", background: "#f0f9ff" }}
+                  style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1.5px solid #6559DD", fontSize: "13px", background: "#F0F5FF" }}
                 />
                 {matExternalUrl.trim() && (
-                  <div style={{ marginTop: "6px", fontSize: "10.5px", color: "#0369a1", fontWeight: 700 }}>
+                  <div style={{ marginTop: "6px", fontSize: "11.5px", color: "#4338CA", fontWeight: 700 }}>
                     {(() => {
                       const detected = parseVideoSource(matExternalUrl);
                       if (!detected) return "⚠️ Đường dẫn chưa đúng định dạng URL.";
-                      if (detected.provider === "google-drive") {
-                        return `✓ Đã nhận diện Google Drive Video (Mã tệp: ${detected.fileId}) — Hệ thống tự động nhúng trình phát chuẩn /preview.`;
+                      if (matInputMode === "drive_link" && detected.provider === "google-drive") {
+                        return "Liên kết Drive hợp lệ. Học viên bấm nút để mở tệp hoặc thư mục Drive.";
                       }
-                      if (detected.provider === "youtube") {
-                        return `✓ Đã nhận diện YouTube Video (ID: ${detected.fileId}) — Hệ thống tự động nhúng trình phát.`;
+                      if (matInputMode === "youtube_link" && detected.provider === "youtube") {
+                        return "Liên kết YouTube hợp lệ. Video sẽ phát ngay trong trang học.";
                       }
-                      return `✓ Đã nhận diện: ${detected.label}`;
+                      return "Liên kết chưa đúng với cách xem đã chọn.";
                     })()}
                   </div>
                 )}
               </div>
 
-              <div style={{ padding: "9px 11px", borderRadius: "7px", background: "#fffbeb", border: "1px solid #fde68a", color: "#92400e", fontSize: "10.5px", lineHeight: 1.5 }}>
-                💡 <strong>Lưu ý khi dùng Google Drive:</strong> Trên Google Drive, thầy/cô bấm chuột phải vào video → <strong>Chia sẻ (Share)</strong> → chọn <strong>&quot;Bất kỳ ai có đường liên kết đều có thể xem (Anyone with the link → Viewer)&quot;</strong> rồi sao chép đường liên kết dán vào ô trên.
+              <div style={{ padding: "9px 11px", borderRadius: "7px", background: "#F8F9FD", border: "1px solid #E5E8F2", color: "#667085", fontSize: "11.5px", lineHeight: 1.5 }}>
+                {matInputMode === "drive_link" ? "Liên kết Drive cần bật quyền người có liên kết được xem. Học viên sẽ chuyển sang Drive." : "Video YouTube sẽ được nhúng và phát trực tiếp trong trang học."}
               </div>
             </div>
           ) : (
             <div>
-              <label htmlFor="course-material-file" style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label htmlFor="course-material-file" style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Chọn tệp {editingMaterial && isStoredCourseFile(editingMaterial.fileUrl) ? "mới (nếu muốn thay thế)" : "*"} (Tối đa 500 MB)
               </label>
               <input
@@ -1592,15 +1631,15 @@ export function TeacherCourses() {
                     setMatSize(formatFileSize(file.size));
                   }
                 }}
-                style={{ width: "100%", padding: "9px", border: "1px dashed #cbd5e1", borderRadius: "8px", background: "#f8fafc", fontSize: "11px" }}
+                style={{ width: "100%", padding: "9px", border: "1px dashed #E4E7F1", borderRadius: "8px", background: "#F8F9FD", fontSize: "12px" }}
               />
-              {!matFile && editingMaterial && <small style={{ display: "block", marginTop: "5px", color: "#64748b", fontSize: "10px" }}>Tệp hiện tại: {editingMaterial.title} · {editingMaterial.fileSize}</small>}
-              {matFile && <small style={{ display: "block", marginTop: "5px", color: "#64748b", fontSize: "10px" }}>Định dạng: {matType.toUpperCase()} · Dung lượng: {matSize}</small>}
+              {!matFile && editingMaterial && <small style={{ display: "block", marginTop: "5px", color: "#667085", fontSize: "11px" }}>Tệp hiện tại: {editingMaterial.title} · {editingMaterial.fileSize}</small>}
+              {matFile && <small style={{ display: "block", marginTop: "5px", color: "#667085", fontSize: "11px" }}>Định dạng: {matType.toUpperCase()} · Dung lượng: {matSize}</small>}
             </div>
           )}
 
           <div>
-            <label htmlFor="course-material-title" style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label htmlFor="course-material-title" style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Tên hiển thị *
             </label>
             <input
@@ -1610,12 +1649,12 @@ export function TeacherCourses() {
               placeholder="Vd: Video Buổi 1 - Giới thiệu"
               value={matTitle}
               onChange={(e) => setMatTitle(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
             />
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Mô tả / Ghi chú
             </label>
             <input
@@ -1623,7 +1662,7 @@ export function TeacherCourses() {
               placeholder="Vd: Video bài giảng quay màn hình & hướng dẫn thực hành"
               value={matDesc}
               onChange={(e) => setMatDesc(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
             />
           </div>
 
@@ -1631,7 +1670,7 @@ export function TeacherCourses() {
             <button
               type="button"
               onClick={() => setIsMaterialModalOpen(false)}
-              style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", fontSize: "12px", cursor: "pointer" }}
+              style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #E4E7F1", background: "#F8F9FD", fontSize: "13px", cursor: "pointer" }}
             >
               Hủy
             </button>
@@ -1640,10 +1679,10 @@ export function TeacherCourses() {
               style={{
                 padding: "8px 16px",
                 borderRadius: "8px",
-                background: matInputMode === "drive_link" ? "#0284c7" : "#4f46e5",
-                color: "#fff",
+                background: "#5B4BC4",
+                color: "#FFFFFF",
                 border: "none",
-                fontSize: "12px",
+                fontSize: "13px",
                 fontWeight: 700,
                 cursor: "pointer",
               }}
@@ -1652,9 +1691,11 @@ export function TeacherCourses() {
                 ? "Đang lưu..."
                 : editingMaterial
                 ? "Lưu thay đổi"
+                : matInputMode === "youtube_link"
+                ? "Lưu video YouTube"
                 : matInputMode === "drive_link"
-                ? "☁️ Lưu link Video"
-                : "📤 Tải tệp lên"}
+                ? "Lưu liên kết Drive"
+                : "Tải tệp lên"}
             </button>
           </div>
         </form>

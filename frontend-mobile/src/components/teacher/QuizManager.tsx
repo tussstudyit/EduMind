@@ -9,6 +9,7 @@
 import React, { useState, useEffect } from "react";
 import { Quiz, Question, QuestionType, QuestionOption, Course } from "@/types";
 import { apiClient } from "@/services/apiClient";
+import { courseDataService } from "@/services/courseDataService";
 import { useToast } from "@/context/ToastContext";
 import { Icon } from "@/components/ui/Icons";
 import { Modal } from "@/components/ui/Modal";
@@ -67,7 +68,7 @@ export function QuizManager() {
     try {
       const [list, myCourses] = await Promise.all([
         apiClient.getQuizzes(),
-        apiClient.getCourses().catch(() => []),
+        courseDataService.getCourses().catch(() => []),
       ]);
       setQuizzes(list);
       setCourses(myCourses);
@@ -457,7 +458,7 @@ export function QuizManager() {
         <button
           onClick={handleOpenCreateQuiz}
           className="quick-action"
-          style={{ cursor: "pointer", background: "#4f46e5", color: "#fff", borderColor: "#4f46e5" }}
+          style={{ cursor: "pointer", background: "#5B4BC4", color: "#FFFFFF", borderColor: "#5B4BC4" }}
         >
           <span>+</span> Tạo đề kiểm tra mới
         </button>
@@ -470,7 +471,7 @@ export function QuizManager() {
           borderRadius: "8px",
           background: "#ecfdf5",
           border: "1px solid #a7f3d0",
-          fontSize: "11px",
+          fontSize: "12px",
           color: "#065f46",
           display: "flex",
           alignItems: "center",
@@ -484,13 +485,13 @@ export function QuizManager() {
       </div>
 
       {/* Main split: Quizzes on left, Question Bank on right */}
-      <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: "20px", alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: "20px", alignItems: "start" }} data-mobile-stack="true">
         {/* Left: Quizzes List */}
         <div className="panel" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-          <strong style={{ fontSize: "13px", color: "#1e293b" }}>Danh sách đề kiểm tra ({quizzes.length})</strong>
+          <strong style={{ fontSize: "14px", color: "#2E3452" }}>Danh sách đề kiểm tra ({quizzes.length})</strong>
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             {quizzes.length === 0 ? (
-              <div style={{ padding: "24px 12px", textAlign: "center", color: "#94a3b8", fontSize: "12px" }}>
+              <div style={{ padding: "24px 12px", textAlign: "center", color: "#8E98AC", fontSize: "13px" }}>
                 Chưa có đề kiểm tra nào. Bấm &quot;+ Tạo đề kiểm tra mới&quot; để tạo.
               </div>
             ) : (
@@ -503,19 +504,19 @@ export function QuizManager() {
                     style={{
                       padding: "12px",
                       borderRadius: "8px",
-                      border: isSelected ? "1.5px solid #4f46e5" : "1px solid #e2e8f0",
-                      background: isSelected ? "#f5f3ff" : "#f8fafc",
+                      border: isSelected ? "1.5px solid #5B4BC4" : "1px solid #E5E8F2",
+                      background: isSelected ? "#F7F4FC" : "#F8F9FD",
                       cursor: "pointer",
                       transition: "all 0.15s ease",
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span style={{ fontSize: "9px", fontWeight: 800, color: "#6366f1" }}>{qz.courseId ? qz.courseTitle : "ĐỀ ĐỘC LẬP"}</span>
+                      <span style={{ fontSize: "10px", fontWeight: 800, color: "#6559DD" }}>{qz.courseId ? qz.courseTitle : "ĐỀ ĐỘC LẬP"}</span>
                       <span
                         style={{
                           padding: "1px 5px",
                           borderRadius: "3px",
-                          fontSize: "8.5px",
+                          fontSize: "9.5px",
                           fontWeight: 700,
                           background: qz.isPublished ? "#ecfdf5" : "#fee2e2",
                           color: qz.isPublished ? "#065f46" : "#dc2626",
@@ -524,10 +525,10 @@ export function QuizManager() {
                         {qz.isPublished ? "ĐÃ PHÁT HÀNH" : "BẢN NHÁP"}
                       </span>
                     </div>
-                    <strong style={{ display: "block", fontSize: "12px", color: "#1e293b", margin: "4px 0" }}>
+                    <strong style={{ display: "block", fontSize: "13px", color: "#2E3452", margin: "4px 0" }}>
                       {qz.title}
                     </strong>
-                    <div style={{ fontSize: "10px", color: "#64748b" }}>
+                    <div style={{ fontSize: "11px", color: "#667085" }}>
                       ⏱️ {qz.timeLimitMinutes} phút · {qz.questionCount} câu · Điểm đạt: <strong>{qz.passingScore}/{qz.maxScore}đ</strong>
                     </div>
                   </div>
@@ -545,8 +546,8 @@ export function QuizManager() {
               style={{
                 padding: "16px 20px",
                 borderRadius: "12px",
-                background: "#ffffff",
-                border: "1px solid #e2e8f0",
+                background: "#FFFFFF",
+                border: "1px solid #E5E8F2",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
@@ -556,14 +557,14 @@ export function QuizManager() {
             >
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: "9px", fontWeight: 800, color: "#6366f1" }}>
+                  <span style={{ fontSize: "10px", fontWeight: 800, color: "#6559DD" }}>
                     {selectedQuiz.courseId ? `KHÓA HỌC: ${selectedQuiz.courseTitle}` : "ĐỀ KIỂM TRA ĐỘC LẬP"}
                   </span>
                   <span
                     style={{
                       padding: "2px 7px",
                       borderRadius: "4px",
-                      fontSize: "9px",
+                      fontSize: "10px",
                       fontWeight: 800,
                       background: selectedQuiz.isPublished ? "#ecfdf5" : "#fef3c7",
                       color: selectedQuiz.isPublished ? "#065f46" : "#b45309",
@@ -572,8 +573,8 @@ export function QuizManager() {
                     {selectedQuiz.isPublished ? "● ĐANG PHÁT HÀNH CHO SINH VIÊN" : "● ĐANG Ở CHẾ ĐỘ SOẠN THẢO / XEM TRƯỚC"}
                   </span>
                 </div>
-                <h2 style={{ margin: "4px 0", fontSize: "16px", color: "#1e293b" }}>{selectedQuiz.title}</h2>
-                <div style={{ fontSize: "11.5px", color: "#475569", display: "flex", flexWrap: "wrap", gap: "12px" }}>
+                <h2 style={{ margin: "4px 0", fontSize: "16px", color: "#2E3452" }}>{selectedQuiz.title}</h2>
+                <div style={{ fontSize: "12.5px", color: "#667085", display: "flex", flexWrap: "wrap", gap: "12px" }}>
                   <span>⏱️ Thời gian: <strong>{selectedQuiz.timeLimitMinutes} phút</strong></span>
                   <span>🎯 Điểm đạt chuẩn: <strong>{selectedQuiz.passingScore}đ</strong></span>
                   <span>🏆 Tổng điểm tối đa: <strong>{selectedQuiz.maxScore}đ</strong></span>
@@ -587,10 +588,10 @@ export function QuizManager() {
                   style={{
                     padding: "6px 12px",
                     borderRadius: "6px",
-                    border: "1px solid #cbd5e1",
-                    background: "#f8fafc",
-                    color: "#334155",
-                    fontSize: "11px",
+                    border: "1px solid #E4E7F1",
+                    background: "#F8F9FD",
+                    color: "#46516B",
+                    fontSize: "12px",
                     fontWeight: 700,
                     cursor: "pointer",
                   }}
@@ -606,10 +607,10 @@ export function QuizManager() {
                     gap: "6px",
                     padding: "6px 12px",
                     borderRadius: "6px",
-                    border: "1px solid #c7d2fe",
-                    background: "#eef2ff",
-                    color: "#4338ca",
-                    fontSize: "11px",
+                    border: "1px solid #DED8FF",
+                    background: "#EEEAFE",
+                    color: "#4338CA",
+                    fontSize: "12px",
                     fontWeight: 700,
                     cursor: "pointer",
                   }}
@@ -623,8 +624,8 @@ export function QuizManager() {
                     borderRadius: "6px",
                     border: selectedQuiz.isPublished ? "1px solid #fca5a5" : "1px solid #059669",
                     background: selectedQuiz.isPublished ? "#fee2e2" : "linear-gradient(135deg, #059669, #10b981)",
-                    color: selectedQuiz.isPublished ? "#dc2626" : "#ffffff",
-                    fontSize: "11px",
+                    color: selectedQuiz.isPublished ? "#dc2626" : "#FFFFFF",
+                    fontSize: "12px",
                     fontWeight: 800,
                     cursor: "pointer",
                   }}
@@ -660,7 +661,7 @@ export function QuizManager() {
                       type="button"
                       onClick={() => void handleDistributePointsScale10()}
                       className="quick-action"
-                      style={{ cursor: "pointer", background: "#f8fafc", color: "#334155", borderColor: "#cbd5e1" }}
+                      style={{ cursor: "pointer", background: "#F8F9FD", color: "#46516B", borderColor: "#E4E7F1" }}
                     >
                       ⚖️ Chia đều thang 10đ
                     </button>
@@ -669,7 +670,7 @@ export function QuizManager() {
                     type="button"
                     onClick={() => setIsQuestionImportOpen(true)}
                     className="quick-action"
-                    style={{ cursor: "pointer", background: "#eef2ff", color: "#4338ca", borderColor: "#c7d2fe" }}
+                    style={{ cursor: "pointer", background: "#EEEAFE", color: "#4338CA", borderColor: "#DED8FF" }}
                   >
                     <Icon name="upload" size={14} /> Tự gõ / Upload file đề (Xem trước & Chấm tự động)
                   </button>
@@ -677,7 +678,7 @@ export function QuizManager() {
                     type="button"
                     onClick={handleOpenCreateQ}
                     className="quick-action"
-                    style={{ cursor: "pointer", background: "#4f46e5", color: "#fff", borderColor: "#4f46e5" }}
+                    style={{ cursor: "pointer", background: "#5B4BC4", color: "#FFFFFF", borderColor: "#5B4BC4" }}
                   >
                     <span>+</span> Thêm câu hỏi / Đề tự luận
                   </button>
@@ -686,7 +687,7 @@ export function QuizManager() {
 
               <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                 {questions.length === 0 ? (
-                  <div style={{ padding: "30px", textAlign: "center", color: "#94a3b8", fontSize: "12px" }}>
+                  <div style={{ padding: "30px", textAlign: "center", color: "#8E98AC", fontSize: "13px" }}>
                     Đề thi chưa có câu hỏi nào. Hãy bấm <strong>&quot;Tự gõ / Upload file đề&quot;</strong> để hệ thống tự tách bản xem trước câu hỏi &amp; đáp án, hoặc bấm <strong>&quot;+ Thêm câu hỏi / Đề tự luận&quot;</strong>.
                   </div>
                 ) : (
@@ -698,8 +699,8 @@ export function QuizManager() {
                         style={{
                           padding: "14px 16px",
                           borderRadius: "10px",
-                          background: "#f8fafc",
-                          border: "1px solid #e2e8f0",
+                          background: "#F8F9FD",
+                          border: "1px solid #E5E8F2",
                           display: "flex",
                           flexDirection: "column",
                           gap: "10px",
@@ -711,9 +712,9 @@ export function QuizManager() {
                               style={{
                                 padding: "2px 8px",
                                 borderRadius: "12px",
-                                background: "#e0e7ff",
-                                color: "#3730a3",
-                                fontSize: "10px",
+                                background: "#EEEAFE",
+                                color: "#4338CA",
+                                fontSize: "11px",
                                 fontWeight: 800,
                               }}
                             >
@@ -721,18 +722,18 @@ export function QuizManager() {
                             </span>
                             <span
                               style={{
-                                fontSize: "10px",
+                                fontSize: "11px",
                                 padding: "2px 7px",
                                 borderRadius: "4px",
-                                background: q.type === "multiple_choice" ? "#e0f2fe" : "#fef3c7",
-                                color: q.type === "multiple_choice" ? "#0369a1" : "#b45309",
+                                background: q.type === "multiple_choice" ? "#FCE8F3" : "#fef3c7",
+                                color: q.type === "multiple_choice" ? "#4338CA" : "#b45309",
                                 fontWeight: 700,
                               }}
                             >
                               {q.type === "multiple_choice" ? "Trắc nghiệm (Tự động chấm)" : "Tự luận (Nộp bài & Giảng viên chấm)"} · {q.points}đ
                             </span>
                             {q.type === "multiple_choice" && (
-                              <span style={{ fontSize: "10px", color: "#64748b" }}>
+                              <span style={{ fontSize: "11px", color: "#667085" }}>
                                 (Bấm vào phương án bất kỳ để đổi Đáp án đúng)
                               </span>
                             )}
@@ -744,10 +745,10 @@ export function QuizManager() {
                               style={{
                                 padding: "4px 9px",
                                 borderRadius: "6px",
-                                border: "1px solid #cbd5e1",
-                                background: "#ffffff",
-                                color: "#334155",
-                                fontSize: "10.5px",
+                                border: "1px solid #E4E7F1",
+                                background: "#FFFFFF",
+                                color: "#46516B",
+                                fontSize: "11.5px",
                                 fontWeight: 700,
                                 cursor: "pointer",
                               }}
@@ -771,7 +772,7 @@ export function QuizManager() {
                           </div>
                         </div>
 
-                        <div style={{ fontSize: "12.5px", color: "#1e293b", fontWeight: 600, lineHeight: "1.5", whiteSpace: "pre-wrap" }}>
+                        <div style={{ fontSize: "13.5px", color: "#2E3452", fontWeight: 600, lineHeight: "1.5", whiteSpace: "pre-wrap" }}>
                           {q.content}
                         </div>
 
@@ -788,9 +789,9 @@ export function QuizManager() {
                                   style={{
                                     padding: "8px 10px",
                                     borderRadius: "6px",
-                                    border: opt.isCorrect ? "2px solid #10b981" : "1px solid #e2e8f0",
-                                    background: opt.isCorrect ? "#ecfdf5" : "#ffffff",
-                                    fontSize: "11.5px",
+                                    border: opt.isCorrect ? "2px solid #10b981" : "1px solid #E5E8F2",
+                                    background: opt.isCorrect ? "#ecfdf5" : "#FFFFFF",
+                                    fontSize: "12.5px",
                                     display: "flex",
                                     alignItems: "center",
                                     justifyContent: "space-between",
@@ -806,12 +807,12 @@ export function QuizManager() {
                                       onChange={() => void handleQuickSetCorrectOption(q, opt.id)}
                                       style={{ cursor: "pointer", accentColor: "#059669" }}
                                     />
-                                    <span style={{ color: opt.isCorrect ? "#065f46" : "#334155", fontWeight: opt.isCorrect ? 700 : 500 }}>
+                                    <span style={{ color: opt.isCorrect ? "#065f46" : "#46516B", fontWeight: opt.isCorrect ? 700 : 500 }}>
                                       <strong>{optLabel}.</strong> {opt.text}
                                     </span>
                                   </div>
                                   {opt.isCorrect && (
-                                    <span style={{ color: "#047857", background: "#a7f3d0", padding: "2px 6px", borderRadius: 4, fontSize: "9.5px", fontWeight: 800, whiteSpace: "nowrap" }}>
+                                    <span style={{ color: "#047857", background: "#a7f3d0", padding: "2px 6px", borderRadius: 4, fontSize: "10.5px", fontWeight: 800, whiteSpace: "nowrap" }}>
                                       ✓ ĐÁP ÁN ĐÚNG
                                     </span>
                                   )}
@@ -839,12 +840,12 @@ export function QuizManager() {
                             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                               <Icon name="fileText" size={16} />
                               {essayFileOpt?.attachmentName ? (
-                                <div style={{ fontSize: "11.5px", color: "#92400e" }}>
+                                <div style={{ fontSize: "12.5px", color: "#92400e" }}>
                                   <strong>Đề bài tự luận đính kèm:</strong> {essayFileOpt.attachmentName}{" "}
                                   {essayFileOpt.attachmentSize ? `(${essayFileOpt.attachmentSize})` : ""}
                                 </div>
                               ) : (
-                                <div style={{ fontSize: "11px", color: "#92400e" }}>
+                                <div style={{ fontSize: "12px", color: "#92400e" }}>
                                   Chưa đính kèm file đề bài tự luận (PDF, DOCX, Ảnh, TXT). Sinh viên sẽ đọc nội dung câu hỏi ở trên hoặc xem file đề bạn tải lên.
                                 </div>
                               )}
@@ -867,9 +868,9 @@ export function QuizManager() {
                                     padding: "5px 10px",
                                     borderRadius: "6px",
                                     border: "1px solid #f59e0b",
-                                    background: "#ffffff",
+                                    background: "#FFFFFF",
                                     color: "#b45309",
-                                    fontSize: "10.5px",
+                                    fontSize: "11.5px",
                                     fontWeight: 700,
                                     cursor: "pointer",
                                   }}
@@ -883,8 +884,8 @@ export function QuizManager() {
                                   borderRadius: "6px",
                                   border: "1px solid #d97706",
                                   background: "#d97706",
-                                  color: "#ffffff",
-                                  fontSize: "10.5px",
+                                  color: "#FFFFFF",
+                                  fontSize: "11.5px",
                                   fontWeight: 700,
                                   cursor: "pointer",
                                 }}
@@ -903,7 +904,7 @@ export function QuizManager() {
 
                         {/* Explanation */}
                         {q.explanation && (
-                          <div style={{ fontSize: "11px", color: "#64748b", background: "#ffffff", padding: "6px 10px", borderRadius: "6px", border: "1px dashed #cbd5e1" }}>
+                          <div style={{ fontSize: "12px", color: "#667085", background: "#FFFFFF", padding: "6px 10px", borderRadius: "6px", border: "1px dashed #E4E7F1" }}>
                             💡 <strong>Giải thích / Hướng dẫn chấm:</strong> {q.explanation}
                           </div>
                         )}
@@ -915,7 +916,7 @@ export function QuizManager() {
             </div>
           </div>
         ) : (
-          <div className="panel" style={{ padding: "40px 24px", textAlign: "center", color: "#94a3b8", fontSize: "13px" }}>
+          <div className="panel" style={{ padding: "40px 24px", textAlign: "center", color: "#8E98AC", fontSize: "14px" }}>
             Chọn hoặc tạo mới một đề kiểm tra ở cột bên trái để thêm câu hỏi và xuất bản cho học viên.
           </div>
         )}
@@ -930,7 +931,7 @@ export function QuizManager() {
       >
         <form onSubmit={handleSaveQuiz} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Tiêu đề bài kiểm tra *
             </label>
             <input
@@ -939,12 +940,12 @@ export function QuizManager() {
               placeholder="Vd: Kiểm tra 15 phút: Cấu trúc rẽ nhánh & Vòng lặp"
               value={quizTitle}
               onChange={(e) => setQuizTitle(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
             />
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Mô tả / Hướng dẫn làm bài cho sinh viên
             </label>
             <textarea
@@ -952,18 +953,18 @@ export function QuizManager() {
               placeholder="Vd: Sinh viên làm trắc nghiệm trực tiếp hoặc xem file đề tự luận đính kèm và nộp bài giải..."
               value={quizDescription}
               onChange={(e) => setQuizDescription(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
             />
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Phạm vi khóa học áp dụng
             </label>
             <select
               value={quizCourseId}
               onChange={(e) => setQuizCourseId(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px", background: "#fff" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px", background: "#FFFFFF" }}
             >
               <option value="">Đề độc lập (Tất cả học viên đều thấy khi xuất bản)</option>
               {courses.map((c) => (
@@ -974,9 +975,9 @@ export function QuizManager() {
             </select>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }} data-mobile-stack="true">
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Thời gian (Phút)
               </label>
               <input
@@ -984,11 +985,11 @@ export function QuizManager() {
                 min={1}
                 value={quizTime}
                 onChange={(e) => setQuizTime(Number(e.target.value))}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
               />
             </div>
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Điểm đạt chuẩn (Đạt)
               </label>
               <input
@@ -997,11 +998,11 @@ export function QuizManager() {
                 step="0.5"
                 value={quizPass}
                 onChange={(e) => setQuizPass(Number(e.target.value))}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
               />
             </div>
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Thang điểm tối đa
               </label>
               <input
@@ -1010,7 +1011,7 @@ export function QuizManager() {
                 step="0.5"
                 value={quizMaxScore}
                 onChange={(e) => setQuizMaxScore(Number(e.target.value))}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
               />
             </div>
           </div>
@@ -1019,13 +1020,13 @@ export function QuizManager() {
             <button
               type="button"
               onClick={() => setIsQuizModalOpen(false)}
-              style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", fontSize: "12px", cursor: "pointer" }}
+              style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #E4E7F1", background: "#F8F9FD", fontSize: "13px", cursor: "pointer" }}
             >
               Hủy
             </button>
             <button
               type="submit"
-              style={{ padding: "8px 16px", borderRadius: "8px", background: "#4f46e5", color: "#fff", border: "none", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}
+              style={{ padding: "8px 16px", borderRadius: "8px", background: "#5B4BC4", color: "#FFFFFF", border: "none", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}
             >
               {editingQuizId ? "Lưu cài đặt đề thi" : "Tạo bài kiểm tra"}
             </button>
@@ -1041,22 +1042,22 @@ export function QuizManager() {
         subtitle="Hỗ trợ câu hỏi Trắc nghiệm chấm tự động hoặc Tự luận có kèm file đề bài cho sinh viên xem trực tiếp."
       >
         <form onSubmit={handleSaveQuestion} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }} data-mobile-stack="true">
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Dạng câu hỏi
               </label>
               <select
                 value={qType}
                 onChange={(e) => setQType(e.target.value as QuestionType)}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px", background: "#fff" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px", background: "#FFFFFF" }}
               >
                 <option value="multiple_choice">Trắc nghiệm (Hệ thống tự động chấm)</option>
                 <option value="essay">Tự luận (Upload file đề & Giảng viên chấm trên web)</option>
               </select>
             </div>
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Điểm số của câu này
               </label>
               <input
@@ -1065,13 +1066,13 @@ export function QuizManager() {
                 step="0.25"
                 value={qPoints}
                 onChange={(e) => setQPoints(Number(e.target.value))}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
               />
             </div>
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Nội dung câu hỏi / Yêu cầu đề bài *
             </label>
             <textarea
@@ -1080,14 +1081,14 @@ export function QuizManager() {
               placeholder="Nhập nội dung câu hỏi hoặc yêu cầu bài tự luận..."
               value={qContent}
               onChange={(e) => setQContent(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
             />
           </div>
 
           {/* Options if multiple choice */}
           {qType === "multiple_choice" ? (
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              <label style={{ fontSize: "11px", fontWeight: 700, color: "#475569" }}>
+              <label style={{ fontSize: "12px", fontWeight: 700, color: "#667085" }}>
                 Các phương án lựa chọn &amp; Tích chọn đáp án ĐÚNG (Radio):
               </label>
               {[
@@ -1104,8 +1105,8 @@ export function QuizManager() {
                     gap: "8px",
                     padding: "6px 8px",
                     borderRadius: "8px",
-                    border: correctOptIndex === opt.idx ? "1.5px solid #10b981" : "1px solid #e2e8f0",
-                    background: correctOptIndex === opt.idx ? "#ecfdf5" : "#fff",
+                    border: correctOptIndex === opt.idx ? "1.5px solid #10b981" : "1px solid #E5E8F2",
+                    background: correctOptIndex === opt.idx ? "#ecfdf5" : "#FFFFFF",
                   }}
                 >
                   <input
@@ -1116,7 +1117,7 @@ export function QuizManager() {
                     style={{ cursor: "pointer", accentColor: "#059669" }}
                     title="Đánh dấu đây là đáp án đúng"
                   />
-                  <span style={{ fontSize: "11.5px", fontWeight: 800, color: correctOptIndex === opt.idx ? "#047857" : "#64748b", width: "18px" }}>
+                  <span style={{ fontSize: "12.5px", fontWeight: 800, color: correctOptIndex === opt.idx ? "#047857" : "#667085", width: "18px" }}>
                     {opt.label}.
                   </span>
                   <input
@@ -1124,10 +1125,10 @@ export function QuizManager() {
                     placeholder={`Nội dung phương án ${opt.label}...`}
                     value={opt.val}
                     onChange={(e) => opt.set(e.target.value)}
-                    style={{ flex: 1, padding: "6px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px", background: "#fff" }}
+                    style={{ flex: 1, padding: "6px 10px", borderRadius: "6px", border: "1px solid #E4E7F1", fontSize: "13px", background: "#FFFFFF" }}
                   />
                   {correctOptIndex === opt.idx && (
-                    <span style={{ fontSize: "10px", fontWeight: 800, color: "#047857", whiteSpace: "nowrap" }}>
+                    <span style={{ fontSize: "11px", fontWeight: 800, color: "#047857", whiteSpace: "nowrap" }}>
                       ✓ ĐÁP ÁN ĐÚNG
                     </span>
                   )}
@@ -1146,11 +1147,11 @@ export function QuizManager() {
                 gap: "8px",
               }}
             >
-              <label style={{ fontSize: "11.5px", fontWeight: 800, color: "#92400e" }}>
+              <label style={{ fontSize: "12.5px", fontWeight: 800, color: "#92400e" }}>
                 📎 Tải lên file Đề bài tự luận cho sinh viên xem trên Web (PDF, DOCX, Ảnh, TXT):
               </label>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
-                <span style={{ fontSize: "11px", color: "#78350f" }}>
+                <span style={{ fontSize: "12px", color: "#78350f" }}>
                   {isReadingAttachment
                     ? "Đang xử lý tệp đề bài..."
                     : essayAttachment
@@ -1167,9 +1168,9 @@ export function QuizManager() {
                           padding: "5px 10px",
                           borderRadius: "6px",
                           border: "1px solid #d97706",
-                          background: "#fff",
+                          background: "#FFFFFF",
                           color: "#b45309",
-                          fontSize: "11px",
+                          fontSize: "12px",
                           fontWeight: 700,
                           cursor: "pointer",
                         }}
@@ -1185,7 +1186,7 @@ export function QuizManager() {
                           border: "1px solid #fca5a5",
                           background: "#fef2f2",
                           color: "#dc2626",
-                          fontSize: "11px",
+                          fontSize: "12px",
                           fontWeight: 700,
                           cursor: "pointer",
                         }}
@@ -1199,8 +1200,8 @@ export function QuizManager() {
                       padding: "6px 12px",
                       borderRadius: "6px",
                       background: "#d97706",
-                      color: "#fff",
-                      fontSize: "11px",
+                      color: "#FFFFFF",
+                      fontSize: "12px",
                       fontWeight: 700,
                       cursor: "pointer",
                     }}
@@ -1219,7 +1220,7 @@ export function QuizManager() {
           )}
 
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Giải thích đáp án / Hướng dẫn &amp; Biểu điểm chấm tự luận
             </label>
             <input
@@ -1227,7 +1228,7 @@ export function QuizManager() {
               placeholder="Giải thích vì sao đáp án này đúng hoặc tiêu chí chấm tự luận..."
               value={qExplanation}
               onChange={(e) => setQExplanation(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
             />
           </div>
 
@@ -1235,13 +1236,13 @@ export function QuizManager() {
             <button
               type="button"
               onClick={() => setIsQModalOpen(false)}
-              style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", fontSize: "12px", cursor: "pointer" }}
+              style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #E4E7F1", background: "#F8F9FD", fontSize: "13px", cursor: "pointer" }}
             >
               Hủy
             </button>
             <button
               type="submit"
-              style={{ padding: "8px 16px", borderRadius: "8px", background: "#4f46e5", color: "#fff", border: "none", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}
+              style={{ padding: "8px 16px", borderRadius: "8px", background: "#5B4BC4", color: "#FFFFFF", border: "none", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}
             >
               {editingQuestionId ? "Cập nhật câu hỏi" : "Lưu câu hỏi"}
             </button>
@@ -1265,8 +1266,8 @@ export function QuizManager() {
       >
         {viewingAttachment && (
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: "#334155" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", background: "#F8F9FD", borderRadius: 8, border: "1px solid #E5E8F2" }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: "#46516B" }}>
                 📎 {viewingAttachment.attachmentName} {viewingAttachment.attachmentSize ? `(${viewingAttachment.attachmentSize})` : ""}
               </span>
               {viewingAttachment.attachmentDataUrl && (
@@ -1276,9 +1277,9 @@ export function QuizManager() {
                   style={{
                     padding: "6px 12px",
                     borderRadius: 6,
-                    background: "#4f46e5",
-                    color: "#fff",
-                    fontSize: 11,
+                    background: "#5B4BC4",
+                    color: "#FFFFFF",
+                    fontSize: 12,
                     fontWeight: 700,
                     textDecoration: "none",
                   }}
@@ -1289,7 +1290,7 @@ export function QuizManager() {
             </div>
 
             {viewingAttachment.attachmentDataUrl.startsWith("data:image/") ? (
-              <div style={{ textAlign: "center", background: "#0f172a", padding: 12, borderRadius: 8 }}>
+              <div style={{ textAlign: "center", background: "#252843", padding: 12, borderRadius: 8 }}>
                 <img
                   src={viewingAttachment.attachmentDataUrl}
                   alt={viewingAttachment.attachmentName}
@@ -1300,7 +1301,7 @@ export function QuizManager() {
               <iframe
                 src={viewingAttachment.attachmentDataUrl}
                 title={viewingAttachment.attachmentName}
-                style={{ width: "100%", height: "480px", border: "1px solid #cbd5e1", borderRadius: 8 }}
+                style={{ width: "100%", height: "480px", border: "1px solid #E4E7F1", borderRadius: 8 }}
               />
             ) : null}
 
@@ -1309,17 +1310,17 @@ export function QuizManager() {
                 style={{
                   padding: "14px",
                   borderRadius: "8px",
-                  background: "#ffffff",
-                  border: "1px solid #cbd5e1",
+                  background: "#FFFFFF",
+                  border: "1px solid #E4E7F1",
                   maxHeight: "400px",
                   overflowY: "auto",
-                  fontSize: "12.5px",
+                  fontSize: "13.5px",
                   lineHeight: 1.65,
-                  color: "#1e293b",
+                  color: "#2E3452",
                   whiteSpace: "pre-wrap",
                 }}
               >
-                <div style={{ fontSize: 10.5, fontWeight: 800, color: "#6366f1", marginBottom: 6 }}>
+                <div style={{ fontSize: 11.5, fontWeight: 800, color: "#6559DD", marginBottom: 6 }}>
                   NỘI DUNG VĂN BẢN TRÍCH XUẤT TRỰC TIẾP TRÊN WEB:
                 </div>
                 {viewingAttachment.attachmentExtractedText}
@@ -1345,7 +1346,7 @@ export function QuizManager() {
                 borderRadius: "8px",
                 background: "#fef3c7",
                 border: "1px solid #fde68a",
-                fontSize: "11.5px",
+                fontSize: "12.5px",
                 color: "#92400e",
                 display: "flex",
                 alignItems: "center",
@@ -1362,16 +1363,16 @@ export function QuizManager() {
               style={{
                 padding: "12px 16px",
                 borderRadius: "8px",
-                background: "#f8fafc",
-                border: "1px solid #e2e8f0",
+                background: "#F8F9FD",
+                border: "1px solid #E5E8F2",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
               }}
             >
               <div>
-                <strong style={{ fontSize: "13px", color: "#1e293b" }}>{selectedQuiz.title}</strong>
-                <div style={{ fontSize: "11px", color: "#64748b" }}>
+                <strong style={{ fontSize: "14px", color: "#2E3452" }}>{selectedQuiz.title}</strong>
+                <div style={{ fontSize: "12px", color: "#667085" }}>
                   Thời gian: {selectedQuiz.timeLimitMinutes} phút · {previewQuestions.length} câu hỏi · Điểm chuẩn đạt: {selectedQuiz.passingScore}đ
                 </div>
               </div>
@@ -1385,7 +1386,7 @@ export function QuizManager() {
                   background: "#fee2e2",
                   color: "#dc2626",
                   fontWeight: 800,
-                  fontSize: "13px",
+                  fontSize: "14px",
                 }}
               >
                 <Icon name="clock" size={14} />
@@ -1402,26 +1403,26 @@ export function QuizManager() {
                     style={{
                       padding: "16px",
                       borderRadius: "10px",
-                      background: "#ffffff",
-                      border: "1px solid #e2e8f0",
+                      background: "#FFFFFF",
+                      border: "1px solid #E5E8F2",
                       display: "flex",
                       flexDirection: "column",
                       gap: "10px",
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between" }}>
-                      <span style={{ fontSize: "11px", fontWeight: 800, color: "#6366f1" }}>
+                      <span style={{ fontSize: "12px", fontWeight: 800, color: "#6559DD" }}>
                         CÂU HỎI {idx + 1} ({q.type === "multiple_choice" ? "TRẮC NGHIỆM" : "TỰ LUẬN"}) · {q.points} ĐIỂM
                       </span>
                     </div>
 
-                    <div style={{ fontSize: "12.5px", color: "#1e293b", fontWeight: 600, lineHeight: "1.45", whiteSpace: "pre-wrap" }}>
+                    <div style={{ fontSize: "13.5px", color: "#2E3452", fontWeight: 600, lineHeight: "1.45", whiteSpace: "pre-wrap" }}>
                       {q.content}
                     </div>
 
                     {essayFile?.attachmentName && (
                       <div style={{ padding: "8px 12px", borderRadius: 8, background: "#fffbeb", border: "1px solid #fde68a", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span style={{ fontSize: 11.5, color: "#92400e", fontWeight: 700 }}>
+                        <span style={{ fontSize: 12.5, color: "#92400e", fontWeight: 700 }}>
                           📎 Đề bài đính kèm: {essayFile.attachmentName}
                         </span>
                         <button
@@ -1435,7 +1436,7 @@ export function QuizManager() {
                               attachmentExtractedText: essayFile.attachmentExtractedText || "",
                             })
                           }
-                          style={{ padding: "4px 10px", borderRadius: 6, border: "1px solid #d97706", background: "#fff", color: "#b45309", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+                          style={{ padding: "4px 10px", borderRadius: 6, border: "1px solid #d97706", background: "#FFFFFF", color: "#b45309", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
                         >
                           👁️ Xem đề bài trên Web
                         </button>
@@ -1443,7 +1444,7 @@ export function QuizManager() {
                     )}
 
                     {q.type === "multiple_choice" ? (
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }} data-mobile-stack="true">
                         {q.options.map((opt) => {
                           const isChecked = previewAnswers[q.id] === opt.id;
                           return (
@@ -1452,9 +1453,9 @@ export function QuizManager() {
                               style={{
                                 padding: "9px 12px",
                                 borderRadius: "6px",
-                                border: isChecked ? "1.5px solid #4f46e5" : "1px solid #e2e8f0",
-                                background: isChecked ? "#f5f3ff" : "#f8fafc",
-                                fontSize: "11.5px",
+                                border: isChecked ? "1.5px solid #5B4BC4" : "1px solid #E5E8F2",
+                                background: isChecked ? "#F7F4FC" : "#F8F9FD",
+                                fontSize: "12.5px",
                                 display: "flex",
                                 alignItems: "center",
                                 gap: "8px",
@@ -1468,7 +1469,7 @@ export function QuizManager() {
                                 onChange={() => setPreviewAnswers({ ...previewAnswers, [q.id]: opt.id })}
                                 style={{ cursor: "pointer" }}
                               />
-                              <span style={{ color: isChecked ? "#4338ca" : "#334155", fontWeight: isChecked ? 700 : 500 }}>
+                              <span style={{ color: isChecked ? "#4338CA" : "#46516B", fontWeight: isChecked ? 700 : 500 }}>
                                 {opt.text}
                               </span>
                             </label>
@@ -1485,8 +1486,8 @@ export function QuizManager() {
                           width: "100%",
                           padding: "8px 12px",
                           borderRadius: "6px",
-                          border: "1px solid #cbd5e1",
-                          fontSize: "12px",
+                          border: "1px solid #E4E7F1",
+                          fontSize: "13px",
                         }}
                       />
                     )}
@@ -1502,9 +1503,9 @@ export function QuizManager() {
                 style={{
                   padding: "8px 16px",
                   borderRadius: "8px",
-                  border: "1px solid #cbd5e1",
-                  background: "#f8fafc",
-                  fontSize: "12px",
+                  border: "1px solid #E4E7F1",
+                  background: "#F8F9FD",
+                  fontSize: "13px",
                   fontWeight: 600,
                   cursor: "pointer",
                 }}
@@ -1519,10 +1520,10 @@ export function QuizManager() {
                   style={{
                     padding: "8px 14px",
                     borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                    background: "#ffffff",
-                    color: "#475569",
-                    fontSize: "11.5px",
+                    border: "1px solid #E4E7F1",
+                    background: "#FFFFFF",
+                    color: "#667085",
+                    fontSize: "12.5px",
                     fontWeight: 600,
                     cursor: "pointer",
                   }}
@@ -1538,10 +1539,10 @@ export function QuizManager() {
                   style={{
                     padding: "8px 16px",
                     borderRadius: "8px",
-                    background: "#4f46e5",
-                    color: "#ffffff",
+                    background: "#5B4BC4",
+                    color: "#FFFFFF",
                     border: "none",
-                    fontSize: "11.5px",
+                    fontSize: "12.5px",
                     fontWeight: 700,
                     cursor: "pointer",
                   }}

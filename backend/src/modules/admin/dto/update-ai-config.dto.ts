@@ -66,8 +66,4 @@ export class UpdateAiConfigDto {
   @IsIn(['healthy', 'degraded', 'offline'])
   serviceStatus?: string;
 
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  dailyUsageLimit?: number;
 }

@@ -38,6 +38,10 @@ export function isStoredCourseFile(fileUrl: string): boolean {
   return Boolean(fileUrl && fileUrl.startsWith(COURSE_FILE_URL_PREFIX));
 }
 
+export function cleanCourseVideoTitle(title: string): string {
+  return title.replace(/^\s*Phương\s+án\s+\d+\s*(?:[:：–—-]\s*)?/i, "").trim();
+}
+
 export interface ParsedVideoSource {
   provider: "google-drive" | "youtube" | "vimeo" | "server-file" | "direct-video" | "external-iframe";
   label: string;
@@ -66,6 +70,18 @@ export function parseVideoSource(rawUrl?: string | null): ParsedVideoSource | nu
   // - https://drive.google.com/file/d/FILE_ID/preview
   // - https://drive.google.com/open?id=FILE_ID
   // - https://drive.google.com/uc?id=FILE_ID&export=download
+  const driveFolderMatch = url.match(/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([a-zA-Z0-9_-]{10,})/i);
+  if (driveFolderMatch?.[1]) {
+    return {
+      provider: "google-drive",
+      label: "Thư mục Google Drive",
+      embedUrl: url,
+      directViewUrl: url,
+      isIframe: true,
+      fileId: driveFolderMatch[1],
+    };
+  }
+
   const driveMatch =
     url.match(/(?:drive|docs)\.google\.com\/file\/d\/([a-zA-Z0-9_-]{10,})/i) ||
     url.match(/drive\.google\.com\/(?:open|uc|thumbnail)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]{10,})/i);

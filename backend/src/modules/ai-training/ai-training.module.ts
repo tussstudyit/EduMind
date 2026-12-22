@@ -4,6 +4,7 @@ import { SecurityModule } from '../../common/security.module';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { AdminModule } from '../admin/admin.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { AiConfigEntity } from '../admin/ai-config.entity';
 import { QuestionEntity } from '../assessments/question.entity';
 import { LessonEntity } from '../lessons/lesson.entity';
@@ -19,6 +20,7 @@ import { AiTrainingService } from './ai-training.service';
   imports: [
     SecurityModule,
     AdminModule,
+    NotificationsModule,
     TypeOrmModule.forFeature([
       AiCorpusDocumentEntity,
       AiDatasetEntryEntity,

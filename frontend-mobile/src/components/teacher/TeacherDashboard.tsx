@@ -9,6 +9,7 @@ import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { Course, Enrollment, QuizAttempt } from "@/types";
 import { apiClient } from "@/services/apiClient";
+import { courseDataService } from "@/services/courseDataService";
 import { Icon } from "@/components/ui/Icons";
 
 interface TeacherDashboardProps {
@@ -24,7 +25,7 @@ export function TeacherDashboard({ onNavigate }: TeacherDashboardProps) {
   useEffect(() => {
     let mounted = true;
     Promise.all([
-      apiClient.getCourses().catch(() => []),
+      courseDataService.getCourses().catch(() => []),
       apiClient.getAttempts().catch(() => []),
       apiClient.getEnrollments().catch(() => []),
     ]).then(([myCourses, allAttempts, myEnr]) => {
@@ -57,14 +58,14 @@ export function TeacherDashboard({ onNavigate }: TeacherDashboardProps) {
           <button
             onClick={() => onNavigate("teacher_courses")}
             className="quick-action"
-            style={{ cursor: "pointer", background: "#4f46e5", color: "#fff", borderColor: "#4f46e5" }}
+            style={{ cursor: "pointer", background: "#5B4BC4", color: "#FFFFFF", borderColor: "#5B4BC4" }}
           >
             <span>+</span> Soạn khóa học mới
           </button>
           <button
             onClick={() => onNavigate("teacher_quizzes")}
             className="quick-action"
-            style={{ cursor: "pointer", background: "#f8fafc" }}
+            style={{ cursor: "pointer", background: "#F8F9FD" }}
           >
             <Icon name="award" size={14} /> Tạo đề kiểm tra
           </button>
@@ -101,7 +102,7 @@ export function TeacherDashboard({ onNavigate }: TeacherDashboardProps) {
           </div>
           <div className="stat-content">
             <span className="stat-label">Bài nộp cần chấm</span>
-            <strong className="stat-value" style={{ color: pendingSubmissions.length > 0 ? "#dc2626" : "#303847" }}>
+            <strong className="stat-value" style={{ color: pendingSubmissions.length > 0 ? "#dc2626" : "#2E3452" }}>
               {pendingSubmissions.length}
             </strong>
             <span className="stat-detail">Đang chờ chấm tự luận</span>
@@ -136,10 +137,10 @@ export function TeacherDashboard({ onNavigate }: TeacherDashboardProps) {
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             <span style={{ color: "#d97706" }}><Icon name="alertCircle" size={20} /></span>
             <div>
-              <strong style={{ fontSize: "13px", color: "#92400e" }}>
+              <strong style={{ fontSize: "14px", color: "#92400e" }}>
                 Có {pendingSubmissions.length} bài làm của học viên đang chờ bạn chấm điểm & nhận xét!
               </strong>
-              <p style={{ margin: "2px 0 0", fontSize: "11px", color: "#b45309" }}>
+              <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#b45309" }}>
                 Học viên đã nộp bài. Phần trắc nghiệm đã được chấm tự động, hãy chấm phần tự luận để công bố điểm.
               </p>
             </div>
@@ -150,9 +151,9 @@ export function TeacherDashboard({ onNavigate }: TeacherDashboardProps) {
               padding: "6px 14px",
               borderRadius: "6px",
               background: "#d97706",
-              color: "#fff",
+              color: "#FFFFFF",
               border: "none",
-              fontSize: "11px",
+              fontSize: "12px",
               fontWeight: 700,
               cursor: "pointer",
             }}
@@ -179,7 +180,7 @@ export function TeacherDashboard({ onNavigate }: TeacherDashboardProps) {
         </div>
 
         {courses.length === 0 ? (
-          <div style={{ padding: "36px 20px", textAlign: "center", color: "#94a3b8", fontSize: "12.5px" }}>
+          <div style={{ padding: "36px 20px", textAlign: "center", color: "#8E98AC", fontSize: "13.5px" }}>
             Bạn chưa tạo khóa học nào. Hãy bấm <strong>&quot;+ Soạn khóa học mới&quot;</strong> để tạo khóa học đầu tiên.
           </div>
         ) : (
@@ -190,20 +191,20 @@ export function TeacherDashboard({ onNavigate }: TeacherDashboardProps) {
                 style={{
                   padding: "14px",
                   borderRadius: "10px",
-                  border: "1px solid #e2e8f0",
-                  background: "#f8fafc",
+                  border: "1px solid #E5E8F2",
+                  background: "#F8F9FD",
                   display: "flex",
                   flexDirection: "column",
                   gap: "8px",
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: "9px", fontWeight: 800, color: "#6366f1" }}>{course.subjectName}</span>
+                  <span style={{ fontSize: "10px", fontWeight: 800, color: "#6559DD" }}>{course.subjectName}</span>
                   <span
                     style={{
                       padding: "2px 6px",
                       borderRadius: "4px",
-                      fontSize: "8.5px",
+                      fontSize: "9.5px",
                       fontWeight: 700,
                       background: course.status === "published" ? "#ecfdf5" : "#fffbeb",
                       color: course.status === "published" ? "#065f46" : "#b45309",
@@ -212,8 +213,8 @@ export function TeacherDashboard({ onNavigate }: TeacherDashboardProps) {
                     {course.status.toUpperCase()}
                   </span>
                 </div>
-                <h3 style={{ margin: 0, fontSize: "13px", fontWeight: 700, color: "#1e293b" }}>{course.title}</h3>
-                <p style={{ margin: 0, fontSize: "11px", color: "#64748b", lineHeight: "1.4" }}>
+                <h3 style={{ margin: 0, fontSize: "14px", fontWeight: 700, color: "#2E3452" }}>{course.title}</h3>
+                <p style={{ margin: 0, fontSize: "12px", color: "#667085", lineHeight: "1.4" }}>
                   {course.description ? `${course.description.substring(0, 75)}${course.description.length > 75 ? "..." : ""}` : "Chưa có mô tả."}
                 </p>
                 <div
@@ -223,8 +224,8 @@ export function TeacherDashboard({ onNavigate }: TeacherDashboardProps) {
                     borderTop: "1px solid #edf2f7",
                     display: "flex",
                     justifyContent: "space-between",
-                    fontSize: "10.5px",
-                    color: "#94a3b8",
+                    fontSize: "11.5px",
+                    color: "#8E98AC",
                   }}
                 >
                   <span>{course.lessonCount} Bài học</span>

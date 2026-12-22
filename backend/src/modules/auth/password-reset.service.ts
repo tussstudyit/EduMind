@@ -65,7 +65,7 @@ export class PasswordResetService {
     const webhookUrl = this.config.get<string>('N8N_PASSWORD_RESET_WEBHOOK_URL')?.trim();
     const webhookSecret = this.config.get<string>('N8N_WEBHOOK_SECRET')?.trim();
     if (!webhookUrl || !webhookSecret) {
-      throw new ServiceUnavailableException('Chưa cấu hình webhook và khóa bảo mật của n8n.');
+      throw new ServiceUnavailableException('Chưa cấu hình dịch vụ gửi email.');
     }
 
     const user = await this.users.findOne(request.userId);
@@ -92,7 +92,7 @@ export class PasswordResetService {
       resetToken.usedAt = new Date();
       await this.tokens.save(resetToken);
       this.logger.error(`n8n failed to deliver password reset for request ${request.id}.`, error instanceof Error ? error.stack : undefined);
-      throw new ServiceUnavailableException('n8n chưa gửi được email. Hãy kiểm tra workflow và thông tin SMTP rồi thử lại.');
+      throw new ServiceUnavailableException('Chưa gửi được email. Hãy kiểm tra cấu hình gửi thư rồi thử lại.');
     }
 
     await this.tokens.createQueryBuilder()

@@ -79,7 +79,6 @@ export class AiEngineService {
           maxTokens: 2048,
           temperature: '0.700',
           dailyUsageCount: 0,
-          dailyUsageLimit: 15000,
         }),
       );
     }
@@ -152,26 +151,60 @@ export class AiEngineService {
     matchedDatasetPair: AiDatasetEntryEntity | null;
     activeFineTunedModel: AiModelVersionEntity | null;
   }> {
-    const keywords = query
+    const stopWords = new Set([
+      'ban', 'bạn', 'cho', 'cua', 'của', 'giup', 'giúp', 'hay', 'hãy', 'la', 'là', 'mot', 'một',
+      'nao', 'nào', 'nay', 'này', 'noi', 'nội', 'dung', 'dùng', 'the', 'thể', 'trong', 'voi', 'với',
+      'what', 'how', 'the', 'and', 'for', 'from', 'this', 'that', 'please', 'explain', 'tell',
+    ]);
+    const normalizeText = (value: string) => value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
-      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .replace(/[^a-z0-9\s]/g, ' ');
+    const keywords = [...new Set(normalizeText(query)
       .split(/\s+/)
-      .filter((w) => w.length >= 3)
-      .slice(0, 8);
+      .filter((word) => word.length >= 3 && !stopWords.has(word)))]
+      .slice(0, 12);
 
     let courseContext = '';
     if (courseId) {
       const [course, courseLessons, courseMaterials] = await Promise.all([
         this.courses.findOneBy({ id: courseId }),
-        this.lessons.find({ where: { courseId, isPublished: true }, order: { order: 'ASC' }, take: 8 }),
+        this.lessons.find({ where: { courseId, isPublished: true }, order: { order: 'ASC' }, take: 50 }),
         this.materials.find({ where: { courseId }, take: 5 }),
       ]);
       if (course) {
-        const lessonSummaries = courseLessons
-          .map((l) => `- Bài ${l.order}: ${l.title} (${l.description || ''})\n  Nội dung: ${(l.contentMarkdown || '').slice(0, 350)}`)
+        const rankedLessons = courseLessons
+          .map((lesson) => {
+            const title = normalizeText(lesson.title);
+            const description = normalizeText(lesson.description || '');
+            const body = normalizeText(lesson.contentMarkdown || '');
+            const titleHits = keywords.filter((term) => title.includes(term)).length;
+            const descriptionHits = keywords.filter((term) => description.includes(term)).length;
+            const bodyHits = keywords.filter((term) => body.includes(term)).length;
+            return { lesson, score: titleHits * 5 + descriptionHits * 2 + bodyHits };
+          })
+          .sort((a, b) => b.score - a.score || a.lesson.order - b.lesson.order);
+        const relevantLessons = rankedLessons.some((item) => item.score > 0)
+          ? rankedLessons.filter((item) => item.score > 0).slice(0, 3)
+          : rankedLessons.slice(0, 3);
+        const selectedLessonIds = new Set(relevantLessons.map(({ lesson }) => lesson.id));
+        const lessonSummaries = relevantLessons
+          .map(({ lesson, score }) => {
+            const body = lesson.contentMarkdown || '';
+            const normalizedBody = normalizeText(body);
+            const matchTerm = keywords.find((term) => normalizedBody.includes(term));
+            const rawMatchIndex = matchTerm ? body.toLowerCase().indexOf(matchTerm) : -1;
+            const excerptStart = rawMatchIndex > 900 ? Math.max(0, rawMatchIndex - 450) : 0;
+            const excerpt = body.slice(excerptStart, excerptStart + 1600).trim();
+            return `- [Nguồn: Bài ${lesson.order} — ${lesson.title}; mức liên quan ${score}]${lesson.description ? ` ${lesson.description}` : ''}\n  Nội dung bài: ${excerpt || 'Giảng viên chưa nhập nội dung văn bản cho bài này.'}`;
+          })
           .join('\n');
-        const matSummaries = courseMaterials.map((m) => `- Tài liệu: ${m.title} (${m.fileType})`).join('\n');
-        courseContext = `Khóa học hiện tại: ${course.title} (${course.subjectName}, cấp độ ${course.level}).\nBài giảng:\n${lessonSummaries}\n${matSummaries}`;
+        const relatedMaterials = courseMaterials
+          .filter((material) => selectedLessonIds.has(material.lessonId))
+          .map((material) => `- [Tài liệu đính kèm, chưa trích xuất nội dung: ${material.title}]${material.description ? ` ${material.description}` : ''}`)
+          .join('\n');
+        courseContext = `KHÓA HỌC ĐƯỢC CHỌN: ${course.title} (${course.subjectName}, cấp độ ${course.level}).\nCÁC BÀI GIẢNG LIÊN QUAN NHẤT ĐẾN CÂU HỎI:\n${lessonSummaries || 'Chưa có bài giảng đã xuất bản.'}${relatedMaterials ? `\nTÀI LIỆU CÙNG CÁC BÀI GIẢNG (chỉ có tên/mô tả, chưa có nội dung trích xuất):\n${relatedMaterials}` : ''}`;
       }
     } else if (keywords.length > 0) {
       const allLessons = await this.lessons.find({ where: { isPublished: true }, take: 30 });
@@ -194,9 +227,10 @@ export class AiEngineService {
       }
     }
 
-    // Tìm trong Kho dữ liệu AI (Corpus) đã duyệt hoặc đã lập chỉ mục
+    // Khi đã chọn khóa học, chỉ dùng dữ liệu của khóa đó; không mở rộng sang kho ngoài khóa.
     let corpusContext = '';
-    try {
+    if (!courseId) {
+      try {
       const approvedDocs = await this.corpusDocs.find({
         where: [{ status: 'approved' }, { status: 'indexed' }],
         order: { updatedAt: 'DESC' },
@@ -220,14 +254,16 @@ export class AiEngineService {
             )
             .join('\n');
       }
-    } catch {
-      // Bảng có thể chưa chạy migration ở môi trường cũ
+      } catch {
+        // Bảng có thể chưa chạy migration ở môi trường cũ
+      }
     }
 
-    // Tìm trong Bộ dữ liệu gán nhãn (Labeled / Validated Dataset) cho Fine-tuned / Few-shot
+    // Chỉ dùng dữ liệu huấn luyện chung khi người dùng không khóa ngữ cảnh vào một lớp.
     let matchedDatasetPair: AiDatasetEntryEntity | null = null;
     let activeFineTunedModel: AiModelVersionEntity | null = null;
-    try {
+    if (!courseId) {
+      try {
       activeFineTunedModel = await this.modelVersions.findOne({
         where: { isDeployed: true },
         order: { deployedAt: 'DESC' },
@@ -255,8 +291,9 @@ export class AiEngineService {
           matchedDatasetPair = item;
         }
       }
-    } catch {
-      // Ignore if table not initialized yet
+      } catch {
+        // Ignore if table not initialized yet
+      }
     }
 
     return {
@@ -317,7 +354,7 @@ export class AiEngineService {
       const rankingLines = teacherRankings
         .map(
           (tr, idx) =>
-            `${idx + 1}. Giảng viên **${tr.name}** — Trung bình sao (n8n): **⭐ ${tr.avgRating}/5.0** (${tr.reviewCount} lượt SV đánh giá) | Phụ trách: ${tr.courseTitles}${tr.latestComments ? ` | Nhận xét SV: ${tr.latestComments}` : ''}`,
+            `${idx + 1}. Giảng viên **${tr.name}** — Trung bình sao: **⭐ ${tr.avgRating}/5.0** (${tr.reviewCount} lượt SV đánh giá) | Phụ trách: ${tr.courseTitles}${tr.latestComments ? ` | Nhận xét SV: ${tr.latestComments}` : ''}`,
         )
         .join('\n');
 
@@ -382,11 +419,67 @@ export class AiEngineService {
       const endpoint =
         config.customEndpoint?.trim() ||
         (provider === 'ollama'
-          ? 'http://localhost:11434/v1/chat/completions'
+          ? process.env.OLLAMA_BASE_URL?.trim() || 'http://localhost:11434/v1/chat/completions'
           : 'https://api.openai.com/v1/chat/completions');
       const model =
         config.modelName?.trim() ||
         (provider === 'ollama' ? 'qwen2.5-coder:7b' : 'gpt-4o-mini');
+
+      const n8nWebhookUrl = process.env.N8N_LLM_WEBHOOK_URL?.trim();
+      if (provider === 'ollama' && n8nWebhookUrl) {
+        const webhookSecret = process.env.N8N_LLM_WEBHOOK_SECRET?.trim();
+        if (!webhookSecret) {
+          this.logger.error('Thiếu N8N_LLM_WEBHOOK_SECRET; không gửi yêu cầu AI tới n8n.');
+          return null;
+        }
+
+        try {
+          const response = await fetch(n8nWebhookUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-EduMind-LLM-Secret': webhookSecret,
+            },
+            body: JSON.stringify({
+              model,
+              prompt: options.prompt,
+              systemInstruction,
+              maxTokens,
+              temperature,
+            }),
+            signal: AbortSignal.timeout(45_000),
+          });
+
+          if (!response.ok) {
+            const errorBody = await response.text();
+            this.logger.warn(
+              `Dịch vụ AI tự động trả lỗi HTTP ${response.status}: ${errorBody.slice(0, 300)}`,
+            );
+            return null;
+          }
+
+          const data = (await response.json()) as {
+            text?: string;
+            model?: string;
+            choices?: { message?: { content?: string } }[];
+          };
+          const text =
+            data.text?.trim() || data.choices?.[0]?.message?.content?.trim();
+          if (text) {
+            await this.incrementUsage(Math.ceil((options.prompt.length + text.length) / 4));
+            return {
+              text,
+              modelUsed: data.model?.trim() || model,
+              providerUsed: 'n8n/ollama',
+            };
+          }
+
+          this.logger.warn('n8n LLM webhook trả về phản hồi không có nội dung.');
+        } catch (err) {
+          this.logger.warn(`Lỗi gọi n8n LLM webhook (${n8nWebhookUrl}): ${err}`);
+        }
+        return null;
+      }
 
       try {
         const response = await fetch(endpoint, {
@@ -404,6 +497,7 @@ export class AiEngineService {
             max_tokens: maxTokens,
             temperature,
           }),
+          signal: AbortSignal.timeout(45_000),
         });
         if (response.ok) {
           const data = (await response.json()) as {
@@ -460,8 +554,6 @@ export class AiEngineService {
    * Sinh lời chào mở đầu cho cuộc trò chuyện AI Tutor dựa trên cấu hình AI và khóa học
    */
   async generateWelcomeMessage(courseId?: string | null): Promise<{ content: string; suggestions: string[] }> {
-    const config = await this.getActiveConfig();
-    const modelLabel = config.modelName || 'gemini-3.8-flash';
     let courseTitle = '';
     if (courseId) {
       const course = await this.courses.findOneBy({ id: courseId });
@@ -470,22 +562,14 @@ export class AiEngineService {
 
     if (courseTitle) {
       return {
-        content: `Xin chào! Tôi là **EduMind AI Tutor** (vận hành bởi mô hình **${modelLabel}**). Tôi đã nạp giáo trình khóa học **${courseTitle}** cùng kho học liệu liên quan. Bạn cần giải thích bài giảng, sửa lỗi code hay luyện bài tập nào trong khóa học này?`,
-        suggestions: [
-          `Tóm tắt kiến thức trọng tâm khóa ${courseTitle}`,
-          'Cho tôi một bài tập thực hành có lời giải',
-          'Giải thích khái niệm khó nhất trong bài học hiện tại',
-        ],
+        content: `Xin chào! Tôi là **Trợ lý học tập EduMind**. Cuộc trò chuyện này đang dùng nội dung của khóa học **${courseTitle}**. Bạn có thể hỏi về bài giảng, tài liệu hoặc bài tập trong khóa học này.`,
+        suggestions: [],
       };
     }
 
     return {
-      content: `Xin chào! Tôi là **EduMind AI Tutor** (đang kết nối với mô hình **${modelLabel}** · Provider: **${config.provider.toUpperCase()}**). Tôi có thể hướng dẫn bạn giải bài tập Toán/Lập trình, phân tích đề bài từ ảnh quét OCR, giải thích thuật toán hoặc tạo câu hỏi ôn tập. Hôm nay bạn muốn học chủ đề gì?`,
-      suggestions: [
-        'Giải thích cú pháp vòng lặp và độ phức tạp thuật toán',
-        'Hướng dẫn từng bước giải phương trình / ma trận',
-        'Tạo 3 câu hỏi trắc nghiệm nhanh để ôn bài',
-      ],
+      content: 'Xin chào! Tôi là **Trợ lý học tập EduMind**. Tôi có thể giúp bạn tìm khóa học, hỏi đáp về bài giảng và tài liệu, hoặc hướng dẫn sử dụng các chức năng học tập trên trang web. Bạn muốn tìm hiểu nội dung nào?',
+      suggestions: [],
     };
   }
 
@@ -495,14 +579,21 @@ export class AiEngineService {
   async generateTutorReply(params: {
     studentId: string;
     courseId?: string | null;
+    contextMode?: 'course_only' | 'course_plus_general' | 'general';
     conversationTitle: string;
     history: { sender: string; content: string }[];
     userMessage: string;
   }): Promise<TutorReplyResult> {
     const config = await this.getActiveConfig();
+    const contextMode = params.courseId
+      ? params.contextMode === 'course_only' ? 'course_only' : 'course_plus_general'
+      : 'general';
+    const asksAboutCatalog = /khóa học|lớp học|giảng viên|môn học|đánh giá|xếp hạng|tìm kiếm|đề xuất/i.test(params.userMessage);
     const [rag, catalogRankingContext] = await Promise.all([
       this.retrieveKnowledgeContext(params.userMessage, params.courseId),
-      this.buildCatalogAndTeacherRankingContext(params.userMessage),
+      params.courseId || !asksAboutCatalog
+        ? Promise.resolve('')
+        : this.buildCatalogAndTeacherRankingContext(params.userMessage),
     ]);
 
     const historyTranscript = params.history
@@ -511,9 +602,9 @@ export class AiEngineService {
       .join('\n');
 
     const contextBlocks = [
-      catalogRankingContext,
-      rag.courseContext,
-      rag.corpusContext,
+      catalogRankingContext ? `DỮ LIỆU DANH MỤC EDU MIND:\n${catalogRankingContext}` : '',
+      rag.courseContext ? `NỘI DUNG KHÓA HỌC ĐƯỢC TRUY XUẤT:\n${rag.courseContext}` : '',
+      rag.corpusContext ? `TÀI LIỆU HỌC TẬP LIÊN QUAN:\n${rag.corpusContext}` : '',
       rag.matchedDatasetPair
         ? `Dữ liệu huấn luyện chuẩn (Few-shot reference):\nHỏi: ${rag.matchedDatasetPair.prompt}\nĐáp chuẩn: ${rag.matchedDatasetPair.expectedResponse}`
         : '',
@@ -523,9 +614,14 @@ export class AiEngineService {
 
     const fullPrompt = [
       contextBlocks ? `--- NGỮ CẢNH TRI THỨC EDUMIND ---\n${contextBlocks}\n---` : '',
+      contextMode === 'course_only'
+        ? 'CHẾ ĐỘ CHỈ DÙNG NỘI DUNG KHÓA: Chỉ sử dụng dữ kiện có trong phần bài giảng được truy xuất. Không dùng kiến thức tổng quát để tự điền chỗ trống. Nếu không thấy căn cứ, hãy nói rõ khóa học chưa cung cấp thông tin đó và nêu bài giảng nào đã được kiểm tra. Không xem tên tài liệu là nội dung của tài liệu.'
+        : contextMode === 'course_plus_general'
+          ? 'CHẾ ĐỘ ƯU TIÊN KHÓA HỌC: Trả lời từ bài giảng liên quan trước. Nếu nội dung khóa chưa đủ, được bổ sung kiến thức tổng quát chính xác để trả lời; phân biệt rõ phần nào có trong bài giảng và phần nào là kiến thức bổ sung. Khi dùng dữ kiện từ bài, dẫn tên bài ngay trong câu trả lời. Không giả vờ đã đọc tài liệu chỉ có tên/mô tả.'
+          : '',
       historyTranscript ? `--- LỊCH SỬ HỘI THOẠI GẦN ĐÂY ---\n${historyTranscript}\n---` : '',
       `Câu hỏi mới của học viên: ${params.userMessage}`,
-      `\nHãy trả lời chi tiết, sư phạm, định dạng Markdown rõ ràng (kèm khối code hoặc công thức LaTeX nếu phù hợp). Cuối câu trả lời, có thể gợi ý hướng tư duy tiếp theo.`,
+      '\nTrả lời thẳng vào câu hỏi, tối đa 5 gạch đầu dòng hoặc khoảng 240 từ. Giải thích theo từng bước khi phù hợp và thêm ví dụ ngắn nếu giúp người học hiểu. Không lặp danh sách khóa học/giảng viên nếu người dùng không hỏi. Nếu hỏi lộ trình, nêu 4–6 bước cụ thể. Không thêm câu hỏi gợi ý ở cuối.',
     ]
       .filter(Boolean)
       .join('\n\n');
@@ -533,8 +629,9 @@ export class AiEngineService {
     // Gọi model AI thật nếu có API key hoặc local endpoint
     const llmResult = await this.invokeTextModel({
       prompt: fullPrompt,
+      maxTokens: 384,
       systemInstruction:
-        'Bạn là EduMind AI Tutor chuyên sâu về Khoa học Máy tính, Toán học và Kỹ thuật. Trả lời bằng tiếng Việt súc tích, dễ hiểu, có cấu trúc từng bước.',
+        `Bạn là Trợ lý học tập EduMind. Chỉ hỗ trợ nội dung học tập và các chức năng có trên hệ thống EduMind. Trả lời bằng tiếng Việt rõ ràng, tự nhiên, có ích cho người học; giải thích ngắn gọn nhưng đủ ý. Không nhắc đến tên mô hình, nhà cung cấp, cấu hình kỹ thuật hoặc dịch vụ vận hành nội bộ.${contextMode === 'course_only' ? ' Chế độ khóa học nghiêm ngặt: không bổ sung kiến thức ngoài phần bài giảng được cung cấp.' : contextMode === 'course_plus_general' ? ' Ưu tiên bài giảng của khóa được chọn; khi cần bổ sung kiến thức phổ thông, phải nói rõ đó là kiến thức bổ sung, không phải trích từ khóa.' : ''}`,
     });
 
     if (llmResult) {
@@ -546,14 +643,36 @@ export class AiEngineService {
       };
     }
 
+    if (params.courseId && contextMode === 'course_only') {
+      return {
+        content: rag.courseContext
+          ? 'Tôi đang dùng nội dung riêng của khóa học bạn đã chọn. Hiện chưa thể tạo câu trả lời cho câu hỏi này từ các bài giảng và tài liệu đã đăng trong khóa. Bạn thử hỏi về một bài học hoặc tài liệu cụ thể nhé.'
+          : 'Khóa học này chưa có bài giảng hoặc tài liệu để tra cứu. Bạn có thể thử lại sau khi giảng viên đăng nội dung.',
+        suggestions: [],
+        modelUsed: config.modelName || 'edumind-tutor',
+        providerUsed: config.provider || 'edumind',
+      };
+    }
+
+    if (params.courseId && contextMode === 'course_plus_general') {
+      const synthesized = this.synthesizePedagogicalAnswer(params.userMessage, rag.courseContext, '');
+      return {
+        content: rag.courseContext
+          ? `Dựa trên nội dung khóa học và kiến thức tổng quát:\n\n${synthesized}`
+          : `Khóa học chưa có bài giảng văn bản để đối chiếu. Theo kiến thức tổng quát:\n\n${synthesized}`,
+        suggestions: this.buildDynamicSuggestions(params.userMessage),
+        modelUsed: config.modelName || 'edumind-tutor',
+        providerUsed: config.provider || 'edumind',
+      };
+    }
+
     // Nếu khớp với cặp dữ liệu đã gán nhãn trong kho huấn luyện (Fine-tuned Dataset)
     await this.incrementUsage(120);
     if (rag.matchedDatasetPair) {
-      const modelBadge = rag.activeFineTunedModel?.modelIdentifier || config.modelName || 'edumind-tuned-v1';
       return {
-        content: `${rag.matchedDatasetPair.expectedResponse}\n\n---\n*Phản hồi được trích xuất & tổng hợp từ mô hình huấn luyện **${modelBadge}** (Chủ đề: ${rag.matchedDatasetPair.subject}).*`,
+        content: rag.matchedDatasetPair.expectedResponse,
         suggestions: this.buildDynamicSuggestions(params.userMessage),
-        modelUsed: modelBadge,
+        modelUsed: rag.activeFineTunedModel?.modelIdentifier || config.modelName || 'edumind-tuned-v1',
         providerUsed: config.provider,
       };
     }
@@ -563,7 +682,6 @@ export class AiEngineService {
       params.userMessage,
       [rag.courseContext, catalogRankingContext].filter(Boolean).join('\n\n'),
       rag.corpusContext,
-      config,
     );
     return {
       content: synthesized,
@@ -614,10 +732,15 @@ export class AiEngineService {
     question: string,
     courseContext: string,
     corpusContext: string,
-    config: AiConfigEntity,
   ): string {
     const lower = question.toLowerCase();
-    const modelTag = `${config.modelName || 'gemini-3.8-flash'} (${config.provider.toUpperCase()})`;
+    if (
+      lower.includes('lộ trình') ||
+      lower.includes('học cntt') ||
+      lower.includes('học công nghệ thông tin')
+    ) {
+      return `### Lộ trình học Công nghệ thông tin\n\n1. **Nền tảng lập trình:** chọn Python hoặc C/C++, luyện tư duy giải bài toán.\n2. **Cấu trúc dữ liệu và thuật toán:** mảng, danh sách, cây, đồ thị, sắp xếp và tìm kiếm.\n3. **Kiến thức hệ thống:** cơ sở dữ liệu, hệ điều hành, mạng máy tính và Git.\n4. **Kỹ nghệ phần mềm:** phân tích yêu cầu, thiết kế, kiểm thử và làm việc theo nhóm.\n5. **Chọn hướng chuyên sâu:** web, mobile, AI, an toàn thông tin hoặc hệ thống.\n6. **Làm dự án:** hoàn thiện 2–3 sản phẩm nhỏ, viết tài liệu và đưa mã lên GitHub.`;
+    }
 
     if (
       lower.includes('khóa học') ||
@@ -632,21 +755,21 @@ export class AiEngineService {
       lower.includes('đề xuất') ||
       lower.includes('tìm')
     ) {
-      return `### 🎓 Đề xuất Tìm kiếm Khóa học, Môn học & Xếp hạng Đánh giá Giảng viên (${modelTag})
+      return `### 🎓 Đề xuất Tìm kiếm Khóa học, Môn học & Xếp hạng Đánh giá Giảng viên
 
-Dưới đây là kết quả tra cứu trực tiếp từ cơ sở dữ liệu **EduMind AI** và hệ thống tổng hợp đánh giá **n8n** theo yêu cầu **"${question}"** của bạn:
+Dưới đây là kết quả tra cứu trực tiếp từ dữ liệu **EduMind AI** và thông tin đánh giá giảng viên theo yêu cầu **"${question}"** của bạn:
 
 ${courseContext || 'Hiện hệ thống đang cập nhật danh sách khóa học và giảng viên.'}
 
 ${corpusContext ? `\n---\n### 📚 Học liệu & Tài liệu liên quan trên hệ thống\n${corpusContext}` : ''}
 
 💡 **Gợi ý hành động cho Sinh viên:**
-- Vào mục **Khám phá & Tìm kiếm (Studocu)** để bấm **Ghi danh học ngay** vào khóa học phù hợp.
+- Vào mục **Khám phá khóa học** để bấm **Ghi danh học ngay** vào khóa học phù hợp.
 - Bạn có thể xem chi tiết **Số sao đánh giá trung bình (⭐)** và bình luận thực tế của các sinh viên đi trước trước khi đăng ký!`;
     }
 
     if (lower.includes('tích phân') || lower.includes('∫')) {
-      return `### Hướng dẫn giải bài toán Tích phân (${modelTag})
+      return `### Hướng dẫn giải bài toán Tích phân
 
 Để giải tích phân dạng phân thức hữu tỉ như câu hỏi của bạn:
 $$I = \\int \\frac{2x + 3}{x^2 + 4x + 8} \\, dx$$
@@ -669,7 +792,7 @@ $$I = \\ln(x^2 + 4x + 8) - \\frac{1}{2} \\arctan\\left(\\frac{x + 2}{2}\\right) 
     }
 
     if (lower.includes('cực trị') || lower.includes('hàm hai biến') || lower.includes('x^3 + y^3')) {
-      return `### Tìm cực trị hàm hai biến $z = x^3 + y^3 - 3xy$ (${modelTag})
+      return `### Tìm cực trị hàm hai biến $z = x^3 + y^3 - 3xy$
 
 **Bước 1: Tìm các điểm dừng (điểm tới hạn)**
 Tính các đạo hàm riêng cấp 1:
@@ -689,7 +812,7 @@ Suy ra 2 điểm dừng: $M_1(0, 0)$ và $M_2(1, 1)$.
     }
 
     if (lower.includes('vi phân') || lower.includes("y''")) {
-      return `### Giải phương trình vi phân tuyến tính cấp 2 hệ số hằng (${modelTag})
+      return `### Giải phương trình vi phân tuyến tính cấp 2 hệ số hằng
 
 Cho phương trình: $y'' - 5y' + 6y = 0$ với điều kiện đầu $y(0) = 1, y'(0) = 0$.
 
@@ -706,7 +829,7 @@ Cho phương trình: $y'' - 5y' + 6y = 0$ với điều kiện đầu $y(0) = 1,
     }
 
     if (lower.includes('ma trận') || lower.includes('định thức') || lower.includes('nghịch đảo')) {
-      return `### Phân tích Đại số tuyến tính & Ma trận (${modelTag})
+      return `### Phân tích Đại số tuyến tính & Ma trận
 
 Đối với bài toán tìm ma trận nghịch đảo $A^{-1}$ và giải hệ $Ax = b$:
 
@@ -720,7 +843,7 @@ Cho phương trình: $y'' - 5y' + 6y = 0$ với điều kiện đầu $y(0) = 1,
     }
 
     if (lower.includes('while') || lower.includes('for') || lower.includes('range') || lower.includes('python') || lower.includes('đệ quy')) {
-      return `### Giải thích Lập trình & Thuật toán (${modelTag})
+      return `### Giải thích Lập trình & Thuật toán
 
 Dưới đây là phân tích chi tiết kèm mã nguồn minh họa cho yêu cầu của bạn:
 
@@ -751,7 +874,7 @@ ${courseContext ? `\n**Liên hệ giáo trình:**\n${courseContext.slice(0, 450)
       .map((s) => s.slice(0, 500))
       .join('\n\n');
 
-    return `### Phân tích từ EduMind AI Tutor (${modelTag})
+    return `### Phân tích từ EduMind AI Tutor
 
 **Câu hỏi của bạn:** *${question.slice(0, 280)}*
 

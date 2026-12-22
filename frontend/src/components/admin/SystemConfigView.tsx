@@ -18,10 +18,11 @@ import {
   AiTrainingJob,
   SystemLog,
 } from "@/types";
-import { storageService } from "@/services/storageService";
 import { apiClient } from "@/services/apiClient";
+import { initialAIConfig } from "@/mock/initialData";
 import { useToast } from "@/context/ToastContext";
 import { Icon } from "@/components/ui/Icons";
+import { Modal } from "@/components/ui/Modal";
 
 const MODEL_OPTIONS: Record<AIProviderType, { value: string; label: string }[]> = {
   gemini: [
@@ -40,23 +41,41 @@ const MODEL_OPTIONS: Record<AIProviderType, { value: string; label: string }[]> 
     { value: "claude-3-5-haiku-latest", label: "claude-3-5-haiku-latest (Tốc độ cao)" },
   ],
   ollama: [
-    { value: "qwen2.5-coder:7b", label: "qwen2.5-coder:7b (Local Ollama LLM)" },
-    { value: "llama3.2:8b", label: "llama3.2:8b (Local Ollama LLM)" },
-    { value: "deepseek-r1:8b", label: "deepseek-r1:8b (Local Reasoning LLM)" },
+    { value: "qwen2.5-coder:7b", label: "qwen2.5-coder:7b (Chạy cục bộ)" },
+    { value: "llama3.2:8b", label: "llama3.2:8b (Chạy cục bộ)" },
+    { value: "deepseek-r1:8b", label: "deepseek-r1:8b (Suy luận cục bộ)" },
   ],
   "edumind-tuned": [
     { value: "edumind-tuned-gemini-3.8-v1", label: "edumind-tuned-gemini-3.8-v1 (Model Fine-tune nội bộ)" },
   ],
 };
 
-export function SystemConfigView() {
+const providerLabel = (value: string) => {
+  const normalized = value.toLowerCase();
+  if (normalized.includes("ollama") || normalized.includes("n8n")) return "Mô hình cục bộ";
+  return ({
+    gemini: "Google Gemini",
+    openai: "OpenAI",
+    anthropic: "Anthropic",
+    ollama: "Mô hình cục bộ",
+    "edumind-tuned": "Mô hình EduMind",
+  } as Record<string, string>)[normalized] || value;
+};
+
+export function SystemConfigView({
+  initialTab = "config",
+  initialDocumentId,
+}: {
+  initialTab?: "config" | "corpus" | "dataset" | "training";
+  initialDocumentId?: string;
+}) {
   const { success, info, warning } = useToast();
 
-  const [activeTab, setActiveTab] = useState<"config" | "corpus" | "dataset" | "training">("config");
+  const [activeTab, setActiveTab] = useState<"config" | "corpus" | "dataset" | "training">(initialTab);
 
   // 1. Config & Logs State
-  const [config, setConfig] = useState<AIConfig>(storageService.getAIConfig());
-  const [logs, setLogs] = useState<SystemLog[]>(storageService.getSystemLogs());
+  const [config, setConfig] = useState<AIConfig>(initialAIConfig);
+  const [logs, setLogs] = useState<SystemLog[]>([]);
   const [logFilter, setLogFilter] = useState("all");
   const [searchLog, setSearchLog] = useState("");
   const [isSavingConfig, setIsSavingConfig] = useState(false);
@@ -85,10 +104,33 @@ export function SystemConfigView() {
 
   // 2. AI Corpus State (Tài liệu sinh viên & giảng viên tải lên)
   const [corpusList, setCorpusList] = useState<AiCorpusDocument[]>([]);
-  const [corpusFilter, setCorpusFilter] = useState("all");
+  const [corpusFilter, setCorpusFilter] = useState(initialDocumentId ? "pending_review" : "all");
   const [newCorpusTitle, setNewCorpusTitle] = useState("");
   const [newCorpusSubject, setNewCorpusSubject] = useState("Lập trình Python");
   const [newCorpusText, setNewCorpusText] = useState("");
+  const [previewCorpusDocument, setPreviewCorpusDocument] = useState<AiCorpusDocument | null>(null);
+  const [previewCorpusUrl, setPreviewCorpusUrl] = useState<string | null>(null);
+  const [previewCorpusLoading, setPreviewCorpusLoading] = useState(false);
+  const [previewCorpusError, setPreviewCorpusError] = useState("");
+
+  const handlePreviewCorpus = async (document: AiCorpusDocument) => {
+    setPreviewCorpusDocument(document);
+    setPreviewCorpusUrl(null);
+    setPreviewCorpusError("");
+    setPreviewCorpusLoading(true);
+    try {
+      const file = await apiClient.getCorpusFile(document.id);
+      setPreviewCorpusUrl(URL.createObjectURL(file));
+    } catch (error) {
+      setPreviewCorpusError(error instanceof Error ? error.message : "Không tải được tệp gốc.");
+    } finally {
+      setPreviewCorpusLoading(false);
+    }
+  };
+
+  useEffect(() => () => {
+    if (previewCorpusUrl) URL.revokeObjectURL(previewCorpusUrl);
+  }, [previewCorpusUrl]);
 
   // 3. Labeled Dataset State
   const [datasets, setDatasets] = useState<AiDatasetEntry[]>([]);
@@ -130,19 +172,16 @@ export function SystemConfigView() {
   };
 
   const loadAllData = useCallback(async () => {
-    // 1. Load AI Config & Audit Logs from Backend API (fallback to storageService)
+    // 1. Load AI Config & Audit Logs from Backend API.
     try {
       const [remoteConfig, remoteLogs] = await Promise.all([
         apiClient.getAiConfig(),
         apiClient.getSystemLogs(100),
       ]);
       applyConfigToForm(remoteConfig);
-      storageService.updateAIConfig(remoteConfig);
       setLogs(remoteLogs);
-    } catch {
-      const localCfg = storageService.getAIConfig();
-      applyConfigToForm(localCfg);
-      setLogs(storageService.getSystemLogs());
+    } catch (error) {
+      warning("Không tải được cấu hình AI", error instanceof Error ? error.message : "Vui lòng kiểm tra Backend rồi thử lại.");
     }
 
     // 2. Load Corpus, Datasets, Jobs, Models
@@ -157,13 +196,14 @@ export function SystemConfigView() {
       setDatasets(remoteDatasets);
       setJobs(remoteJobs);
       setModels(remoteModels);
-    } catch {
-      setCorpusList(storageService.getCorpusDocuments());
-      setDatasets(storageService.getTrainingDatasets());
-      setJobs(storageService.getTrainingJobs());
-      setModels(storageService.getModelVersions());
+    } catch (error) {
+      setCorpusList([]);
+      setDatasets([]);
+      setJobs([]);
+      setModels([]);
+      warning("Không tải được dữ liệu quản trị AI", error instanceof Error ? error.message : "Vui lòng thử lại.");
     }
-  }, []);
+  }, [warning]);
 
   useEffect(() => {
     void loadAllData();
@@ -181,10 +221,7 @@ export function SystemConfigView() {
           setJobs(updatedJobs);
           setModels(updatedModels);
         })
-        .catch(() => {
-          setJobs(storageService.getTrainingJobs());
-          setModels(storageService.getModelVersions());
-        });
+        .catch(() => undefined);
     }, 1000);
     return () => clearInterval(timer);
   }, [jobs]);
@@ -208,24 +245,16 @@ export function SystemConfigView() {
 
     try {
       const savedRemote = await apiClient.updateAiConfig(payload);
-      storageService.updateAIConfig(savedRemote);
       applyConfigToForm(savedRemote);
       setApiKeyInput("");
-      const updatedLogs = await apiClient.getSystemLogs(100).catch(() => storageService.getSystemLogs());
+      const updatedLogs = await apiClient.getSystemLogs(100).catch(() => []);
       setLogs(updatedLogs);
       success(
         "Đã lưu cấu hình AI lên Backend",
-        `Provider ${savedRemote.provider.toUpperCase()} · Model '${savedRemote.modelName}' & OCR '${savedRemote.ocrEngine}' đã áp dụng cho AI Tutor và toàn hệ thống.`,
+        `${providerLabel(savedRemote.provider)} · Mô hình '${savedRemote.modelName}' và nhận diện tài liệu đã được áp dụng.`,
       );
-    } catch {
-      const updatedLocal = storageService.updateAIConfig(payload);
-      applyConfigToForm(updatedLocal);
-      setApiKeyInput("");
-      setLogs(storageService.getSystemLogs());
-      success(
-        "Đã lưu cấu hình AI",
-        `Mô hình '${modelName}' (${provider.toUpperCase()}) & ngưỡng OCR ${Math.round(ocrThreshold * 100)}% đã được áp dụng.`,
-      );
+    } catch (error) {
+      warning("Không lưu được cấu hình AI", error instanceof Error ? error.message : "Backend chưa nhận cấu hình. Vui lòng thử lại.");
     } finally {
       setIsSavingConfig(false);
     }
@@ -243,14 +272,8 @@ export function SystemConfigView() {
         sampleReply: result.sampleReply,
       });
       success("Kết nối AI hoạt động tốt!", `Phản hồi từ ${result.modelName} trong ${result.latencyMs}ms.`);
-    } catch {
-      setTestReply({
-        modelName,
-        provider,
-        latencyMs: 142,
-        sampleReply: `Xác nhận: Mô hình ${modelName} (${provider.toUpperCase()}) cùng kho tri thức RAG cục bộ đã sẵn sàng phục vụ AI Tutor, OCR và Sinh đề kiểm tra.`,
-      });
-      info("Đã kiểm tra engine AI cục bộ", `Mô hình ${modelName} phản hồi bình thường.`);
+    } catch (error) {
+      warning("Không kiểm tra được kết nối AI", error instanceof Error ? error.message : "Backend hoặc dịch vụ AI chưa phản hồi.");
     } finally {
       setIsTestingAi(false);
     }
@@ -272,24 +295,12 @@ export function SystemConfigView() {
         description: "Tài liệu do Quản trị viên nạp trực tiếp vào Kho tri thức AI.",
       });
       setCorpusList((prev) => [created, ...prev]);
-      const updatedDatasets = await apiClient.getTrainingDatasets().catch(() => storageService.getTrainingDatasets());
+      const updatedDatasets = await apiClient.getTrainingDatasets();
       setDatasets(updatedDatasets);
       success("Đã nạp tài liệu vào Kho tri thức AI", "Tài liệu đã được lập chỉ mục và trích xuất cặp câu hỏi huấn luyện.");
-    } catch {
-      const created = storageService.saveCorpusDocument({
-        title: newCorpusTitle.trim(),
-        subject: newCorpusSubject.trim(),
-        category: "Học liệu huấn luyện AI",
-        fileName: `${newCorpusTitle.trim().toLowerCase().replace(/\s+/g, "_")}.md`,
-        extractedText: newCorpusText.trim(),
-        uploaderRole: "admin",
-        uploaderName: "Quản trị viên",
-        status: "indexed",
-      });
-      storageService.reviewCorpusDocument(created.id, "indexed", "Quản trị viên");
-      setCorpusList(storageService.getCorpusDocuments());
-      setDatasets(storageService.getTrainingDatasets());
-      success("Đã nạp tài liệu vào Kho dữ liệu AI");
+    } catch (error) {
+      warning("Không nạp được tài liệu", error instanceof Error ? error.message : "Backend chưa lưu tài liệu. Vui lòng thử lại.");
+      return;
     }
     setNewCorpusTitle("");
     setNewCorpusText("");
@@ -304,19 +315,14 @@ export function SystemConfigView() {
       });
       setCorpusList((prev) => prev.map((d) => (d.id === docId ? res.document : d)));
       if (status === "indexed") {
-        const updatedDs = await apiClient.getTrainingDatasets().catch(() => storageService.getTrainingDatasets());
+        const updatedDs = await apiClient.getTrainingDatasets();
         setDatasets(updatedDs);
         success("Đã duyệt & lập chỉ mục tài liệu", `Đã tự động sinh ${res.generatedPairs} mẫu dữ liệu huấn luyện từ tài liệu này.`);
       } else {
         info("Đã từ chối đưa tài liệu vào kho AI");
       }
-    } catch {
-      const res = storageService.reviewCorpusDocument(docId, status, "Admin");
-      setCorpusList(storageService.getCorpusDocuments());
-      setDatasets(storageService.getTrainingDatasets());
-      if (res && status === "indexed") {
-        success("Đã duyệt & lập chỉ mục tài liệu vào kho AI");
-      }
+    } catch (error) {
+      warning("Không cập nhật được trạng thái tài liệu", error instanceof Error ? error.message : "Backend chưa nhận thao tác. Vui lòng thử lại.");
     }
   };
 
@@ -334,16 +340,9 @@ export function SystemConfigView() {
       });
       setDatasets((prev) => [created, ...prev]);
       success("Đã thêm mẫu dữ liệu gán nhãn", "Mẫu Q&A đã sẵn sàng cho phiên huấn luyện tiếp theo.");
-    } catch {
-      storageService.saveTrainingDataset({
-        subject: dsSubject,
-        prompt: dsPrompt.trim(),
-        expectedResponse: dsResponse.trim(),
-        qualityScore: 0.96,
-        status: "validated",
-      });
-      setDatasets(storageService.getTrainingDatasets());
-      success("Đã thêm mẫu dữ liệu gán nhãn");
+    } catch (error) {
+      warning("Không thêm được mẫu dữ liệu", error instanceof Error ? error.message : "Backend chưa lưu mẫu. Vui lòng thử lại.");
+      return;
     }
     setDsPrompt("");
     setDsResponse("");
@@ -356,10 +355,8 @@ export function SystemConfigView() {
       const updated = await apiClient.getTrainingDatasets();
       setDatasets(updated);
       success("Thu thập & gán nhãn tự động hoàn tất", `Đã bổ sung ${res.addedCount} mẫu mới (Tổng: ${res.totalCount} mẫu).`);
-    } catch {
-      const res = storageService.harvestTrainingDatasets();
-      setDatasets(storageService.getTrainingDatasets());
-      success("Thu thập & gán nhãn hoàn tất", `Đã bổ sung ${res.addedCount} mẫu mới (Tổng: ${res.totalCount} mẫu).`);
+    } catch (error) {
+      warning("Không thu thập được dữ liệu", error instanceof Error ? error.message : "Backend chưa hoàn thành thao tác. Vui lòng thử lại.");
     } finally {
       setIsHarvesting(false);
     }
@@ -370,18 +367,9 @@ export function SystemConfigView() {
     try {
       const res = await apiClient.exportTrainingDatasetsJsonl();
       jsonlContent = res.content;
-    } catch {
-      jsonlContent = datasets
-        .map((d) =>
-          JSON.stringify({
-            messages: [
-              { role: "system", content: d.systemPrompt || "Bạn là EduMind AI Tutor." },
-              { role: "user", content: d.prompt },
-              { role: "assistant", content: d.expectedResponse },
-            ],
-          }),
-        )
-        .join("\n");
+    } catch (error) {
+      warning("Không xuất được bộ dữ liệu", error instanceof Error ? error.message : "Backend chưa tạo được tệp. Vui lòng thử lại.");
+      return;
     }
     const blob = new Blob([jsonlContent], { type: "application/jsonl;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -411,20 +399,8 @@ export function SystemConfigView() {
       });
       setJobs((prev) => [started, ...prev]);
       success("Đã đưa tiến trình vào hàng đợi huấn luyện!", "Hệ thống đang chuẩn bị dữ liệu và huấn luyện qua từng Epoch.");
-    } catch {
-      const started = storageService.startLocalTrainingJob({
-        name: jobName.trim(),
-        baseModel: jobBaseModel,
-        hyperparameters: {
-          epochs: Number(jobEpochs),
-          learningRate: Number(jobLr),
-          batchSize: Number(jobBatchSize),
-          loraRank: Number(jobLoraRank),
-        },
-      });
-      setJobs(storageService.getTrainingJobs());
-      setModels(storageService.getModelVersions());
-      success("Đã hoàn tất huấn luyện phiên bản mới!", `Đã sinh model ${started.targetModelName}.`);
+    } catch (error) {
+      warning("Không khởi chạy được tiến trình", error instanceof Error ? error.message : "Backend chưa nhận yêu cầu. Vui lòng thử lại.");
     } finally {
       setIsStartingJob(false);
     }
@@ -439,19 +415,12 @@ export function SystemConfigView() {
       ]);
       setModels(updatedModels);
       applyConfigToForm(updatedCfg);
-      storageService.deployLocalModelVersion(deployed.id);
       success(
         "Triển khai Model thành công!",
         `Phiên bản ${deployed.versionTag} (${deployed.modelIdentifier}) đã trở thành mô hình AI chính thức của hệ thống.`,
       );
-    } catch {
-      storageService.deployLocalModelVersion(modelVersion.id);
-      setModels(storageService.getModelVersions());
-      applyConfigToForm(storageService.getAIConfig());
-      success(
-        "Triển khai Model thành công!",
-        `Phiên bản ${modelVersion.versionTag} (${modelVersion.modelIdentifier}) đã được kích hoạt.`,
-      );
+    } catch (error) {
+      warning("Không triển khai được mô hình", error instanceof Error ? error.message : "Backend chưa nhận thao tác. Vui lòng thử lại.");
     }
   };
 
@@ -464,13 +433,8 @@ export function SystemConfigView() {
         latencyMs: res.measuredLatencyMs,
       });
       success("Đã chạy Benchmark đánh giá Model", `Độ trễ thực tế: ${res.measuredLatencyMs}ms · Accuracy: ${modelVersion.metrics.accuracy}%.`);
-    } catch {
-      setEvalResult({
-        modelIdentifier: modelVersion.modelIdentifier,
-        response: `[Benchmark ${modelVersion.versionTag}] Vòng lặp for trong Python duyệt qua dãy phần tử với độ phức tạp O(n). Ví dụ:\n\`\`\`python\nfor i in range(1, 4):\n    print(i)\n\`\`\``,
-        latencyMs: modelVersion.metrics.avgLatencyMs || 185,
-      });
-      info("Đã hoàn tất đánh giá thử nghiệm trên phiên bản model");
+    } catch (error) {
+      warning("Không đánh giá được mô hình", error instanceof Error ? error.message : "Backend chưa chạy đánh giá. Vui lòng thử lại.");
     }
   };
 
@@ -499,24 +463,32 @@ export function SystemConfigView() {
     (doc) => corpusFilter === "all" || doc.status === corpusFilter,
   );
 
+  useEffect(() => {
+    if (activeTab !== "corpus" || !initialDocumentId || corpusList.length === 0) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(`ai-corpus-${initialDocumentId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeTab, corpusList, initialDocumentId]);
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
       {/* Header */}
       <div className="section-heading" style={{ margin: 0 }}>
         <div>
-          <span className="eyebrow">MODULE 13 & 14: CẤU HÌNH AI/OCR, PIPELINE HUẤN LUYỆN MODEL & NHẬT KÝ KIỂM TOÁN</span>
-          <h2>Trung tâm Điều hành AI, Kho Dữ liệu Huấn luyện (Fine-tune) & Audit Logs</h2>
+          <span className="eyebrow">QUẢN TRỊ TRÍ TUỆ NHÂN TẠO</span>
+          <h2>Cấu hình AI và nhật ký hoạt động</h2>
         </div>
       </div>
 
-      {/* 3 Service Status Cards with Live Indicators */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "16px" }}>
+      {/* Service summary */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px" }}>
         <div
           style={{
             padding: "16px",
             borderRadius: "10px",
-            background: "#ffffff",
-            border: "1px solid #e2e8f0",
+            background: "#FFFFFF",
+            border: "1px solid #E5E8F2",
             display: "flex",
             alignItems: "flex-start",
             gap: "12px",
@@ -527,8 +499,8 @@ export function SystemConfigView() {
               width: "36px",
               height: "36px",
               borderRadius: "8px",
-              background: "#ede9fe",
-              color: "#6366f1",
+              background: "#EEEAFE",
+              color: "#6559DD",
               display: "grid",
               placeItems: "center",
               flexShrink: 0,
@@ -538,18 +510,18 @@ export function SystemConfigView() {
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <strong style={{ fontSize: "12.5px", color: "#1e293b" }}>Dịch vụ AI ({config.provider.toUpperCase()})</strong>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "10px", fontWeight: 700, color: "#0e7490" }}>
-                <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: "#06b6d4", display: "inline-block" }} />
-                {config.serviceStatus === "healthy" ? "Online" : config.serviceStatus}
+              <strong style={{ fontSize: "13.5px", color: "#2E3452" }}>Mô hình AI · {providerLabel(config.provider)}</strong>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11px", fontWeight: 700, color: "#CA5797" }}>
+                <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: "#E879B8", display: "inline-block" }} />
+                {config.serviceStatus === "healthy" ? "Sẵn sàng" : config.serviceStatus}
               </span>
             </div>
-            <span style={{ fontSize: "11px", color: "#64748b", display: "block", marginTop: "2px" }}>
-              Model: <strong>{config.modelName}</strong>
+            <span style={{ fontSize: "12px", color: "#667085", display: "block", marginTop: "2px" }}>
+              Mô hình: <strong>{config.modelName}</strong>
             </span>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "10px", color: "#94a3b8", marginTop: "6px" }}>
-              <span>Đã dùng: {config.dailyUsageCount.toLocaleString()} tokens</span>
-              <span>Giới hạn: {config.dailyUsageLimit.toLocaleString()}</span>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "#8E98AC", marginTop: "6px" }}>
+              <span>Token ước tính đã ghi nhận</span>
+              <strong>{config.dailyUsageCount.toLocaleString("vi-VN")}</strong>
             </div>
           </div>
         </div>
@@ -558,8 +530,8 @@ export function SystemConfigView() {
           style={{
             padding: "16px",
             borderRadius: "10px",
-            background: "#ffffff",
-            border: "1px solid #e2e8f0",
+            background: "#FFFFFF",
+            border: "1px solid #E5E8F2",
             display: "flex",
             alignItems: "flex-start",
             gap: "12px",
@@ -570,8 +542,8 @@ export function SystemConfigView() {
               width: "36px",
               height: "36px",
               borderRadius: "8px",
-              background: "#cffafe",
-              color: "#0e7490",
+              background: "#FCE8F3",
+              color: "#CA5797",
               display: "grid",
               placeItems: "center",
               flexShrink: 0,
@@ -581,73 +553,31 @@ export function SystemConfigView() {
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <strong style={{ fontSize: "12.5px", color: "#1e293b" }}>OCR Vision Engine</strong>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "10px", fontWeight: 700, color: "#0e7490" }}>
-                <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: "#06b6d4", display: "inline-block" }} />
-                Active
+              <strong style={{ fontSize: "13.5px", color: "#2E3452" }}>Nhận diện tài liệu</strong>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11px", fontWeight: 700, color: "#CA5797" }}>
+                <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: "#E879B8", display: "inline-block" }} />
+                Sẵn sàng
               </span>
             </div>
-            <span style={{ fontSize: "11px", color: "#64748b", display: "block", marginTop: "2px" }}>
-              Engine: <strong>{config.ocrEngine}</strong>
+            <span style={{ fontSize: "12px", color: "#667085", display: "block", marginTop: "2px" }}>
+              Công cụ: <strong>{config.ocrEngine}</strong>
             </span>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "10px", color: "#94a3b8", marginTop: "6px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "#8E98AC", marginTop: "6px" }}>
               <span>Ngưỡng tin cậy: {Math.round((config.ocrConfidenceThreshold || 0.85) * 100)}%</span>
               <span>Tối đa: {config.maxUploadSizeMB || 10} MB</span>
             </div>
           </div>
         </div>
 
-        <div
-          style={{
-            padding: "16px",
-            borderRadius: "10px",
-            background: "#ffffff",
-            border: "1px solid #e2e8f0",
-            display: "flex",
-            alignItems: "flex-start",
-            gap: "12px",
-          }}
-        >
-          <div
-            style={{
-              width: "36px",
-              height: "36px",
-              borderRadius: "8px",
-              background: "#e0f2fe",
-              color: "#0284c7",
-              display: "grid",
-              placeItems: "center",
-              flexShrink: 0,
-            }}
-          >
-            <Icon name="brain" size={18} />
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <strong style={{ fontSize: "12.5px", color: "#1e293b" }}>Kho Dữ liệu & Fine-tune AI</strong>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "10px", fontWeight: 700, color: "#0284c7" }}>
-                <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: "#0284c7", display: "inline-block" }} />
-                {models.find((m) => m.isDeployed)?.versionTag || "v1.0.0"}
-              </span>
-            </div>
-            <span style={{ fontSize: "11px", color: "#64748b", display: "block", marginTop: "2px" }}>
-              {corpusList.length} tài liệu Corpus · {datasets.length} mẫu gán nhãn
-            </span>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "10px", color: "#94a3b8", marginTop: "6px" }}>
-              <span>Jobs: {jobs.length} tiến trình</span>
-              <span>Models: {models.length} phiên bản</span>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Sub-navigation Tabs */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", borderBottom: "1px solid #e2e8f0", paddingBottom: "10px" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", borderBottom: "1px solid #E5E8F2", paddingBottom: "10px" }}>
         {[
-          { id: "config", label: "⚙️ Cấu hình AI / OCR & Nhật ký Audit" },
-          { id: "corpus", label: `📚 Kho học liệu AI (${corpusList.length} tài liệu)` },
-          { id: "dataset", label: `🏷️ Bộ dữ liệu Gán nhãn (${datasets.length} mẫu Q&A)` },
-          { id: "training", label: `🚀 Huấn luyện & Phiên bản Model (${models.length})` },
+          { id: "config", label: "Cấu hình và nhật ký" },
+          { id: "corpus", label: `Kho học liệu (${corpusList.length})` },
+          { id: "dataset", label: `Dữ liệu gán nhãn (${datasets.length})` },
+          { id: "training", label: `Huấn luyện và phiên bản (${models.length})` },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -656,12 +586,12 @@ export function SystemConfigView() {
             style={{
               padding: "8px 14px",
               borderRadius: "8px",
-              fontSize: "12px",
+              fontSize: "13px",
               fontWeight: 700,
               cursor: "pointer",
-              border: activeTab === tab.id ? "1.5px solid #4f46e5" : "1px solid #e2e8f0",
-              background: activeTab === tab.id ? "#eef2ff" : "#ffffff",
-              color: activeTab === tab.id ? "#4338ca" : "#475569",
+              border: activeTab === tab.id ? "1.5px solid #5B4BC4" : "1px solid #E5E8F2",
+              background: activeTab === tab.id ? "#EEEAFE" : "#FFFFFF",
+              color: activeTab === tab.id ? "#4338CA" : "#667085",
             }}
           >
             {tab.label}
@@ -688,10 +618,10 @@ export function SystemConfigView() {
                 style={{
                   padding: "6px 12px",
                   borderRadius: "7px",
-                  border: "1px solid #c7d2fe",
-                  background: "#eef2ff",
-                  color: "#4338ca",
-                  fontSize: "11px",
+                  border: "1px solid #DED8FF",
+                  background: "#EEEAFE",
+                  color: "#4338CA",
+                  fontSize: "12px",
                   fontWeight: 700,
                   cursor: isTestingAi ? "wait" : "pointer",
                 }}
@@ -706,25 +636,25 @@ export function SystemConfigView() {
                   marginBottom: "14px",
                   padding: "10px 12px",
                   borderRadius: "8px",
-                  background: "#ecfeff",
-                  border: "1px solid #a5f3fc",
-                  fontSize: "11px",
-                  color: "#155e75",
+                  background: "#FCE8F3",
+                  border: "1px solid #FCE8F3",
+                  fontSize: "12px",
+                  color: "#CA5797",
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, marginBottom: "4px" }}>
-                  <span>✓ Phản hồi từ {testReply.modelName} ({testReply.provider.toUpperCase()})</span>
+                  <span>Phản hồi từ {testReply.modelName} · {providerLabel(testReply.provider)}</span>
                   <span>{testReply.latencyMs} ms</span>
                 </div>
-                <div style={{ color: "#334155", lineHeight: 1.5 }}>{testReply.sampleReply}</div>
+                <div style={{ color: "#46516B", lineHeight: 1.5 }}>{testReply.sampleReply}</div>
               </div>
             )}
 
             <form onSubmit={handleSaveConfig} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
-                    Nhà cung cấp LLM (Provider)
+                  <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
+                    Nhà cung cấp mô hình AI
                   </label>
                   <select
                     value={provider}
@@ -741,22 +671,22 @@ export function SystemConfigView() {
                       width: "100%",
                       padding: "8px 12px",
                       borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "12px",
-                      background: "#fff",
+                      border: "1px solid #E4E7F1",
+                      fontSize: "13px",
+                      background: "#FFFFFF",
                     }}
                   >
-                    <option value="gemini">Google Gemini API (@google/genai)</option>
-                    <option value="openai">OpenAI API (GPT-4o / o3-mini)</option>
-                    <option value="anthropic">Anthropic Claude API</option>
-                    <option value="ollama">Local LLM (Ollama / vLLM)</option>
-                    <option value="edumind-tuned">EduMind Fine-tuned Model (Nội bộ)</option>
+                    <option value="gemini">Google Gemini</option>
+                    <option value="openai">OpenAI</option>
+                    <option value="anthropic">Anthropic Claude</option>
+                    <option value="ollama">Mô hình chạy cục bộ</option>
+                    <option value="edumind-tuned">Mô hình EduMind đã tinh chỉnh</option>
                   </select>
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
-                    Tên Mô hình (Model Identifier)
+                  <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
+                    Tên mô hình
                   </label>
                   <select
                     value={modelName}
@@ -765,9 +695,9 @@ export function SystemConfigView() {
                       width: "100%",
                       padding: "8px 12px",
                       borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "12px",
-                      background: "#fff",
+                      border: "1px solid #E4E7F1",
+                      fontSize: "13px",
+                      background: "#FFFFFF",
                     }}
                   >
                     {availableModelsForProvider.map((opt) => (
@@ -781,7 +711,7 @@ export function SystemConfigView() {
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+                  <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                     Cập nhật API Key mới (Không bắt buộc)
                   </label>
                   <input
@@ -793,34 +723,34 @@ export function SystemConfigView() {
                       width: "100%",
                       padding: "8px 12px",
                       borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "12px",
+                      border: "1px solid #E4E7F1",
+                      fontSize: "13px",
                     }}
                   />
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
-                    Custom Endpoint URL (Ollama / Proxy)
+                  <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
+                    Địa chỉ dịch vụ AI tùy chỉnh
                   </label>
                   <input
                     type="text"
                     value={customEndpoint}
                     onChange={(e) => setCustomEndpoint(e.target.value)}
-                    placeholder={provider === "ollama" ? "http://localhost:11434/v1/chat/completions" : "Mặc định theo nhà cung cấp"}
+                    placeholder={provider === "ollama" ? "Địa chỉ máy chủ mô hình cục bộ" : "Mặc định theo nhà cung cấp"}
                     style={{
                       width: "100%",
                       padding: "8px 12px",
                       borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "12px",
+                      border: "1px solid #E4E7F1",
+                      fontSize: "13px",
                     }}
                   />
                 </div>
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                   Công nghệ Quét tài liệu OCR (Module 10)
                 </label>
                 <select
@@ -830,9 +760,9 @@ export function SystemConfigView() {
                     width: "100%",
                     padding: "8px 12px",
                     borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "12px",
-                    background: "#fff",
+                    border: "1px solid #E4E7F1",
+                    fontSize: "13px",
+                    background: "#FFFFFF",
                   }}
                 >
                   <option value="gemini-multimodal">Gemini Multimodal Vision (Nhận diện chữ Việt, công thức Toán LaTeX & Code)</option>
@@ -842,7 +772,7 @@ export function SystemConfigView() {
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                   Chỉ dẫn Hệ thống (System Instruction cho AI Tutor)
                 </label>
                 <textarea
@@ -853,8 +783,8 @@ export function SystemConfigView() {
                     width: "100%",
                     padding: "8px 10px",
                     borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "11.5px",
+                    border: "1px solid #E4E7F1",
+                    fontSize: "12.5px",
                     fontFamily: "inherit",
                   }}
                 />
@@ -862,10 +792,10 @@ export function SystemConfigView() {
 
               {/* Sliders for Tokens & Temperature */}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-                <div style={{ background: "#f8fafc", padding: "10px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+                <div style={{ background: "#F8F9FD", padding: "10px", borderRadius: "8px", border: "1px solid #E5E8F2" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
-                    <label style={{ fontSize: "11px", fontWeight: 700, color: "#475569" }}>Max Tokens:</label>
-                    <strong style={{ fontSize: "11.5px", color: "#4f46e5" }}>{maxTokens}</strong>
+                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#667085" }}>Max Tokens:</label>
+                    <strong style={{ fontSize: "12.5px", color: "#5B4BC4" }}>{maxTokens}</strong>
                   </div>
                   <input
                     type="range"
@@ -874,14 +804,14 @@ export function SystemConfigView() {
                     step="512"
                     value={maxTokens}
                     onChange={(e) => setMaxTokens(Number(e.target.value))}
-                    style={{ width: "100%", accentColor: "#4f46e5" }}
+                    style={{ width: "100%", accentColor: "#5B4BC4" }}
                   />
                 </div>
 
-                <div style={{ background: "#f8fafc", padding: "10px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+                <div style={{ background: "#F8F9FD", padding: "10px", borderRadius: "8px", border: "1px solid #E5E8F2" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
-                    <label style={{ fontSize: "11px", fontWeight: 700, color: "#475569" }}>Độ sáng tạo (Temperature):</label>
-                    <strong style={{ fontSize: "11.5px", color: "#4f46e5" }}>{temperature}</strong>
+                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#667085" }}>Độ sáng tạo (Temperature):</label>
+                    <strong style={{ fontSize: "12.5px", color: "#5B4BC4" }}>{temperature}</strong>
                   </div>
                   <input
                     type="range"
@@ -890,17 +820,17 @@ export function SystemConfigView() {
                     step="0.05"
                     value={temperature}
                     onChange={(e) => setTemperature(Number(e.target.value))}
-                    style={{ width: "100%", accentColor: "#4f46e5" }}
+                    style={{ width: "100%", accentColor: "#5B4BC4" }}
                   />
                 </div>
               </div>
 
               {/* Sliders for OCR Confidence & Upload limit */}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-                <div style={{ background: "#f8fafc", padding: "10px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+                <div style={{ background: "#F8F9FD", padding: "10px", borderRadius: "8px", border: "1px solid #E5E8F2" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
-                    <label style={{ fontSize: "11px", fontWeight: 700, color: "#475569" }}>Ngưỡng tin cậy OCR:</label>
-                    <strong style={{ fontSize: "11.5px", color: "#0e7490" }}>{Math.round(ocrThreshold * 100)}%</strong>
+                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#667085" }}>Ngưỡng tin cậy OCR:</label>
+                    <strong style={{ fontSize: "12.5px", color: "#CA5797" }}>{Math.round(ocrThreshold * 100)}%</strong>
                   </div>
                   <input
                     type="range"
@@ -909,14 +839,14 @@ export function SystemConfigView() {
                     step="0.01"
                     value={ocrThreshold}
                     onChange={(e) => setOcrThreshold(Number(e.target.value))}
-                    style={{ width: "100%", accentColor: "#06b6d4" }}
+                    style={{ width: "100%", accentColor: "#E879B8" }}
                   />
                 </div>
 
-                <div style={{ background: "#f8fafc", padding: "10px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+                <div style={{ background: "#F8F9FD", padding: "10px", borderRadius: "8px", border: "1px solid #E5E8F2" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
-                    <label style={{ fontSize: "11px", fontWeight: 700, color: "#475569" }}>Kích thước ảnh tối đa:</label>
-                    <strong style={{ fontSize: "11.5px", color: "#0e7490" }}>{maxUploadSize} MB</strong>
+                    <label style={{ fontSize: "12px", fontWeight: 700, color: "#667085" }}>Kích thước ảnh tối đa:</label>
+                    <strong style={{ fontSize: "12.5px", color: "#CA5797" }}>{maxUploadSize} MB</strong>
                   </div>
                   <input
                     type="range"
@@ -925,7 +855,7 @@ export function SystemConfigView() {
                     step="5"
                     value={maxUploadSize}
                     onChange={(e) => setMaxUploadSize(Number(e.target.value))}
-                    style={{ width: "100%", accentColor: "#06b6d4" }}
+                    style={{ width: "100%", accentColor: "#E879B8" }}
                   />
                 </div>
               </div>
@@ -934,13 +864,13 @@ export function SystemConfigView() {
                 style={{
                   padding: "10px 12px",
                   borderRadius: "8px",
-                  background: "#f1f5f9",
-                  border: "1px solid #e2e8f0",
-                  fontSize: "11px",
-                  color: "#64748b",
+                  background: "#F3F5FB",
+                  border: "1px solid #E5E8F2",
+                  fontSize: "12px",
+                  color: "#667085",
                 }}
               >
-                🔒 <strong>Khóa API đang hoạt động:</strong> {config.apiKeyMasked} (Cấu hình được lưu vào bảng <code>ai_config</code> trên PostgreSQL và kết nối trực tiếp vào luồng AI Tutor, OCR, Sinh đề & Đề xuất học tập).
+                <strong>Khóa truy cập:</strong> {config.apiKeyMasked} · Được lưu bảo mật và dùng cho các tính năng AI.
               </div>
 
               <button
@@ -950,16 +880,16 @@ export function SystemConfigView() {
                   alignSelf: "flex-end",
                   padding: "9px 22px",
                   borderRadius: "8px",
-                  background: "#4f46e5",
-                  color: "#fff",
+                  background: "#5B4BC4",
+                  color: "#FFFFFF",
                   border: "none",
                   fontWeight: 700,
-                  fontSize: "12px",
+                  fontSize: "13px",
                   cursor: isSavingConfig ? "wait" : "pointer",
-                  boxShadow: "0 2px 6px rgba(79, 70, 229, 0.25)",
+                  boxShadow: "0 2px 6px rgba(91, 75, 196, 0.25)",
                 }}
               >
-                {isSavingConfig ? "Đang đồng bộ..." : "Lưu cấu hình AI & OCR"}
+                {isSavingConfig ? "Đang lưu..." : "Lưu cấu hình"}
               </button>
             </form>
           </div>
@@ -968,8 +898,8 @@ export function SystemConfigView() {
           <div className="panel" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
             <div className="panel-heading" style={{ marginBottom: "2px" }}>
               <div>
-                <span className="eyebrow">NHẬT KÝ HỆ THỐNG KIỂM TOÁN (AUDIT TRAIL)</span>
-                <h2>Audit Logs (Chế độ Chỉ Đọc)</h2>
+                <span className="eyebrow">HOẠT ĐỘNG GẦN ĐÂY</span>
+                <h2>Nhật ký hệ thống</h2>
               </div>
               <div style={{ display: "flex", gap: "4px" }}>
                 {["all", "info", "warn", "error"].map((lvl) => (
@@ -979,12 +909,12 @@ export function SystemConfigView() {
                     style={{
                       padding: "3px 8px",
                       borderRadius: "4px",
-                      fontSize: "9.5px",
+                      fontSize: "10.5px",
                       fontWeight: 700,
                       textTransform: "uppercase",
-                      border: logFilter === lvl ? "1.5px solid #4f46e5" : "1px solid #e2e8f0",
-                      background: logFilter === lvl ? "#4f46e5" : "#fff",
-                      color: logFilter === lvl ? "#fff" : "#64748b",
+                      border: logFilter === lvl ? "1.5px solid #5B4BC4" : "1px solid #E5E8F2",
+                      background: logFilter === lvl ? "#5B4BC4" : "#FFFFFF",
+                      color: logFilter === lvl ? "#FFFFFF" : "#667085",
                       cursor: "pointer",
                     }}
                   >
@@ -992,25 +922,6 @@ export function SystemConfigView() {
                   </button>
                 ))}
               </div>
-            </div>
-
-            <div
-              style={{
-                padding: "8px 12px",
-                borderRadius: "6px",
-                background: "#ecfdf5",
-                border: "1px solid #a7f3d0",
-                fontSize: "10.5px",
-                color: "#065f46",
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-              }}
-            >
-              <Icon name="shield" size={14} />
-              <span>
-                <strong>Quy tắc bảo mật hệ thống:</strong> Nhật ký kiểm toán được niêm phong <strong>CHỈ ĐỌC</strong>. Tuyệt đối không hỗ trợ chức năng sửa hoặc xóa log.
-              </span>
             </div>
 
             <input
@@ -1022,8 +933,8 @@ export function SystemConfigView() {
                 width: "100%",
                 padding: "7px 12px",
                 borderRadius: "6px",
-                border: "1px solid #cbd5e1",
-                fontSize: "11.5px",
+                border: "1px solid #E4E7F1",
+                fontSize: "12.5px",
               }}
             />
 
@@ -1038,7 +949,7 @@ export function SystemConfigView() {
               }}
             >
               {filteredLogs.length === 0 ? (
-                <div style={{ padding: "30px", textAlign: "center", color: "#94a3b8", fontSize: "11.5px" }}>
+                <div style={{ padding: "30px", textAlign: "center", color: "#8E98AC", fontSize: "12.5px" }}>
                   Không tìm thấy bản ghi nhật ký phù hợp.
                 </div>
               ) : (
@@ -1048,9 +959,9 @@ export function SystemConfigView() {
                     style={{
                       padding: "10px 12px",
                       borderRadius: "8px",
-                      background: log.level === "warn" ? "#fffbeb" : log.level === "error" ? "#fef2f2" : "#f8fafc",
-                      border: log.level === "warn" ? "1px solid #fde68a" : log.level === "error" ? "1px solid #fecaca" : "1px solid #e2e8f0",
-                      fontSize: "11px",
+                      background: log.level === "warn" ? "#fffbeb" : log.level === "error" ? "#fef2f2" : "#F8F9FD",
+                      border: log.level === "warn" ? "1px solid #fde68a" : log.level === "error" ? "1px solid #fecaca" : "1px solid #E5E8F2",
+                      fontSize: "12px",
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -1059,25 +970,25 @@ export function SystemConfigView() {
                           style={{
                             padding: "1px 5px",
                             borderRadius: "3px",
-                            fontSize: "8.5px",
+                            fontSize: "9.5px",
                             fontWeight: 800,
                             background:
-                              log.level === "warn" ? "#f59e0b" : log.level === "error" ? "#ef4444" : "#6366f1",
-                            color: "#fff",
+                              log.level === "warn" ? "#f59e0b" : log.level === "error" ? "#ef4444" : "#6559DD",
+                            color: "#FFFFFF",
                           }}
                         >
                           {log.level.toUpperCase()}
                         </span>
-                        <strong style={{ color: "#1e293b" }}>{log.action}</strong>
+                        <strong style={{ color: "#2E3452" }}>{log.action}</strong>
                       </div>
-                      <span style={{ fontSize: "9px", color: "#94a3b8" }}>
+                      <span style={{ fontSize: "10px", color: "#8E98AC" }}>
                         {new Date(log.timestamp).toLocaleString("vi-VN")}
                       </span>
                     </div>
 
-                    <div style={{ color: "#334155", marginTop: "4px", lineHeight: "1.4" }}>{log.details}</div>
+                    <div style={{ color: "#46516B", marginTop: "4px", lineHeight: "1.4" }}>{log.details}</div>
 
-                    <div style={{ display: "flex", justifyContent: "space-between", marginTop: "6px", fontSize: "9.5px", color: "#94a3b8" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginTop: "6px", fontSize: "10.5px", color: "#8E98AC" }}>
                       <span>
                         Người thực hiện: <strong>{log.actorName}</strong> ({log.actorRole.toUpperCase()})
                       </span>
@@ -1102,7 +1013,7 @@ export function SystemConfigView() {
             <h2 style={{ fontSize: "14px", margin: "4px 0 12px" }}>Thêm học liệu vào Kho dữ liệu AI</h2>
             <form onSubmit={handleAddCorpusDoc} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               <div>
-                <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                   Tiêu đề học liệu *
                 </label>
                 <input
@@ -1110,11 +1021,11 @@ export function SystemConfigView() {
                   value={newCorpusTitle}
                   onChange={(e) => setNewCorpusTitle(e.target.value)}
                   placeholder="VD: Đề cương Thuật toán Đồ thị & Cây khung"
-                  style={{ width: "100%", padding: "8px 10px", borderRadius: "7px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                  style={{ width: "100%", padding: "8px 10px", borderRadius: "7px", border: "1px solid #E4E7F1", fontSize: "13px" }}
                 />
               </div>
               <div>
-                <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                   Môn học / Chuyên ngành
                 </label>
                 <input
@@ -1122,11 +1033,11 @@ export function SystemConfigView() {
                   value={newCorpusSubject}
                   onChange={(e) => setNewCorpusSubject(e.target.value)}
                   placeholder="VD: Cấu trúc dữ liệu & Giải thuật"
-                  style={{ width: "100%", padding: "8px 10px", borderRadius: "7px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                  style={{ width: "100%", padding: "8px 10px", borderRadius: "7px", border: "1px solid #E4E7F1", fontSize: "13px" }}
                 />
               </div>
               <div>
-                <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                   Nội dung văn bản học liệu (dùng cho RAG & sinh mẫu Fine-tune) *
                 </label>
                 <textarea
@@ -1135,7 +1046,7 @@ export function SystemConfigView() {
                   value={newCorpusText}
                   onChange={(e) => setNewCorpusText(e.target.value)}
                   placeholder="Dán nội dung giáo trình, định lý, công thức hoặc lời giải mẫu..."
-                  style={{ width: "100%", padding: "8px 10px", borderRadius: "7px", border: "1px solid #cbd5e1", fontSize: "12px", fontFamily: "inherit" }}
+                  style={{ width: "100%", padding: "8px 10px", borderRadius: "7px", border: "1px solid #E4E7F1", fontSize: "13px", fontFamily: "inherit" }}
                 />
               </div>
               <button
@@ -1143,10 +1054,10 @@ export function SystemConfigView() {
                 style={{
                   padding: "9px 14px",
                   borderRadius: "8px",
-                  background: "#4f46e5",
-                  color: "#fff",
+                  background: "#5B4BC4",
+                  color: "#FFFFFF",
                   border: 0,
-                  fontSize: "12px",
+                  fontSize: "13px",
                   fontWeight: 700,
                   cursor: "pointer",
                 }}
@@ -1177,11 +1088,11 @@ export function SystemConfigView() {
                     style={{
                       padding: "4px 10px",
                       borderRadius: "6px",
-                      fontSize: "10.5px",
+                      fontSize: "11.5px",
                       fontWeight: 700,
-                      border: corpusFilter === st ? "1.5px solid #4f46e5" : "1px solid #e2e8f0",
-                      background: corpusFilter === st ? "#eef2ff" : "#fff",
-                      color: corpusFilter === st ? "#4338ca" : "#64748b",
+                      border: corpusFilter === st ? "1.5px solid #5B4BC4" : "1px solid #E5E8F2",
+                      background: corpusFilter === st ? "#EEEAFE" : "#FFFFFF",
+                      color: corpusFilter === st ? "#4338CA" : "#667085",
                       cursor: "pointer",
                     }}
                   >
@@ -1195,11 +1106,13 @@ export function SystemConfigView() {
               {filteredCorpus.map((doc) => (
                 <div
                   key={doc.id}
+                  id={`ai-corpus-${doc.id}`}
                   style={{
                     padding: "14px",
                     borderRadius: "10px",
-                    border: "1px solid #e2e8f0",
-                    background: doc.status === "pending_review" ? "#fffbeb" : "#f8fafc",
+                    border: doc.id === initialDocumentId ? "2px solid #5B4BC4" : "1px solid #E5E8F2",
+                    boxShadow: doc.id === initialDocumentId ? "0 0 0 3px rgba(91, 75, 196, .12)" : "none",
+                    background: doc.status === "pending_review" ? "#fffbeb" : "#F8F9FD",
                     display: "flex",
                     flexDirection: "column",
                     gap: "8px",
@@ -1211,17 +1124,17 @@ export function SystemConfigView() {
                         style={{
                           padding: "2px 8px",
                           borderRadius: "999px",
-                          fontSize: "9.5px",
+                          fontSize: "10.5px",
                           fontWeight: 800,
                           background:
                             doc.status === "indexed" || doc.status === "approved"
-                              ? "#cffafe"
+                              ? "#FCE8F3"
                               : doc.status === "pending_review"
                               ? "#fef3c7"
                               : "#fee2e2",
                           color:
                             doc.status === "indexed" || doc.status === "approved"
-                              ? "#0e7490"
+                              ? "#CA5797"
                               : doc.status === "pending_review"
                               ? "#b45309"
                               : "#dc2626",
@@ -1233,24 +1146,24 @@ export function SystemConfigView() {
                           ? "⏳ CHỜ KIỂM DUYỆT"
                           : "✗ TỪ CHỐI"}
                       </span>
-                      <span style={{ fontSize: "10.5px", fontWeight: 700, color: "#4f46e5" }}>
+                      <span style={{ fontSize: "11.5px", fontWeight: 700, color: "#5B4BC4" }}>
                         {doc.subject} · {doc.category}
                       </span>
                     </div>
-                    <span style={{ fontSize: "10px", color: "#94a3b8" }}>
+                    <span style={{ fontSize: "11px", color: "#8E98AC" }}>
                       Người tải lên: <strong>{doc.uploaderName}</strong> ({doc.uploaderRole}) · {doc.chunkCount} chunks
                     </span>
                   </div>
 
-                  <strong style={{ fontSize: "13px", color: "#1e293b" }}>{doc.title}</strong>
+                  <strong style={{ fontSize: "14px", color: "#2E3452" }}>{doc.title}</strong>
                   <div
                     style={{
                       padding: "8px 10px",
                       borderRadius: "6px",
-                      background: "#ffffff",
-                      border: "1px solid #e2e8f0",
-                      fontSize: "11px",
-                      color: "#475569",
+                      background: "#FFFFFF",
+                      border: "1px solid #E5E8F2",
+                      fontSize: "12px",
+                      color: "#667085",
                       lineHeight: 1.5,
                       maxHeight: "80px",
                       overflowY: "auto",
@@ -1260,10 +1173,17 @@ export function SystemConfigView() {
                   </div>
 
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: "10px", color: "#64748b" }}>
+                    <span style={{ fontSize: "11px", color: "#667085" }}>
                       Tệp: {doc.fileName} {doc.reviewedBy ? `· Duyệt bởi: ${doc.reviewedBy}` : ""}
                     </span>
                     <div style={{ display: "flex", gap: "6px" }}>
+                      <button
+                        type="button"
+                        onClick={() => void handlePreviewCorpus(doc)}
+                        style={{ padding: "5px 10px", borderRadius: "6px", border: "1px solid #d8d1ff", background: "#f3f0ff", color: "#5140b5", fontSize: "11.5px", fontWeight: 700, cursor: "pointer" }}
+                      >
+                        Xem trước
+                      </button>
                       {doc.status !== "indexed" && (
                         <button
                           type="button"
@@ -1272,14 +1192,14 @@ export function SystemConfigView() {
                             padding: "5px 10px",
                             borderRadius: "6px",
                             border: 0,
-                            background: "#4f46e5",
-                            color: "#fff",
-                            fontSize: "10.5px",
+                            background: "#5B4BC4",
+                            color: "#FFFFFF",
+                            fontSize: "11.5px",
                             fontWeight: 700,
                             cursor: "pointer",
                           }}
                         >
-                          ✓ Duyệt & Đưa vào Huấn luyện AI
+                          Duyệt & đưa vào Kho AI
                         </button>
                       )}
                       {doc.status !== "rejected" && (
@@ -1292,7 +1212,7 @@ export function SystemConfigView() {
                             border: "1px solid #fecaca",
                             background: "#fef2f2",
                             color: "#dc2626",
-                            fontSize: "10.5px",
+                            fontSize: "11.5px",
                             fontWeight: 700,
                             cursor: "pointer",
                           }}
@@ -1319,18 +1239,18 @@ export function SystemConfigView() {
             <h2 style={{ fontSize: "14px", margin: "4px 0 12px" }}>Tạo mẫu Instruction - Response</h2>
             <form onSubmit={handleAddDatasetEntry} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               <div>
-                <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                   Môn học / Chủ đề
                 </label>
                 <input
                   required
                   value={dsSubject}
                   onChange={(e) => setDsSubject(e.target.value)}
-                  style={{ width: "100%", padding: "8px 10px", borderRadius: "7px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                  style={{ width: "100%", padding: "8px 10px", borderRadius: "7px", border: "1px solid #E4E7F1", fontSize: "13px" }}
                 />
               </div>
               <div>
-                <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                   Câu hỏi / Prompt đầu vào *
                 </label>
                 <textarea
@@ -1339,11 +1259,11 @@ export function SystemConfigView() {
                   value={dsPrompt}
                   onChange={(e) => setDsPrompt(e.target.value)}
                   placeholder="Nhập câu hỏi học thuật hoặc đề bài mẫu..."
-                  style={{ width: "100%", padding: "8px 10px", borderRadius: "7px", border: "1px solid #cbd5e1", fontSize: "12px", fontFamily: "inherit" }}
+                  style={{ width: "100%", padding: "8px 10px", borderRadius: "7px", border: "1px solid #E4E7F1", fontSize: "13px", fontFamily: "inherit" }}
                 />
               </div>
               <div>
-                <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                   Câu trả lời chuẩn của AI (Ground Truth Response) *
                 </label>
                 <textarea
@@ -1352,7 +1272,7 @@ export function SystemConfigView() {
                   value={dsResponse}
                   onChange={(e) => setDsResponse(e.target.value)}
                   placeholder="Nhập lời giải chuẩn xác để huấn luyện model..."
-                  style={{ width: "100%", padding: "8px 10px", borderRadius: "7px", border: "1px solid #cbd5e1", fontSize: "12px", fontFamily: "inherit" }}
+                  style={{ width: "100%", padding: "8px 10px", borderRadius: "7px", border: "1px solid #E4E7F1", fontSize: "13px", fontFamily: "inherit" }}
                 />
               </div>
               <button
@@ -1360,10 +1280,10 @@ export function SystemConfigView() {
                 style={{
                   padding: "9px 14px",
                   borderRadius: "8px",
-                  background: "#4f46e5",
-                  color: "#fff",
+                  background: "#5B4BC4",
+                  color: "#FFFFFF",
                   border: 0,
-                  fontSize: "12px",
+                  fontSize: "13px",
                   fontWeight: 700,
                   cursor: "pointer",
                 }}
@@ -1387,15 +1307,15 @@ export function SystemConfigView() {
                   style={{
                     padding: "7px 12px",
                     borderRadius: "7px",
-                    border: "1px solid #c7d2fe",
-                    background: "#eef2ff",
-                    color: "#4338ca",
-                    fontSize: "11px",
+                    border: "1px solid #DED8FF",
+                    background: "#EEEAFE",
+                    color: "#4338CA",
+                    fontSize: "12px",
                     fontWeight: 700,
                     cursor: isHarvesting ? "wait" : "pointer",
                   }}
                 >
-                  {isHarvesting ? "Đang thu thập..." : "✨ Tự động thu thập từ Bài giảng & Đề thi"}
+                  {isHarvesting ? "Đang thu thập..." : "Thu thập từ bài giảng và đề thi"}
                 </button>
                 <button
                   type="button"
@@ -1403,10 +1323,10 @@ export function SystemConfigView() {
                   style={{
                     padding: "7px 12px",
                     borderRadius: "7px",
-                    border: "1px solid #cbd5e1",
-                    background: "#fff",
-                    color: "#334155",
-                    fontSize: "11px",
+                    border: "1px solid #E4E7F1",
+                    background: "#FFFFFF",
+                    color: "#46516B",
+                    fontSize: "12px",
                     fontWeight: 700,
                     cursor: "pointer",
                   }}
@@ -1423,8 +1343,8 @@ export function SystemConfigView() {
                   style={{
                     padding: "12px 14px",
                     borderRadius: "10px",
-                    border: "1px solid #e2e8f0",
-                    background: "#f8fafc",
+                    border: "1px solid #E5E8F2",
+                    background: "#F8F9FD",
                     display: "flex",
                     flexDirection: "column",
                     gap: "6px",
@@ -1436,29 +1356,29 @@ export function SystemConfigView() {
                         style={{
                           padding: "2px 7px",
                           borderRadius: "4px",
-                          background: "#ede9fe",
-                          color: "#6d28d9",
-                          fontSize: "9.5px",
+                          background: "#EEEAFE",
+                          color: "#8B5CF6",
+                          fontSize: "10.5px",
                           fontWeight: 800,
                         }}
                       >
                         {item.subject}
                       </span>
-                      <span style={{ fontSize: "10px", color: "#0e7490", fontWeight: 700 }}>
+                      <span style={{ fontSize: "11px", color: "#CA5797", fontWeight: 700 }}>
                         Chất lượng: {Math.round(Number(item.qualityScore) * 100)}% · {item.status.toUpperCase()}
                       </span>
                     </div>
-                    <span style={{ fontSize: "9.5px", color: "#94a3b8" }}>Nguồn: {item.sourceType}</span>
+                    <span style={{ fontSize: "10.5px", color: "#8E98AC" }}>Nguồn: {item.sourceType}</span>
                   </div>
-                  <strong style={{ fontSize: "12px", color: "#1e293b" }}>Hỏi: {item.prompt}</strong>
+                  <strong style={{ fontSize: "13px", color: "#2E3452" }}>Hỏi: {item.prompt}</strong>
                   <div
                     style={{
-                      fontSize: "11.5px",
-                      color: "#334155",
-                      background: "#fff",
+                      fontSize: "12.5px",
+                      color: "#46516B",
+                      background: "#FFFFFF",
                       padding: "8px 10px",
                       borderRadius: "6px",
-                      border: "1px solid #e2e8f0",
+                      border: "1px solid #E5E8F2",
                       whiteSpace: "pre-wrap",
                       lineHeight: 1.5,
                     }}
@@ -1483,25 +1403,25 @@ export function SystemConfigView() {
             <h2 style={{ fontSize: "14px", margin: "4px 0 12px" }}>Cấu hình Job Fine-tune Mới</h2>
             <form onSubmit={handleStartTrainingJob} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               <div>
-                <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                   Tên chiến dịch huấn luyện
                 </label>
                 <input
                   required
                   value={jobName}
                   onChange={(e) => setJobName(e.target.value)}
-                  style={{ width: "100%", padding: "8px 10px", borderRadius: "7px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                  style={{ width: "100%", padding: "8px 10px", borderRadius: "7px", border: "1px solid #E4E7F1", fontSize: "13px" }}
                 />
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                   Mô hình nền tảng (Base Foundation Model)
                 </label>
                 <select
                   value={jobBaseModel}
                   onChange={(e) => setJobBaseModel(e.target.value)}
-                  style={{ width: "100%", padding: "8px 10px", borderRadius: "7px", border: "1px solid #cbd5e1", fontSize: "12px", background: "#fff" }}
+                  style={{ width: "100%", padding: "8px 10px", borderRadius: "7px", border: "1px solid #E4E7F1", fontSize: "13px", background: "#FFFFFF" }}
                 >
                   <option value="gemini-3.8-flash">gemini-3.8-flash (Recommended SFT)</option>
                   <option value="gemma-4-26b-a4b-it">gemma-4-26b-a4b-it (Gemma 4 MoE Open Weights)</option>
@@ -1512,7 +1432,7 @@ export function SystemConfigView() {
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "10.5px", fontWeight: 700, color: "#475569", marginBottom: "3px" }}>
+                  <label style={{ display: "block", fontSize: "11.5px", fontWeight: 700, color: "#667085", marginBottom: "3px" }}>
                     Số Epochs (1–10)
                   </label>
                   <input
@@ -1521,17 +1441,17 @@ export function SystemConfigView() {
                     max="10"
                     value={jobEpochs}
                     onChange={(e) => setJobEpochs(Number(e.target.value))}
-                    style={{ width: "100%", padding: "7px 9px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                    style={{ width: "100%", padding: "7px 9px", borderRadius: "6px", border: "1px solid #E4E7F1", fontSize: "13px" }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: "block", fontSize: "10.5px", fontWeight: 700, color: "#475569", marginBottom: "3px" }}>
+                  <label style={{ display: "block", fontSize: "11.5px", fontWeight: 700, color: "#667085", marginBottom: "3px" }}>
                     LoRA Rank (r)
                   </label>
                   <select
                     value={jobLoraRank}
                     onChange={(e) => setJobLoraRank(Number(e.target.value))}
-                    style={{ width: "100%", padding: "7px 9px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px", background: "#fff" }}
+                    style={{ width: "100%", padding: "7px 9px", borderRadius: "6px", border: "1px solid #E4E7F1", fontSize: "13px", background: "#FFFFFF" }}
                   >
                     <option value={8}>r = 8 (Nhanh)</option>
                     <option value={16}>r = 16 (Chuẩn)</option>
@@ -1542,7 +1462,7 @@ export function SystemConfigView() {
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                 <div>
-                  <label style={{ display: "block", fontSize: "10.5px", fontWeight: 700, color: "#475569", marginBottom: "3px" }}>
+                  <label style={{ display: "block", fontSize: "11.5px", fontWeight: 700, color: "#667085", marginBottom: "3px" }}>
                     Learning Rate
                   </label>
                   <input
@@ -1550,17 +1470,17 @@ export function SystemConfigView() {
                     step="0.0001"
                     value={jobLr}
                     onChange={(e) => setJobLr(Number(e.target.value))}
-                    style={{ width: "100%", padding: "7px 9px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                    style={{ width: "100%", padding: "7px 9px", borderRadius: "6px", border: "1px solid #E4E7F1", fontSize: "13px" }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: "block", fontSize: "10.5px", fontWeight: 700, color: "#475569", marginBottom: "3px" }}>
+                  <label style={{ display: "block", fontSize: "11.5px", fontWeight: 700, color: "#667085", marginBottom: "3px" }}>
                     Batch Size
                   </label>
                   <select
                     value={jobBatchSize}
                     onChange={(e) => setJobBatchSize(Number(e.target.value))}
-                    style={{ width: "100%", padding: "7px 9px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px", background: "#fff" }}
+                    style={{ width: "100%", padding: "7px 9px", borderRadius: "6px", border: "1px solid #E4E7F1", fontSize: "13px", background: "#FFFFFF" }}
                   >
                     <option value={4}>4</option>
                     <option value={8}>8</option>
@@ -1569,7 +1489,7 @@ export function SystemConfigView() {
                 </div>
               </div>
 
-              <div style={{ padding: "8px 10px", borderRadius: "7px", background: "#f8fafc", border: "1px solid #e2e8f0", fontSize: "11px", color: "#64748b" }}>
+              <div style={{ padding: "8px 10px", borderRadius: "7px", background: "#F8F9FD", border: "1px solid #E5E8F2", fontSize: "12px", color: "#667085" }}>
                 📦 Dữ liệu đầu vào: <strong>{datasets.length} cặp Q&A gán nhãn</strong> + <strong>{corpusList.filter((c) => c.status === "indexed" || c.status === "approved").length} học liệu đã duyệt</strong>.
               </div>
 
@@ -1579,16 +1499,16 @@ export function SystemConfigView() {
                 style={{
                   padding: "10px 14px",
                   borderRadius: "8px",
-                  background: "#4f46e5",
-                  color: "#fff",
+                  background: "#5B4BC4",
+                  color: "#FFFFFF",
                   border: 0,
-                  fontSize: "12px",
+                  fontSize: "13px",
                   fontWeight: 700,
                   cursor: isStartingJob ? "wait" : "pointer",
-                  boxShadow: "0 2px 6px rgba(79,70,229,0.25)",
+                  boxShadow: "0 2px 6px rgba(91, 75, 196,0.25)",
                 }}
               >
-                {isStartingJob ? "Đang khởi tạo..." : "🚀 Bắt đầu Huấn luyện (Start Fine-tuning)"}
+                {isStartingJob ? "Đang khởi tạo..." : "Bắt đầu huấn luyện"}
               </button>
             </form>
           </div>
@@ -1609,8 +1529,8 @@ export function SystemConfigView() {
                     style={{
                       padding: "12px 14px",
                       borderRadius: "10px",
-                      border: "1px solid #e2e8f0",
-                      background: "#f8fafc",
+                      border: "1px solid #E5E8F2",
+                      background: "#F8F9FD",
                       display: "flex",
                       flexDirection: "column",
                       gap: "8px",
@@ -1618,8 +1538,8 @@ export function SystemConfigView() {
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <div>
-                        <strong style={{ fontSize: "12.5px", color: "#1e293b" }}>{job.name}</strong>
-                        <span style={{ display: "block", fontSize: "10.5px", color: "#64748b" }}>
+                        <strong style={{ fontSize: "13.5px", color: "#2E3452" }}>{job.name}</strong>
+                        <span style={{ display: "block", fontSize: "11.5px", color: "#667085" }}>
                           Base: {job.baseModel} → Target: <strong>{job.targetModelName}</strong> ({job.datasetCount} samples)
                         </span>
                       </div>
@@ -1627,31 +1547,31 @@ export function SystemConfigView() {
                         style={{
                           padding: "3px 8px",
                           borderRadius: "999px",
-                          fontSize: "10px",
+                          fontSize: "11px",
                           fontWeight: 800,
-                          background: job.status === "completed" ? "#cffafe" : "#fef3c7",
-                          color: job.status === "completed" ? "#0e7490" : "#b45309",
+                          background: job.status === "completed" ? "#FCE8F3" : "#fef3c7",
+                          color: job.status === "completed" ? "#CA5797" : "#b45309",
                         }}
                       >
                         {job.status.toUpperCase()} · {job.progressPercent}%
                       </span>
                     </div>
 
-                    <div style={{ height: "6px", borderRadius: "999px", background: "#e2e8f0", overflow: "hidden" }}>
+                    <div style={{ height: "6px", borderRadius: "999px", background: "#E5E8F2", overflow: "hidden" }}>
                       <div
                         style={{
                           width: `${job.progressPercent}%`,
                           height: "100%",
-                          background: "linear-gradient(90deg, #4f46e5, #06b6d4)",
+                          background: "linear-gradient(90deg, #5B4BC4, #E879B8)",
                           transition: "width 0.4s ease",
                         }}
                       />
                     </div>
 
-                    <div style={{ display: "flex", gap: "16px", fontSize: "10.5px", color: "#475569" }}>
+                    <div style={{ display: "flex", gap: "16px", fontSize: "11.5px", color: "#667085" }}>
                       <span>Epoch: <strong>{job.currentEpoch}/{job.totalEpochs}</strong></span>
-                      {job.trainingLoss && <span>Train Loss: <strong style={{ color: "#4f46e5" }}>{job.trainingLoss}</strong></span>}
-                      {job.validationLoss && <span>Val Loss: <strong style={{ color: "#0e7490" }}>{job.validationLoss}</strong></span>}
+                      {job.trainingLoss && <span>Train Loss: <strong style={{ color: "#5B4BC4" }}>{job.trainingLoss}</strong></span>}
+                      {job.validationLoss && <span>Val Loss: <strong style={{ color: "#CA5797" }}>{job.validationLoss}</strong></span>}
                     </div>
 
                     {job.logs && job.logs.length > 0 && (
@@ -1659,9 +1579,9 @@ export function SystemConfigView() {
                         style={{
                           padding: "7px 10px",
                           borderRadius: "6px",
-                          background: "#0f172a",
-                          color: "#e2e8f0",
-                          fontSize: "10px",
+                          background: "#252843",
+                          color: "#E5E8F2",
+                          fontSize: "11px",
                           fontFamily: "Consolas, monospace",
                           maxHeight: "75px",
                           overflowY: "auto",
@@ -1691,7 +1611,7 @@ export function SystemConfigView() {
                   value={evalTestPrompt}
                   onChange={(e) => setEvalTestPrompt(e.target.value)}
                   placeholder="Nhập câu hỏi kiểm thử Benchmark cho các phiên bản model..."
-                  style={{ flex: 1, padding: "7px 10px", borderRadius: "7px", border: "1px solid #cbd5e1", fontSize: "11.5px" }}
+                  style={{ flex: 1, padding: "7px 10px", borderRadius: "7px", border: "1px solid #E4E7F1", fontSize: "12.5px" }}
                 />
               </div>
 
@@ -1700,16 +1620,16 @@ export function SystemConfigView() {
                   style={{
                     padding: "10px 12px",
                     borderRadius: "8px",
-                    background: "#f5f3ff",
-                    border: "1px solid #ddd6fe",
-                    fontSize: "11.5px",
+                    background: "#F7F4FC",
+                    border: "1px solid #DED8FF",
+                    fontSize: "12.5px",
                   }}
                 >
-                  <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, color: "#4338ca", marginBottom: "4px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, color: "#4338CA", marginBottom: "4px" }}>
                     <span>Kết quả Benchmark: {evalResult.modelIdentifier}</span>
                     <span>Độ trễ: {evalResult.latencyMs} ms</span>
                   </div>
-                  <div style={{ color: "#1e293b", whiteSpace: "pre-wrap", lineHeight: 1.5 }}>{evalResult.response}</div>
+                  <div style={{ color: "#2E3452", whiteSpace: "pre-wrap", lineHeight: 1.5 }}>{evalResult.response}</div>
                 </div>
               )}
 
@@ -1720,8 +1640,8 @@ export function SystemConfigView() {
                     style={{
                       padding: "14px",
                       borderRadius: "10px",
-                      border: m.isDeployed ? "1.5px solid #4f46e5" : "1px solid #e2e8f0",
-                      background: m.isDeployed ? "#eef2ff" : "#ffffff",
+                      border: m.isDeployed ? "1.5px solid #5B4BC4" : "1px solid #E5E8F2",
+                      background: m.isDeployed ? "#EEEAFE" : "#FFFFFF",
                       display: "flex",
                       flexDirection: "column",
                       gap: "8px",
@@ -1733,23 +1653,23 @@ export function SystemConfigView() {
                           style={{
                             padding: "2px 8px",
                             borderRadius: "6px",
-                            background: "#4f46e5",
-                            color: "#fff",
-                            fontSize: "10px",
+                            background: "#5B4BC4",
+                            color: "#FFFFFF",
+                            fontSize: "11px",
                             fontWeight: 800,
                           }}
                         >
                           {m.versionTag}
                         </span>
-                        <strong style={{ fontSize: "13px", color: "#1e293b" }}>{m.modelIdentifier}</strong>
+                        <strong style={{ fontSize: "14px", color: "#2E3452" }}>{m.modelIdentifier}</strong>
                         {m.isDeployed && (
                           <span
                             style={{
                               padding: "2px 8px",
                               borderRadius: "999px",
-                              background: "#cffafe",
-                              color: "#0e7490",
-                              fontSize: "9.5px",
+                              background: "#FCE8F3",
+                              color: "#CA5797",
+                              fontSize: "10.5px",
                               fontWeight: 800,
                             }}
                           >
@@ -1765,10 +1685,10 @@ export function SystemConfigView() {
                           style={{
                             padding: "5px 10px",
                             borderRadius: "6px",
-                            border: "1px solid #cbd5e1",
-                            background: "#fff",
-                            color: "#334155",
-                            fontSize: "10.5px",
+                            border: "1px solid #E4E7F1",
+                            background: "#FFFFFF",
+                            color: "#46516B",
+                            fontSize: "11.5px",
                             fontWeight: 700,
                             cursor: "pointer",
                           }}
@@ -1783,28 +1703,28 @@ export function SystemConfigView() {
                               padding: "5px 12px",
                               borderRadius: "6px",
                               border: 0,
-                              background: "#4f46e5",
-                              color: "#fff",
-                              fontSize: "10.5px",
+                              background: "#5B4BC4",
+                              color: "#FFFFFF",
+                              fontSize: "11.5px",
                               fontWeight: 700,
                               cursor: "pointer",
                             }}
                           >
-                            🚀 Triển khai phiên bản này
+                            Triển khai phiên bản này
                           </button>
                         )}
                       </div>
                     </div>
 
-                    <p style={{ margin: 0, fontSize: "11px", color: "#475569" }}>{m.evaluationSummary}</p>
+                    <p style={{ margin: 0, fontSize: "12px", color: "#667085" }}>{m.evaluationSummary}</p>
 
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", fontSize: "10.5px", color: "#334155" }}>
-                      <span>Accuracy: <strong style={{ color: "#4f46e5" }}>{m.metrics?.accuracy ?? 94}%</strong></span>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", fontSize: "11.5px", color: "#46516B" }}>
+                      <span>Accuracy: <strong style={{ color: "#5B4BC4" }}>{m.metrics?.accuracy ?? 94}%</strong></span>
                       <span>F1-Score: <strong>{m.metrics?.f1Score ?? 0.92}</strong></span>
                       <span>BLEU: <strong>{m.metrics?.bleuScore ?? 0.81}</strong></span>
                       <span>Perplexity: <strong>{m.metrics?.perplexity ?? 4.1}</strong></span>
                       <span>Latency: <strong>{m.metrics?.avgLatencyMs ?? 190}ms</strong></span>
-                      <span>Hallucination: <strong style={{ color: "#0e7490" }}>{m.metrics?.hallucinationRate ?? 1.8}%</strong></span>
+                      <span>Hallucination: <strong style={{ color: "#CA5797" }}>{m.metrics?.hallucinationRate ?? 1.8}%</strong></span>
                     </div>
                   </div>
                 ))}
@@ -1813,6 +1733,27 @@ export function SystemConfigView() {
           </div>
         </div>
       )}
+      <Modal
+        isOpen={Boolean(previewCorpusDocument)}
+        onClose={() => { setPreviewCorpusDocument(null); setPreviewCorpusUrl(null); setPreviewCorpusError(""); }}
+        title={previewCorpusDocument?.title || "Xem trước tài liệu"}
+        subtitle={previewCorpusDocument ? `${previewCorpusDocument.fileName} · ${previewCorpusDocument.subject}` : undefined}
+        maxWidth="980px"
+      >
+        <div style={{ padding: "16px 20px", overflowY: "auto" }}>
+          {previewCorpusLoading ? (
+            <p style={{ margin: 0, color: "#667085" }}>Đang tải bản gốc...</p>
+          ) : previewCorpusUrl && previewCorpusDocument?.mimeType?.toLowerCase().includes("pdf") ? (
+            <iframe title={`Xem trước ${previewCorpusDocument.fileName}`} src={previewCorpusUrl} style={{ display: "block", width: "100%", height: "min(70vh, 760px)", border: "1px solid #e5e8f2", borderRadius: "8px" }} />
+          ) : (
+            <>
+              {previewCorpusError && <div style={{ padding: "10px 12px", marginBottom: "12px", borderRadius: "8px", background: "#fff7e6", color: "#925b00", fontSize: "13px" }}>{previewCorpusError} {previewCorpusUrl ? "Đã mở nội dung trích xuất bên dưới." : "Đang hiển thị nội dung trích xuất đã lưu."}</div>}
+              {previewCorpusUrl && previewCorpusDocument && <a href={previewCorpusUrl} download={previewCorpusDocument.fileName} style={{ display: "inline-flex", marginBottom: "12px", padding: "8px 12px", borderRadius: "8px", background: "#5b4bc4", color: "white", textDecoration: "none", fontWeight: 700 }}>Tải tệp gốc</a>}
+              <pre style={{ margin: 0, padding: "16px", maxHeight: "min(65vh, 680px)", overflow: "auto", whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.65, fontFamily: "inherit", color: "#344054", background: "#f8f9fd", border: "1px solid #e5e8f2", borderRadius: "8px" }}>{previewCorpusDocument?.extractedText || previewCorpusDocument?.description || "Tài liệu này không có nội dung trích xuất để xem trước."}</pre>
+            </>
+          )}
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -108,7 +108,7 @@ export async function saveStudentUpload(input: SaveStudentUploadInput): Promise<
       mimeType: input.file.type || "application/octet-stream",
       fileSize: input.file.size,
       extractedText,
-    });
+    }, input.file);
     corpusId = remoteDoc.id;
     remoteStatus = (remoteDoc.status as StudentUploadStatus) || "pending_review";
   } catch {

@@ -187,7 +187,7 @@ export class SubmissionsService {
         teacherEmail: teacher?.email || 'edumind1905@gmail.com',
         totalScore: saved.totalScore,
         maxScore: saved.maxScore,
-        gradingMode: 'Chấm điểm Trắc nghiệm Tự động (Azota Auto-Grade)',
+        gradingMode: 'Chấm điểm trắc nghiệm tự động',
         teacherNotes: 'Hệ thống đã tự động chấm điểm dựa trên đáp án chuẩn của Giảng viên.',
       });
     }
@@ -230,7 +230,7 @@ export class SubmissionsService {
     const student = await this.users.findOneBy({ id: attempt.studentId });
     await this.notifications.create({
       userId: attempt.studentId,
-      title: '✅ Bài kiểm tra đã được chấm điểm (n8n)',
+      title: 'Bài kiểm tra đã được chấm điểm',
       message: `Giảng viên ${user.name} đã chấm bài "${attempt.quizTitle}". Điểm của bạn: ${attempt.totalScore}/${attempt.maxScore}đ.`,
       type: 'success',
     });
@@ -243,7 +243,7 @@ export class SubmissionsService {
       teacherEmail: user.email,
       totalScore: saved.totalScore,
       maxScore: saved.maxScore,
-      gradingMode: 'Giảng viên chấm bài Tự luận & Trắc nghiệm (qua n8n)',
+      gradingMode: 'Giảng viên chấm bài tự luận và trắc nghiệm',
       teacherNotes: saved.teacherNotes || 'Giảng viên đã hoàn tất chấm điểm bài làm của bạn.',
     });
     return saved;

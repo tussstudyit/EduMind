@@ -68,7 +68,7 @@ export function Modal({
             display: "flex",
             flexDirection: "column",
             borderRadius: "14px",
-            background: "#ffffff",
+            background: "#FFFFFF",
             boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
             overflow: "hidden",
             animation: "modalZoom 0.2s cubic-bezier(0.16, 1, 0.3, 1)",
@@ -81,13 +81,13 @@ export function Modal({
             alignItems: "center",
             justifyContent: "space-between",
             padding: "16px 20px",
-            borderBottom: "1px solid #f1f5f9",
+            borderBottom: "1px solid #F3F5FB",
           }}
         >
           <div>
-            <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, color: "#1e293b" }}>{title}</h3>
+            <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, color: "#2E3452" }}>{title}</h3>
             {subtitle && (
-              <p style={{ margin: "3px 0 0", fontSize: "12px", color: "#64748b" }}>{subtitle}</p>
+              <p style={{ margin: "3px 0 0", fontSize: "13px", color: "#667085" }}>{subtitle}</p>
             )}
           </div>
           <button
@@ -99,8 +99,8 @@ export function Modal({
               placeItems: "center",
               borderRadius: "8px",
               border: "none",
-              background: "#f8fafc",
-              color: "#64748b",
+              background: "#F8F9FD",
+              color: "#667085",
               cursor: "pointer",
             }}
           >

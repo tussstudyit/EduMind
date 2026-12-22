@@ -160,7 +160,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
       {tab !== "forgot" && <div
         style={{
           display: "flex",
-          borderBottom: "1px solid #e2e8f0",
+          borderBottom: "1px solid #E5E8F2",
           marginBottom: "16px",
         }}
       >
@@ -170,11 +170,11 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
             flex: 1,
             padding: "10px 0",
             border: "none",
-            borderBottom: tab === "login" ? "2px solid #4f46e5" : "2px solid transparent",
+            borderBottom: tab === "login" ? "2px solid #5B4BC4" : "2px solid transparent",
             background: "none",
-            fontSize: "12.5px",
+            fontSize: "13.5px",
             fontWeight: tab === "login" ? 700 : 500,
-            color: tab === "login" ? "#4f46e5" : "#64748b",
+            color: tab === "login" ? "#5B4BC4" : "#667085",
             cursor: "pointer",
           }}
         >
@@ -186,11 +186,11 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
             flex: 1,
             padding: "10px 0",
             border: "none",
-            borderBottom: tab === "register" ? "2px solid #4f46e5" : "2px solid transparent",
+            borderBottom: tab === "register" ? "2px solid #5B4BC4" : "2px solid transparent",
             background: "none",
-            fontSize: "12.5px",
+            fontSize: "13.5px",
             fontWeight: tab === "register" ? 700 : 500,
-            color: tab === "register" ? "#4f46e5" : "#64748b",
+            color: tab === "register" ? "#5B4BC4" : "#667085",
             cursor: "pointer",
           }}
         >
@@ -202,7 +202,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
       {tab === "login" && (
         <form onSubmit={handleLoginSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Email tài khoản *
             </label>
             <input
@@ -211,19 +211,19 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
               placeholder="nguyenvana@gmail.com"
               value={loginEmail}
               onChange={(e) => setLoginEmail(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
             />
           </div>
 
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
-              <label style={{ fontSize: "11px", fontWeight: 700, color: "#475569" }}>
+              <label style={{ fontSize: "12px", fontWeight: 700, color: "#667085" }}>
                 Mật khẩu *
               </label>
               <button
                 type="button"
                 onClick={() => { setForgotEmail(loginEmail); setTab("forgot"); }}
-                style={{ background: "none", border: "none", color: "#4f46e5", fontSize: "10.5px", cursor: "pointer", padding: 0 }}
+                style={{ background: "none", border: "none", color: "#5B4BC4", fontSize: "11.5px", cursor: "pointer", padding: 0 }}
               >
                 Quên mật khẩu?
               </button>
@@ -233,7 +233,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
               placeholder="••••••••"
               value={loginPass}
               onChange={(e) => setLoginPass(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
             />
           </div>
 
@@ -243,11 +243,11 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
               marginTop: "6px",
               padding: "10px",
               borderRadius: "8px",
-              background: "#4f46e5",
-              color: "#fff",
+              background: "#5B4BC4",
+              color: "#FFFFFF",
               border: "none",
               fontWeight: 700,
-              fontSize: "12.5px",
+              fontSize: "13.5px",
               cursor: "pointer",
             }}
           >
@@ -255,11 +255,11 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
           </button>
 
           {/* Quick Login Test Accounts */}
-          {process.env.NODE_ENV === "development" && <div style={{ marginTop: "12px", paddingTop: "12px", borderTop: "1px dashed #e2e8f0" }}>
-            <span style={{ fontSize: "10px", fontWeight: 700, color: "#94a3b8", display: "block", marginBottom: "6px" }}>
+          {process.env.NODE_ENV === "development" && <div style={{ marginTop: "12px", paddingTop: "12px", borderTop: "1px dashed #E5E8F2" }}>
+            <span style={{ fontSize: "11px", fontWeight: 700, color: "#8E98AC", display: "block", marginBottom: "6px" }}>
               ⚡ ĐĂNG NHẬP NHANH VỚI TÀI KHOẢN MẪU:
             </span>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "6px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "6px" }} data-mobile-stack="true">
               <button
                 type="button"
                 onClick={() => handleQuickLogin("student")}
@@ -269,7 +269,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
                   background: "#ecfdf5",
                   border: "1px solid #a7f3d0",
                   color: "#065f46",
-                  fontSize: "10.5px",
+                  fontSize: "11.5px",
                   fontWeight: 650,
                   cursor: "pointer",
                 }}
@@ -282,10 +282,10 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
                 style={{
                   padding: "6px 4px",
                   borderRadius: "6px",
-                  background: "#eff6ff",
-                  border: "1px solid #bfdbfe",
-                  color: "#1e40af",
-                  fontSize: "10.5px",
+                  background: "#F0F5FF",
+                  border: "1px solid #DDEBFA",
+                  color: "#4338CA",
+                  fontSize: "11.5px",
                   fontWeight: 650,
                   cursor: "pointer",
                 }}
@@ -301,7 +301,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
                   background: "#fef2f2",
                   border: "1px solid #fecaca",
                   color: "#991b1b",
-                  fontSize: "10.5px",
+                  fontSize: "11.5px",
                   fontWeight: 650,
                   cursor: "pointer",
                 }}
@@ -317,7 +317,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
       {tab === "register" && (
         <form onSubmit={handleRegisterSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <div>
-            <label htmlFor="register-name" style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label htmlFor="register-name" style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Họ và tên *
             </label>
             <input
@@ -330,13 +330,13 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
               placeholder="VD: Nguyễn Minh Anh"
               value={regName}
               onChange={(e) => setRegName(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
             />
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }} data-mobile-stack="true">
             <div>
-              <label htmlFor="register-email" style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label htmlFor="register-email" style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Email đăng nhập *
               </label>
               <input
@@ -348,14 +348,14 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
                 placeholder="nguyenvana@gmail.com"
                 value={regEmail}
                 onChange={(e) => setRegEmail(e.target.value)}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
               />
-              <span style={{ display: "block", marginTop: "4px", color: "#64748b", fontSize: "10px", lineHeight: 1.4 }}>
+              <span style={{ display: "block", marginTop: "4px", color: "#667085", fontSize: "11px", lineHeight: 1.4 }}>
                 Dùng email bạn còn truy cập được.
               </span>
             </div>
             <div>
-              <label htmlFor="register-role" style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label htmlFor="register-role" style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Vai trò *
               </label>
               <select
@@ -363,13 +363,13 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
                 required
                 value={regRole}
                 onChange={(e) => setRegRole(e.target.value as SelfRegisterRole | "")}
-                style={{ width: "100%", padding: "8px 10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#fff", color: regRole ? "#1e293b" : "#64748b", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 10px", borderRadius: "8px", border: "1px solid #E4E7F1", background: "#FFFFFF", color: regRole ? "#2E3452" : "#667085", fontSize: "13px" }}
               >
                 <option value="" disabled>Chọn vai trò</option>
                 <option value="student">Sinh viên</option>
                 <option value="teacher">Giảng viên</option>
               </select>
-              <span style={{ display: "block", marginTop: "4px", color: "#64748b", fontSize: "10px", lineHeight: 1.4 }}>
+              <span style={{ display: "block", marginTop: "4px", color: "#667085", fontSize: "11px", lineHeight: 1.4 }}>
                 {regRole === "teacher"
                   ? "Dành cho người dạy và quản lý khóa học."
                   : regRole === "student"
@@ -379,9 +379,9 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }} data-mobile-stack="true">
             <div>
-              <label htmlFor="register-phone" style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label htmlFor="register-phone" style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Số điện thoại
               </label>
               <input
@@ -392,14 +392,14 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
                 placeholder="VD: 0912 345 678"
                 value={regPhone}
                 onChange={(e) => setRegPhone(e.target.value)}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
               />
-              <span style={{ display: "block", marginTop: "4px", color: "#64748b", fontSize: "10px" }}>
+              <span style={{ display: "block", marginTop: "4px", color: "#667085", fontSize: "11px" }}>
                 Không bắt buộc.
               </span>
             </div>
             <div>
-              <label htmlFor="register-institution" style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label htmlFor="register-institution" style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Trường
               </label>
               <input
@@ -410,17 +410,17 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
                 placeholder="VD: Trường Đại học Bách khoa Hà Nội"
                 value={regInstitution}
                 onChange={(e) => setRegInstitution(e.target.value)}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
               />
-              <span style={{ display: "block", marginTop: "4px", color: "#64748b", fontSize: "10px", lineHeight: 1.4 }}>
+              <span style={{ display: "block", marginTop: "4px", color: "#667085", fontSize: "11px", lineHeight: 1.4 }}>
                 Nhập tên trường bạn đang học hoặc công tác.
               </span>
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }} data-mobile-stack="true">
             <div>
-              <label htmlFor="register-password" style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label htmlFor="register-password" style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Mật khẩu *
               </label>
               <PasswordInput
@@ -435,11 +435,11 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
                 onChange={(e) => setRegPass(e.target.value)}
                 onFocus={() => setIsRegPassFocused(true)}
                 onBlur={() => setIsRegPassFocused(false)}
-                style={{ width: "100%", minWidth: 0, padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "12px" }}
+                style={{ width: "100%", minWidth: 0, padding: "8px 12px", border: "1px solid #E4E7F1", borderRadius: "8px", outline: "none", fontSize: "13px" }}
               />
             </div>
             <div>
-              <label htmlFor="register-confirm-password" style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label htmlFor="register-confirm-password" style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Xác nhận mật khẩu *
               </label>
               <PasswordInput
@@ -451,26 +451,26 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
                 placeholder="Nhập lại mật khẩu"
                 value={regConfirmPass}
                 onChange={(e) => setRegConfirmPass(e.target.value)}
-                style={{ width: "100%", minWidth: 0, padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "8px", outline: "none", fontSize: "12px" }}
+                style={{ width: "100%", minWidth: 0, padding: "8px 12px", border: "1px solid #E4E7F1", borderRadius: "8px", outline: "none", fontSize: "13px" }}
               />
               {regConfirmPass && (
-                <span style={{ display: "block", marginTop: "4px", color: regPass === regConfirmPass ? "#059669" : "#dc2626", fontSize: "10px" }}>
+                <span style={{ display: "block", marginTop: "4px", color: regPass === regConfirmPass ? "#059669" : "#dc2626", fontSize: "11px" }}>
                   {regPass === regConfirmPass ? "Mật khẩu trùng khớp." : "Mật khẩu chưa trùng khớp."}
                 </span>
               )}
             </div>
           </div>
 
-          <div id="register-password-help" style={{ color: "#64748b", fontSize: "10px", lineHeight: 1.45 }}>
+          <div id="register-password-help" style={{ color: "#667085", fontSize: "11px", lineHeight: 1.45 }}>
             Dùng ít nhất 8 ký tự; kết hợp chữ hoa, chữ thường, chữ số và ký tự đặc biệt để tăng độ an toàn.
             {showPasswordStrength && (
               <div id="register-password-strength" aria-live="polite" style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "6px" }}>
                 <div aria-hidden="true" style={{ display: "flex", flex: 1, gap: "4px" }}>
                   {passwordChecks.map((check, index) => (
-                    <span key={check.label} style={{ height: "4px", flex: 1, borderRadius: "999px", background: index < passwordStrength ? passwordStrengthColor : "#e2e8f0" }} />
+                    <span key={check.label} style={{ height: "4px", flex: 1, borderRadius: "999px", background: index < passwordStrength ? passwordStrengthColor : "#E5E8F2" }} />
                   ))}
                 </div>
-                <strong style={{ color: regPass ? passwordStrengthColor : "#64748b", fontSize: "10px", whiteSpace: "nowrap" }}>
+                <strong style={{ color: regPass ? passwordStrengthColor : "#667085", fontSize: "11px", whiteSpace: "nowrap" }}>
                   Độ mạnh: {passwordStrengthLabel}
                 </strong>
               </div>
@@ -484,11 +484,11 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
               marginTop: "2px",
               padding: "10px",
               borderRadius: "8px",
-              background: isRegistering ? "#818cf8" : "#4f46e5",
-              color: "#fff",
+              background: isRegistering ? "#A796F4" : "#5B4BC4",
+              color: "#FFFFFF",
               border: "none",
               fontWeight: 700,
-              fontSize: "12.5px",
+              fontSize: "13.5px",
               cursor: isRegistering ? "wait" : "pointer",
             }}
           >
@@ -501,7 +501,7 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
       {tab === "forgot" && (
         <form onSubmit={handleForgotSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Email tài khoản cần khôi phục *
             </label>
             <input
@@ -510,9 +510,9 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
               placeholder="nguyenvana@gmail.com"
               value={forgotEmail}
               onChange={(e) => setForgotEmail(e.target.value)}
-              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+              style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
             />
-            <span style={{ fontSize: "10px", color: "#64748b", marginTop: "4px", display: "block" }}>
+            <span style={{ fontSize: "11px", color: "#667085", marginTop: "4px", display: "block" }}>
               Yêu cầu sẽ được chuyển đến quản trị viên. Nếu thông tin hợp lệ, Admin sẽ gửi liên kết khôi phục qua email.
             </span>
           </div>
@@ -522,17 +522,17 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
             style={{
               padding: "9px",
               borderRadius: "8px",
-              background: "#4f46e5",
-              color: "#fff",
+              background: "#5B4BC4",
+              color: "#FFFFFF",
               border: "none",
               fontWeight: 700,
-              fontSize: "12px",
+              fontSize: "13px",
               cursor: "pointer",
             }}
           >
             Gửi yêu cầu khôi phục
           </button>
-          <button type="button" onClick={() => setTab("login")} style={{ background: "none", border: "none", color: "#4f46e5", fontSize: "11px", cursor: "pointer" }}>
+          <button type="button" onClick={() => setTab("login")} style={{ background: "none", border: "none", color: "#5B4BC4", fontSize: "12px", cursor: "pointer" }}>
             Quay lại đăng nhập
           </button>
         </form>

@@ -1499,7 +1499,7 @@ export const storageService = {
       updatedAt: new Date().toISOString(),
     };
     setItem(STORAGE_KEYS.AI_CONFIG, updated);
-    this.addSystemLog("AI_CONFIG_UPDATED", `Cập nhật cấu hình mô hình AI: ${updated.provider.toUpperCase()} / ${updated.modelName} [OCR: ${updated.ocrEngine}]`);
+    this.addSystemLog("AI_CONFIG_UPDATED", `Cập nhật cấu hình mô hình AI: ${updated.modelName} [Nhận diện: ${updated.ocrEngine}]`);
     return updated;
   },
 

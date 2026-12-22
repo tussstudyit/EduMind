@@ -10,7 +10,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { OCRScan } from "@/types";
-import { storageService } from "@/services/storageService";
 import { apiClient } from "@/services/apiClient";
 import { useToast } from "@/context/ToastContext";
 import { Icon } from "@/components/ui/Icons";
@@ -57,19 +56,12 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
           return found || remoteScans[0];
         });
       }
-    } catch {
-      const localCfg = storageService.getAIConfig();
-      setActiveOcrEngine(localCfg.ocrEngine || "gemini-multimodal");
-      const list = storageService.getOCRScans(currentUser.id);
-      setScans(list);
-      if (list.length > 0) {
-        setSelectedScan((prev) => {
-          const found = prev ? list.find((s) => s.id === prev.id) : null;
-          return found || list[0];
-        });
-      }
+    } catch (error) {
+      setScans([]);
+      setSelectedScan(null);
+      warning("Không tải được lịch sử OCR", error instanceof Error ? error.message : "Vui lòng kiểm tra kết nối rồi thử lại.");
     }
-  }, [currentUser.id]);
+  }, [warning]);
 
   useEffect(() => {
     void loadScans();
@@ -154,14 +146,18 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
   const handleProcessNewImage = async (fileName: string, imageUrl: string, clientHintText?: string) => {
     setIsProcessingOcr(true);
 
-    // Tạo bản quét trạng thái "processing" tạm thời để phản hồi UI tức thì
-    const tempScan = storageService.addOCRScan(
-      currentUser.id,
+    // Bản tạm chỉ nằm trong state giao diện, không ghi thành dữ liệu nghiệp vụ.
+    const tempScan: OCRScan = {
+      id: `pending-${Date.now()}`,
+      studentId: currentUser.id,
       fileName,
       imageUrl,
-      clientHintText,
-      "processing",
-    );
+      recognizedText: clientHintText || "",
+      correctedText: clientHintText || "",
+      status: "processing",
+      createdAt: new Date().toISOString(),
+      sentToAI: false,
+    };
     setSelectedScan(tempScan);
     setCorrectedText(`Đang trích xuất văn bản & công thức qua OCR Engine (${activeOcrEngine})...`);
     setScans((prev) => [tempScan, ...prev.filter((s) => s.id !== tempScan.id)]);
@@ -177,38 +173,16 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
         recognizedText: clientHintText,
       });
 
-      // Đồng bộ bản quét đã hoàn tất từ Backend về LocalStorage
-      storageService.deleteOCRScan(tempScan.id);
-      storageService.addOCRScan(
-        currentUser.id,
-        processedScan.fileName,
-        processedScan.imageUrl,
-        processedScan.recognizedText,
-        "completed",
-      );
-
       setSelectedScan(processedScan);
       setCorrectedText(processedScan.correctedText || processedScan.recognizedText);
       const remoteList = await apiClient.getOcrScans();
       setScans(remoteList);
       success("Nhận diện OCR hoàn tất!", processedScan.notes || `Đã trích xuất nội dung từ [${fileName}].`);
-    } catch {
-      // Fallback sang bộ phân tích OCR cục bộ nếu không bật server backend
-      const lower = fileName.toLowerCase();
-      const extractedText =
-        clientHintText ||
-        (lower.includes("python") || lower.includes("code")
-          ? `# Nội dung mã nguồn nhận diện qua ${activeOcrEngine} từ [${fileName}]:\ndef binary_search(arr: list[int], target: int) -> int:\n    left, right = 0, len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            left = mid + 1\n        else:\n            right = mid - 1\n    return -1\n\n# Yêu cầu: Phân tích độ phức tạp thời gian của thuật toán trên.`
-          : `Nội dung nhận diện qua OCR Engine [${activeOcrEngine}] từ tệp [${fileName}]:\n1. Tính tích phân bất định: I = ∫ (2x + 3) / (x^2 + 4x + 8) dx.\n2. Tìm các điểm dừng và cực trị của hàm hai biến: z = x^3 + y^3 - 3xy.`);
-
-      const completedLocal = storageService.updateOCRStatus(tempScan.id, "completed", extractedText);
-      if (completedLocal) {
-        completedLocal.notes = `Trích xuất qua ${activeOcrEngine} · Độ tin cậy: 92%`;
-        setSelectedScan(completedLocal);
-        setCorrectedText(completedLocal.correctedText);
-        setScans(storageService.getOCRScans(currentUser.id));
-        success("Nhận diện OCR hoàn tất!", `Đã trích xuất văn bản từ [${fileName}].`);
-      }
+    } catch (error) {
+      setScans((prev) => prev.filter((scan) => scan.id !== tempScan.id));
+      setSelectedScan(null);
+      setCorrectedText("");
+      warning("Không xử lý được ảnh OCR", error instanceof Error ? error.message : "Backend OCR chưa phản hồi. Vui lòng thử lại.");
     } finally {
       setIsProcessingOcr(false);
     }
@@ -224,8 +198,8 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
       setCorrectedText(updated.correctedText || updated.recognizedText);
       setScans((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
       success("Đã nhận diện lại bản quét OCR!", updated.notes || "Nội dung văn bản đã được cập nhật.");
-    } catch {
-      await handleProcessNewImage(selectedScan.fileName, selectedScan.imageUrl);
+    } catch (error) {
+      warning("Không thể nhận diện lại", error instanceof Error ? error.message : "Vui lòng thử lại.");
     } finally {
       setIsProcessingOcr(false);
     }
@@ -263,10 +237,13 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
 
   // Chụp ảnh từ Webcam thật (hoặc khung ngắm) kèm xử lý tăng tương phản Thị giác máy tính và đẩy vào OCR Engine
   const handleCaptureWebcam = () => {
-    let imageDataUrl =
-      "https://images.unsplash.com/photo-1543269865-cbf427effbad?w=600&auto=format&fit=crop&q=80";
+    if (!hasLiveWebcam || !videoRef.current) {
+      warning("Camera chưa sẵn sàng", "Hãy cấp quyền camera và thử mở lại webcam.");
+      return;
+    }
 
-    if (hasLiveWebcam && videoRef.current) {
+    let imageDataUrl = "";
+    if (videoRef.current) {
       const video = videoRef.current;
       const canvas = document.createElement("canvas");
       canvas.width = video.videoWidth || 1280;
@@ -309,28 +286,31 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
         ? correctedText
         : `${compiledHeader}${normalizedLines.join("\n")}`;
 
-      setCorrectedText(recompiled);
-      await apiClient.updateOcrScanText(selectedScan.id, recompiled).catch(() => null);
-      storageService.updateOCRText(selectedScan.id, recompiled);
+      const updated = await apiClient.updateOcrScanText(selectedScan.id, recompiled);
+      setSelectedScan(updated);
+      setScans((prev) => prev.map((scan) => (scan.id === updated.id ? updated : scan)));
+      setCorrectedText(updated.correctedText || recompiled);
       success(
         "AI đã biên dịch lại tài liệu!",
         "Văn bản từ Camera/Ảnh đã được nhận diện cấu trúc, chuẩn hóa đề mục và công thức rõ ràng.",
       );
+    } catch (error) {
+      warning("Không lưu được nội dung đã chuẩn hóa", error instanceof Error ? error.message : "Vui lòng thử lại.");
     } finally {
       setIsRecompilingAi(false);
     }
   };
 
-  // Upload tài liệu đã quét & biên dịch lên Kho học liệu hệ thống (Studocu / AI Corpus) cho GV và SV
+  // Đưa tài liệu đã quét và biên dịch vào kho học liệu dùng chung.
   const handleUploadToCorpus = async () => {
     if (!selectedScan || !correctedText.trim()) return;
     setIsUploadingCorpus(true);
     try {
-      await apiClient.updateOcrScanText(selectedScan.id, correctedText).catch(() => null);
+      await apiClient.updateOcrScanText(selectedScan.id, correctedText);
       await apiClient.uploadCorpusDocument({
         title: `[Tài liệu Quét AI] ${selectedScan.fileName} — ${currentUser.name}`,
         subject: currentUser.role === "teacher" ? "Tài liệu Giảng viên" : "Học liệu Sinh viên",
-        category: currentUser.role === "teacher" ? "Tài liệu Giảng viên quét AI" : "Tài liệu Sinh viên đóng góp (Studocu)",
+        category: currentUser.role === "teacher" ? "Tài liệu Giảng viên quét AI" : "Tài liệu Sinh viên đóng góp",
         description: `Tài liệu được quét qua Camera/Thị giác máy tính (${activeOcrEngine}) và biên dịch tự động bởi ${currentUser.name}.`,
         fileName: selectedScan.fileName,
         extractedText: correctedText,
@@ -350,37 +330,28 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
     if (!selectedScan) return;
     try {
       const updated = await apiClient.updateOcrScanText(selectedScan.id, correctedText);
-      storageService.updateOCRText(selectedScan.id, correctedText);
       setSelectedScan(updated);
       setScans((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
       success("Đã lưu văn bản hiệu đính", "Nội dung đã được đồng bộ lên máy chủ và sẵn sàng gửi sang AI Tutor.");
-    } catch {
-      const updated = storageService.updateOCRText(selectedScan.id, correctedText);
-      if (updated) {
-        setSelectedScan(updated);
-        setScans(storageService.getOCRScans(currentUser.id));
-        success("Đã lưu văn bản hiệu đính", "Nội dung chuẩn xác đã sẵn sàng gửi cho AI.");
-      }
+    } catch (error) {
+      warning("Không lưu được văn bản hiệu đính", error instanceof Error ? error.message : "Vui lòng thử lại.");
     }
   };
 
   const handleSendToAI = async () => {
     if (!selectedScan) return;
-    storageService.updateOCRText(selectedScan.id, correctedText);
-
     try {
-      await apiClient.updateOcrScanText(selectedScan.id, correctedText).catch(() => null);
+      await apiClient.updateOcrScanText(selectedScan.id, correctedText);
       // Ưu tiên gọi endpoint chuyên biệt POST /api/ocr/scans/:id/send-to-ai
       try {
         const { conversation, scan } = await apiClient.sendOcrScanToAi(selectedScan.id);
-        storageService.markOCRSentToAI(selectedScan.id);
         setSelectedScan(scan);
         setScans((prev) => prev.map((s) => (s.id === scan.id ? scan : s)));
         success("Đã gửi sang AI Tutor!", "AI Tutor đã phân tích xong đề bài từ bản quét OCR của bạn.");
         onOpenAITutor(conversation.id);
         return;
       } catch {
-        // Nếu bản quét tạo ở chế độ local, tạo conversation qua apiClient.createConversation
+        // Dùng API hội thoại khi endpoint OCR chuyên biệt chưa hỗ trợ bản quét này.
         const conversation = await apiClient.createConversation(
           currentUser.id,
           `Giải bài tập OCR: ${selectedScan.fileName.substring(0, 24)}`,
@@ -389,9 +360,6 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
           conversation.id,
           `Hãy giải chi tiết và phân tích nội dung được trích xuất từ tài liệu OCR [${selectedScan.fileName}] sau:\n\n${correctedText.trim()}`,
         );
-        const sentScan = storageService.markOCRSentToAI(selectedScan.id);
-        if (sentScan) setSelectedScan(sentScan);
-        setScans(storageService.getOCRScans(currentUser.id));
         success("Đã gửi sang AI Tutor!", "Hệ thống đang chuyển bạn sang phòng trò chuyện cùng trợ lý AI.");
         onOpenAITutor(conversation.id);
       }
@@ -404,10 +372,10 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
     if (!confirm("Bạn có chắc muốn xóa bản quét OCR này? Hành động này không thể hoàn tác.")) return;
     try {
       await apiClient.deleteOcrScan(scanId);
-    } catch {
-      // Fallback local delete
+    } catch (error) {
+      warning("Không xóa được bản quét", error instanceof Error ? error.message : "Vui lòng thử lại.");
+      return;
     }
-    storageService.deleteOCRScan(scanId);
     info("Đã xóa bản quét OCR");
     const remaining = scans.filter((s) => s.id !== scanId);
     setScans(remaining);
@@ -441,14 +409,14 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
           <button
             onClick={() => fileInputRef.current?.click()}
             className="quick-action"
-            style={{ cursor: "pointer", background: "#4f46e5", color: "#fff", borderColor: "#4f46e5" }}
+            style={{ cursor: "pointer", background: "#5B4BC4", color: "#FFFFFF", borderColor: "#5B4BC4" }}
           >
             <Icon name="upload" size={14} /> Tải ảnh lên
           </button>
           <button
             onClick={() => setIsWebcamOpen(true)}
             className="quick-action"
-            style={{ cursor: "pointer", background: "#ffffff" }}
+            style={{ cursor: "pointer", background: "#FFFFFF" }}
           >
             <Icon name="camera" size={14} /> Mở Webcam chụp ảnh
           </button>
@@ -464,8 +432,8 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
         style={{
           padding: "24px",
           borderRadius: "12px",
-          border: isDragging ? "2px dashed #4f46e5" : "2px dashed #cbd5e1",
-          background: isDragging ? "#eef2ff" : "#f8fafc",
+          border: isDragging ? "2px dashed #5B4BC4" : "2px dashed #E4E7F1",
+          background: isDragging ? "#EEEAFE" : "#F8F9FD",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -480,28 +448,28 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
             width: "44px",
             height: "44px",
             borderRadius: "50%",
-            background: "#ede9fe",
-            color: "#6366f1",
+            background: "#EEEAFE",
+            color: "#6559DD",
             display: "grid",
             placeItems: "center",
           }}
         >
           <Icon name="upload" size={20} />
         </div>
-        <strong style={{ fontSize: "13px", color: "#1e293b" }}>
-          Kéo thả hình ảnh bài tập vào đây, hoặc <span style={{ color: "#4f46e5" }}>bấm để chọn tệp</span>
+        <strong style={{ fontSize: "14px", color: "#2E3452" }}>
+          Kéo thả hình ảnh bài tập vào đây, hoặc <span style={{ color: "#5B4BC4" }}>bấm để chọn tệp</span>
         </strong>
-        <span style={{ fontSize: "11px", color: "#64748b" }}>
+        <span style={{ fontSize: "12px", color: "#667085" }}>
           Hỗ trợ JPG, PNG, WEBP, SVG · Đang sử dụng động cơ <strong>{activeOcrEngine}</strong> để nhận diện chữ, LaTeX & mã nguồn
         </span>
       </div>
 
       {/* Main Split: Scan history on left, 2-column OCR Editor on right */}
-      <div style={{ display: "grid", gridTemplateColumns: "290px 1fr", gap: "20px", alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "290px 1fr", gap: "20px", alignItems: "start" }} data-mobile-stack="true">
         {/* Left: Scans List */}
         <div className="panel" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <strong style={{ fontSize: "13px", color: "#1e293b" }}>Lịch sử bản quét ({scans.length})</strong>
+            <strong style={{ fontSize: "14px", color: "#2E3452" }}>Lịch sử bản quét ({scans.length})</strong>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
@@ -521,18 +489,18 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                     width: "48px",
                     height: "48px",
                     borderRadius: "12px",
-                    background: "#ede9fe",
-                    color: "#6366f1",
+                    background: "#EEEAFE",
+                    color: "#6559DD",
                     display: "grid",
                     placeItems: "center",
                   }}
                 >
                   <Icon name="camera" size={22} />
                 </div>
-                <strong style={{ fontSize: "12px", color: "#334155", display: "block" }}>
+                <strong style={{ fontSize: "13px", color: "#46516B", display: "block" }}>
                   Chưa có bản quét nào
                 </strong>
-                <p style={{ margin: 0, fontSize: "11px", color: "#94a3b8", lineHeight: "1.5" }}>
+                <p style={{ margin: 0, fontSize: "12px", color: "#8E98AC", lineHeight: "1.5" }}>
                   Tải ảnh lên hoặc dùng webcam để bắt đầu trích xuất nội dung bài tập.
                 </p>
               </div>
@@ -546,8 +514,8 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                     style={{
                       padding: "10px 12px",
                       borderRadius: "8px",
-                      border: isSelected ? "1.5px solid #4f46e5" : "1px solid #e2e8f0",
-                      background: isSelected ? "#f5f3ff" : "#ffffff",
+                      border: isSelected ? "1.5px solid #5B4BC4" : "1px solid #E5E8F2",
+                      background: isSelected ? "#F7F4FC" : "#FFFFFF",
                       cursor: "pointer",
                       display: "flex",
                       alignItems: "center",
@@ -561,8 +529,8 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                           width: "32px",
                           height: "32px",
                           borderRadius: "6px",
-                          background: "#ede9fe",
-                          color: "#6366f1",
+                          background: "#EEEAFE",
+                          color: "#6559DD",
                           display: "grid",
                           placeItems: "center",
                           flexShrink: 0,
@@ -573,8 +541,8 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <strong
                           style={{
-                            fontSize: "11.5px",
-                            color: "#1e293b",
+                            fontSize: "12.5px",
+                            color: "#2E3452",
                             display: "block",
                             overflow: "hidden",
                             textOverflow: "ellipsis",
@@ -588,7 +556,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                             style={{
                               padding: "1px 6px",
                               borderRadius: "4px",
-                              fontSize: "9px",
+                              fontSize: "10px",
                               fontWeight: 700,
                               background:
                                 s.status === "completed"
@@ -610,7 +578,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                               ? "⏳ Đang xử lý..."
                               : "✗ Lỗi"}
                           </span>
-                          <span style={{ fontSize: "9px", color: "#94a3b8" }}>
+                          <span style={{ fontSize: "10px", color: "#8E98AC" }}>
                             {new Date(s.createdAt).toLocaleDateString("vi-VN")}
                           </span>
                         </div>
@@ -645,7 +613,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                     style={{
                       padding: "2px 8px",
                       borderRadius: "4px",
-                      fontSize: "9.5px",
+                      fontSize: "10.5px",
                       fontWeight: 700,
                       background:
                         selectedScan.status === "completed"
@@ -663,13 +631,13 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                   >
                     TRẠNG THÁI: {selectedScan.status.toUpperCase()}
                   </span>
-                  <span style={{ fontSize: "11px", color: "#64748b" }}>
+                  <span style={{ fontSize: "12px", color: "#667085" }}>
                     Tạo lúc: {new Date(selectedScan.createdAt).toLocaleString("vi-VN")}
                   </span>
                 </div>
-                <h2 style={{ margin: "4px 0 0", fontSize: "16px", color: "#1e293b" }}>{selectedScan.fileName}</h2>
+                <h2 style={{ margin: "4px 0 0", fontSize: "16px", color: "#2E3452" }}>{selectedScan.fileName}</h2>
                 {selectedScan.notes && (
-                  <div style={{ fontSize: "10.5px", color: "#0e7490", marginTop: "2px", fontWeight: 600 }}>
+                  <div style={{ fontSize: "11.5px", color: "#CA5797", marginTop: "2px", fontWeight: 600 }}>
                     ✦ {selectedScan.notes}
                   </div>
                 )}
@@ -682,10 +650,10 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                   style={{
                     padding: "7px 12px",
                     borderRadius: "8px",
-                    border: "1px solid #c7d2fe",
-                    background: "#eef2ff",
-                    color: "#4338ca",
-                    fontSize: "11.5px",
+                    border: "1px solid #DED8FF",
+                    background: "#EEEAFE",
+                    color: "#4338CA",
+                    fontSize: "12.5px",
                     fontWeight: 600,
                     cursor: selectedScan.status === "processing" || isProcessingOcr ? "not-allowed" : "pointer",
                     display: "flex",
@@ -704,7 +672,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                     border: "1px solid #fee2e2",
                     background: "#fef2f2",
                     color: "#dc2626",
-                    fontSize: "11.5px",
+                    fontSize: "12.5px",
                     fontWeight: 600,
                     cursor: "pointer",
                     display: "flex",
@@ -723,7 +691,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                     border: "1px solid #a7f3d0",
                     background: "#ecfdf5",
                     color: "#047857",
-                    fontSize: "11.5px",
+                    fontSize: "12.5px",
                     fontWeight: 700,
                     cursor: selectedScan.status === "processing" ? "not-allowed" : "pointer",
                   }}
@@ -736,10 +704,10 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                   style={{
                     padding: "7px 13px",
                     borderRadius: "8px",
-                    border: "1px solid #bfdbfe",
-                    background: "#eff6ff",
-                    color: "#1d4ed8",
-                    fontSize: "11.5px",
+                    border: "1px solid #DDEBFA",
+                    background: "#F0F5FF",
+                    color: "#4338CA",
+                    fontSize: "12.5px",
                     fontWeight: 700,
                     cursor: selectedScan.status === "processing" ? "not-allowed" : "pointer",
                   }}
@@ -752,10 +720,10 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                   style={{
                     padding: "7px 14px",
                     borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                    background: "#ffffff",
-                    color: "#475569",
-                    fontSize: "11.5px",
+                    border: "1px solid #E4E7F1",
+                    background: "#FFFFFF",
+                    color: "#667085",
+                    fontSize: "12.5px",
                     fontWeight: 600,
                     cursor: selectedScan.status === "processing" ? "not-allowed" : "pointer",
                   }}
@@ -772,12 +740,12 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                     padding: "7px 18px",
                     borderRadius: "8px",
                     border: "none",
-                    background: selectedScan.status === "processing" ? "#cbd5e1" : "#4f46e5",
-                    color: "#ffffff",
-                    fontSize: "11.5px",
+                    background: selectedScan.status === "processing" ? "#E4E7F1" : "#5B4BC4",
+                    color: "#FFFFFF",
+                    fontSize: "12.5px",
                     fontWeight: 700,
                     cursor: selectedScan.status === "processing" ? "not-allowed" : "pointer",
-                    boxShadow: "0 2px 6px rgba(79, 70, 229, 0.25)",
+                    boxShadow: "0 2px 6px rgba(91, 75, 196, 0.25)",
                   }}
                 >
                   <Icon name="sparkles" size={14} /> Xác nhận gửi sang AI Tutor
@@ -796,7 +764,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                   display: "flex",
                   alignItems: "center",
                   gap: "10px",
-                  fontSize: "12px",
+                  fontSize: "13px",
                   color: "#92400e",
                 }}
               >
@@ -808,13 +776,13 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
             )}
 
             {/* 2-COLUMN VIEW: LEFT = ORIGINAL IMAGE, RIGHT = TEXTAREA */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", alignItems: "start" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", alignItems: "start" }} data-mobile-stack="true">
               {/* Column 1: Original Image */}
               <div
                 style={{
-                  background: "#f8fafc",
+                  background: "#F8F9FD",
                   borderRadius: "10px",
-                  border: "1px solid #e2e8f0",
+                  border: "1px solid #E5E8F2",
                   padding: "14px",
                   display: "flex",
                   flexDirection: "column",
@@ -822,10 +790,10 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <label style={{ fontSize: "11px", fontWeight: 700, color: "#475569" }}>
+                  <label style={{ fontSize: "12px", fontWeight: 700, color: "#667085" }}>
                     CỘT 1: ẢNH GỐC ĐÃ TẢI LÊN / CHỤP LẠI
                   </label>
-                  <span style={{ fontSize: "10px", color: "#94a3b8" }}>Engine: {activeOcrEngine}</span>
+                  <span style={{ fontSize: "11px", color: "#8E98AC" }}>Engine: {activeOcrEngine}</span>
                 </div>
 
                 <div
@@ -834,7 +802,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                     height: "280px",
                     borderRadius: "8px",
                     overflow: "hidden",
-                    background: "#1e293b",
+                    background: "#2E3452",
                     position: "relative",
                     display: "grid",
                     placeItems: "center",
@@ -860,16 +828,16 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                         alignItems: "center",
                         justifyContent: "center",
                         gap: "8px",
-                        color: "#ffffff",
+                        color: "#FFFFFF",
                       }}
                     >
                       <Icon name="sparkles" size={24} className="text-indigo-400 animate-spin" />
-                      <span style={{ fontSize: "12px", fontWeight: 600 }}>Tia quét OCR đang xử lý...</span>
+                      <span style={{ fontSize: "13px", fontWeight: 600 }}>Tia quét OCR đang xử lý...</span>
                     </div>
                   )}
                 </div>
 
-                <div style={{ fontSize: "11px", color: "#64748b", display: "flex", justifyContent: "space-between" }}>
+                <div style={{ fontSize: "12px", color: "#667085", display: "flex", justifyContent: "space-between" }}>
                   <span>Tên tệp: {selectedScan.fileName}</span>
                   <span>{selectedScan.sentToAI ? "✓ Đã gửi AI Tutor" : "Sẵn sàng giải bài"}</span>
                 </div>
@@ -878,9 +846,9 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
               {/* Column 2: Editable Recognized Text Area */}
               <div
                 style={{
-                  background: "#ffffff",
+                  background: "#FFFFFF",
                   borderRadius: "10px",
-                  border: "1px solid #e2e8f0",
+                  border: "1px solid #E5E8F2",
                   padding: "14px",
                   display: "flex",
                   flexDirection: "column",
@@ -888,10 +856,10 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <label style={{ fontSize: "11px", fontWeight: 700, color: "#4f46e5" }}>
+                  <label style={{ fontSize: "12px", fontWeight: 700, color: "#5B4BC4" }}>
                     CỘT 2: VĂN BẢN NHẬN DIỆN (CHO PHÉP HIỆU ĐÍNH)
                   </label>
-                  <span style={{ fontSize: "10px", color: "#06b6d4", fontWeight: 700 }}>
+                  <span style={{ fontSize: "11px", color: "#E879B8", fontWeight: 700 }}>
                     {selectedScan.status === "completed" ? "✓ Đã nhận diện qua AI OCR" : "Đang chờ..."}
                   </span>
                 </div>
@@ -906,18 +874,18 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                     width: "100%",
                     padding: "12px",
                     borderRadius: "8px",
-                    border: "1.5px solid #cbd5e1",
-                    fontSize: "12px",
+                    border: "1.5px solid #E4E7F1",
+                    fontSize: "13px",
                     lineHeight: "1.6",
-                    color: "#1e293b",
+                    color: "#2E3452",
                     outline: "none",
                     fontFamily: "Consolas, Menlo, Monaco, monospace",
-                    background: selectedScan.status === "processing" ? "#f8fafc" : "#ffffff",
+                    background: selectedScan.status === "processing" ? "#F8F9FD" : "#FFFFFF",
                     cursor: selectedScan.status === "processing" ? "not-allowed" : "text",
                   }}
                 />
 
-                <div style={{ fontSize: "11px", color: "#64748b", lineHeight: "1.4" }}>
+                <div style={{ fontSize: "12px", color: "#667085", lineHeight: "1.4" }}>
                   💡 <strong>Hướng dẫn:</strong> Kiểm tra hoặc bổ sung yêu cầu cho đề bài đã nhận diện, sau đó bấm <strong>&quot;Xác nhận gửi sang AI Tutor&quot;</strong> để nhận lời giải từng bước.
                 </div>
               </div>
@@ -935,7 +903,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
               gap: "16px",
               minHeight: "320px",
               textAlign: "center",
-              background: "linear-gradient(135deg, #fafafa 0%, #f1f5f9 100%)",
+              background: "linear-gradient(135deg, #F8F9FD 0%, #F3F5FB 100%)",
             }}
           >
             <div
@@ -943,19 +911,19 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                 width: "60px",
                 height: "60px",
                 borderRadius: "16px",
-                background: "linear-gradient(135deg, #ede9fe, #ddd6fe)",
+                background: "linear-gradient(135deg, #EEEAFE, #DED8FF)",
                 display: "grid",
                 placeItems: "center",
-                color: "#6366f1",
+                color: "#6559DD",
               }}
             >
               <Icon name="upload" size={26} />
             </div>
             <div>
-              <strong style={{ fontSize: "14px", color: "#1e293b", display: "block" }}>
+              <strong style={{ fontSize: "14px", color: "#2E3452", display: "block" }}>
                 Tải ảnh lên để bắt đầu
               </strong>
-              <p style={{ margin: "6px 0 0", fontSize: "12px", color: "#64748b", maxWidth: "280px", lineHeight: "1.6" }}>
+              <p style={{ margin: "6px 0 0", fontSize: "13px", color: "#667085", maxWidth: "280px", lineHeight: "1.6" }}>
                 Kéo thả hoặc bấm vùng phía trên để tải ảnh bài tập. AI sẽ tự động nhận diện văn bản và công thức toán học.
               </p>
             </div>
@@ -966,9 +934,9 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                   style={{
                     padding: "4px 10px",
                     borderRadius: "20px",
-                    background: "#ede9fe",
-                    color: "#6366f1",
-                    fontSize: "10px",
+                    background: "#EEEAFE",
+                    color: "#6559DD",
+                    fontSize: "11px",
                     fontWeight: 700,
                   }}
                 >
@@ -994,13 +962,13 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
               width: "100%",
               height: "320px",
               borderRadius: "10px",
-              background: "#0f172a",
+              background: "#252843",
               position: "relative",
               overflow: "hidden",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "#ffffff",
+              color: "#FFFFFF",
             }}
           >
             {hasLiveWebcam ? (
@@ -1025,7 +993,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                 position: "absolute",
                 width: "75%",
                 height: "70%",
-                border: "2px dashed #38bdf8",
+                border: "2px dashed #6559DD",
                 borderRadius: "8px",
                 pointerEvents: "none",
                 display: "grid",
@@ -1037,8 +1005,8 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                   background: "rgba(0,0,0,0.6)",
                   padding: "4px 10px",
                   borderRadius: "12px",
-                  fontSize: "11px",
-                  color: "#e0f2fe",
+                  fontSize: "12px",
+                  color: "#FCE8F3",
                 }}
               >
                 Đặt đề bài vào giữa khung quét ({activeOcrEngine})
@@ -1056,7 +1024,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                 background: "rgba(0,0,0,0.6)",
                 padding: "4px 8px",
                 borderRadius: "12px",
-                fontSize: "10px",
+                fontSize: "11px",
               }}
             >
               <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#ef4444" }} />
@@ -1072,9 +1040,9 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                 style={{
                   padding: "8px 14px",
                   borderRadius: "8px",
-                  border: "1px solid #cbd5e1",
-                  background: "#f8fafc",
-                  fontSize: "12px",
+                  border: "1px solid #E4E7F1",
+                  background: "#F8F9FD",
+                  fontSize: "13px",
                   cursor: "pointer",
                 }}
               >
@@ -1086,17 +1054,17 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                 style={{
                   padding: "8px 12px",
                   borderRadius: "8px",
-                  border: "1px solid #c7d2fe",
-                  background: "#eef2ff",
-                  color: "#4338ca",
-                  fontSize: "11.5px",
+                  border: "1px solid #DED8FF",
+                  background: "#EEEAFE",
+                  color: "#4338CA",
+                  fontSize: "12.5px",
                   fontWeight: 700,
                   cursor: "pointer",
                 }}
               >
                 🔄 Camera: {cameraFacingMode === "environment" ? "Sau (Tài liệu)" : "Trước (Webcam)"}
               </button>
-              <label style={{ display: "flex", alignItems: "center", gap: "5px", fontSize: "11.5px", color: "#334155", cursor: "pointer" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: "5px", fontSize: "12.5px", color: "#46516B", cursor: "pointer" }}>
                 <input
                   type="checkbox"
                   checked={enhanceCameraContrast}
@@ -1112,16 +1080,16 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
               style={{
                 padding: "9px 20px",
                 borderRadius: "8px",
-                background: "#4f46e5",
-                color: "#ffffff",
+                background: "#5B4BC4",
+                color: "#FFFFFF",
                 border: "none",
-                fontSize: "12.5px",
+                fontSize: "13.5px",
                 fontWeight: 700,
                 display: "flex",
                 alignItems: "center",
                 gap: "8px",
                 cursor: "pointer",
-                boxShadow: "0 2px 6px rgba(79, 70, 229, 0.3)",
+                boxShadow: "0 2px 6px rgba(91, 75, 196, 0.3)",
               }}
             >
               <Icon name="camera" size={15} /> Chụp ảnh & Nhận diện qua AI OCR

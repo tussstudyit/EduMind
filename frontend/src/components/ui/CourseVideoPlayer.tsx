@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { apiClient } from "@/services/apiClient";
 import {
+  cleanCourseVideoTitle,
   getCourseFile,
   isStoredCourseFile,
   migrateLocalCourseFile,
@@ -31,7 +32,6 @@ export function CourseVideoPlayer({
   activeItemId,
   onSelectItem,
   onWatched85Percent,
-  isTeacherPreview = false,
 }: CourseVideoPlayerProps) {
   const [selectedId, setSelectedId] = useState<string>(activeItemId || items[0]?.id || "");
   const [resolvedStreamUrl, setResolvedStreamUrl] = useState<string>("");
@@ -52,6 +52,7 @@ export function CourseVideoPlayer({
 
   const currentItem = items.find((i) => i.id === selectedId) || items[0] || null;
   const parsedSource = parseVideoSource(currentItem?.url);
+  const displayTitle = currentItem ? cleanCourseVideoTitle(currentItem.title) : "";
 
   useEffect(() => {
     let cancelled = false;
@@ -141,12 +142,12 @@ export function CourseVideoPlayer({
           width: "100%",
           minHeight: "220px",
           borderRadius: "12px",
-          background: "linear-gradient(135deg, #1e1b4b, #312e81)",
+          background: "linear-gradient(135deg, #252843, #4338CA)",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          color: "#ffffff",
+          color: "#FFFFFF",
           textAlign: "center",
           padding: "24px",
         }}
@@ -163,10 +164,10 @@ export function CourseVideoPlayer({
         >
           <Icon name="play" size={22} />
         </span>
-        <strong style={{ marginTop: "12px", fontSize: "13px" }}>
+        <strong style={{ marginTop: "12px", fontSize: "14px" }}>
           Chưa có video bài giảng cho buổi học này
         </strong>
-        <span style={{ marginTop: "4px", fontSize: "11px", color: "#c7d2fe" }}>
+        <span style={{ marginTop: "4px", fontSize: "12px", color: "#DED8FF" }}>
           Giảng viên có thể dán link Google Drive / YouTube hoặc tải tệp video MP4 lên buổi học.
         </span>
       </div>
@@ -181,9 +182,9 @@ export function CourseVideoPlayer({
         gap: "10px",
         padding: "14px",
         borderRadius: "12px",
-        background: "#0f172a",
-        border: "1px solid #1e293b",
-        color: "#f8fafc",
+        background: "#252843",
+        border: "1px solid #2E3452",
+        color: "#F8F9FD",
       }}
     >
       {/* Top Toolbar: Video Title, Source Badge & Controls */}
@@ -201,26 +202,26 @@ export function CourseVideoPlayer({
             style={{
               padding: "3px 9px",
               borderRadius: "6px",
-              fontSize: "10px",
+              fontSize: "11px",
               fontWeight: 800,
               background:
                 parsedSource.provider === "google-drive"
-                  ? "#0284c7"
+                  ? "#5B4BC4"
                   : parsedSource.provider === "youtube"
                   ? "#dc2626"
-                  : "#4f46e5",
-              color: "#ffffff",
+                  : "#5B4BC4",
+              color: "#FFFFFF",
             }}
           >
             {parsedSource.provider === "google-drive"
-              ? "☁️ GOOGLE DRIVE STREAM"
+              ? "LIÊN KẾT GOOGLE DRIVE"
               : parsedSource.provider === "youtube"
-              ? "▶️ YOUTUBE STREAM"
-              : "🎬 SERVER VIDEO STREAM"}
+              ? "LIÊN KẾT YOUTUBE"
+              : "VIDEO ĐÃ TẢI LÊN"}
           </span>
-          <strong style={{ fontSize: "13px", color: "#f8fafc" }}>{currentItem.title}</strong>
+          <strong style={{ fontSize: "14px", color: "#F8F9FD" }}>{displayTitle}</strong>
           {currentItem.fileSize && (
-            <span style={{ fontSize: "11px", color: "#94a3b8" }}>({currentItem.fileSize})</span>
+            <span style={{ fontSize: "12px", color: "#8E98AC" }}>({currentItem.fileSize})</span>
           )}
         </div>
 
@@ -232,12 +233,12 @@ export function CourseVideoPlayer({
                   display: "flex",
                   alignItems: "center",
                   gap: "3px",
-                  background: "#1e293b",
+                  background: "#2E3452",
                   padding: "3px 6px",
                   borderRadius: "6px",
                 }}
               >
-                <span style={{ fontSize: "10px", color: "#94a3b8", marginRight: 2 }}>Tốc độ:</span>
+                <span style={{ fontSize: "11px", color: "#8E98AC", marginRight: 2 }}>Tốc độ:</span>
                 {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
                   <button
                     key={rate}
@@ -247,9 +248,9 @@ export function CourseVideoPlayer({
                       padding: "2px 6px",
                       borderRadius: "4px",
                       border: "none",
-                      background: playbackRate === rate ? "#4f46e5" : "transparent",
-                      color: playbackRate === rate ? "#ffffff" : "#cbd5e1",
-                      fontSize: "10px",
+                      background: playbackRate === rate ? "#5B4BC4" : "transparent",
+                      color: playbackRate === rate ? "#FFFFFF" : "#E4E7F1",
+                      fontSize: "11px",
                       fontWeight: 700,
                       cursor: "pointer",
                     }}
@@ -265,38 +266,19 @@ export function CourseVideoPlayer({
                 style={{
                   padding: "4px 9px",
                   borderRadius: "6px",
-                  border: "1px solid #334155",
-                  background: "#1e293b",
-                  color: "#e2e8f0",
-                  fontSize: "10.5px",
+                  border: "1px solid #46516B",
+                  background: "#2E3452",
+                  color: "#E5E8F2",
+                  fontSize: "11.5px",
                   fontWeight: 700,
                   cursor: "pointer",
                 }}
               >
-                📺 Thu nhỏ góc
+                Thu nhỏ video
               </button>
             </>
           )}
 
-          {parsedSource.isIframe && (
-            <a
-              href={parsedSource.directViewUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                padding: "5px 10px",
-                borderRadius: "6px",
-                border: "1px solid #334155",
-                background: "#1e293b",
-                color: "#38bdf8",
-                fontSize: "11px",
-                fontWeight: 700,
-                textDecoration: "none",
-              }}
-            >
-              ↗️ Mở trên {parsedSource.provider === "google-drive" ? "Google Drive" : "Tab mới"}
-            </a>
-          )}
         </div>
       </div>
 
@@ -308,12 +290,11 @@ export function CourseVideoPlayer({
             gap: "6px",
             overflowX: "auto",
             paddingBottom: "4px",
-            borderBottom: "1px solid #1e293b",
+            borderBottom: "1px solid #2E3452",
           }}
         >
           {items.map((item, idx) => {
             const active = item.id === currentItem.id;
-            const itemParsed = parseVideoSource(item.url);
             return (
               <button
                 key={item.id}
@@ -325,10 +306,10 @@ export function CourseVideoPlayer({
                 style={{
                   padding: "6px 12px",
                   borderRadius: "6px",
-                  border: active ? "1.5px solid #6366f1" : "1px solid #334155",
-                  background: active ? "#312e81" : "#1e293b",
-                  color: active ? "#ffffff" : "#cbd5e1",
-                  fontSize: "11px",
+                  border: active ? "1.5px solid #6559DD" : "1px solid #46516B",
+                  background: active ? "#4338CA" : "#2E3452",
+                  color: active ? "#FFFFFF" : "#E4E7F1",
+                  fontSize: "12px",
                   fontWeight: active ? 700 : 500,
                   cursor: "pointer",
                   whiteSpace: "nowrap",
@@ -338,14 +319,7 @@ export function CourseVideoPlayer({
                 }}
               >
                 <span>
-                  {itemParsed?.provider === "google-drive"
-                    ? "☁️"
-                    : itemParsed?.provider === "youtube"
-                    ? "▶️"
-                    : "🎬"}
-                </span>
-                <span>
-                  Phần {idx + 1}: {item.title}
+                  Phần {idx + 1}: {cleanCourseVideoTitle(item.title)}
                 </span>
               </button>
             );
@@ -361,16 +335,16 @@ export function CourseVideoPlayer({
             aspectRatio: "16 / 9",
             maxHeight: "460px",
             borderRadius: "10px",
-            background: "#020617",
+            background: "#252843",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            color: "#94a3b8",
+            color: "#8E98AC",
             gap: "8px",
           }}
         >
-          <span style={{ fontSize: "12.5px", fontWeight: 700, color: "#e2e8f0" }}>
+          <span style={{ fontSize: "13.5px", fontWeight: 700, color: "#E5E8F2" }}>
             Đang kết nối luồng phát video bài giảng...
           </span>
         </div>
@@ -380,8 +354,8 @@ export function CourseVideoPlayer({
             width: "100%",
             minHeight: "220px",
             borderRadius: "10px",
-            background: "#1e1b4b",
-            border: "1px dashed #6366f1",
+            background: "#252843",
+            border: "1px dashed #6559DD",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -392,60 +366,78 @@ export function CourseVideoPlayer({
           }}
         >
           <Icon name="alertCircle" size={24} />
-          <strong style={{ fontSize: "13px", color: "#f8fafc" }}>
+          <strong style={{ fontSize: "14px", color: "#F8F9FD" }}>
             Tệp video đang chờ đồng bộ hoặc chưa sẵn sàng trên Server
           </strong>
-          <p style={{ margin: 0, fontSize: "11.5px", color: "#c7d2fe", maxWidth: "520px", lineHeight: 1.55 }}>
+          <p style={{ margin: 0, fontSize: "12.5px", color: "#DED8FF", maxWidth: "520px", lineHeight: 1.55 }}>
             {streamError}
           </p>
         </div>
+      ) : parsedSource.provider === "youtube" ? (
+        <iframe
+          key={resolvedStreamUrl || parsedSource.embedUrl}
+          src={resolvedStreamUrl || parsedSource.embedUrl}
+          title={currentItem.title}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          style={{
+            width: "100%",
+            aspectRatio: "16 / 9",
+            maxHeight: "480px",
+            border: 0,
+            borderRadius: "10px",
+            background: "#000000",
+          }}
+        />
       ) : parsedSource.isIframe ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-          {(resolvedStreamUrl || parsedSource.playUrl) && (
-            <iframe
-              key={resolvedStreamUrl || parsedSource.playUrl}
-              src={resolvedStreamUrl || parsedSource.playUrl}
-              title={currentItem.title}
-              allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-              allowFullScreen
-              style={{
-                width: "100%",
-                aspectRatio: "16 / 9",
-                maxHeight: "480px",
-                border: "0",
-                borderRadius: "10px",
-                background: "#000000",
-              }}
-            />
-          )}
-          {parsedSource.provider === "google-drive" && (
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: "8px",
-                fontSize: "10.5px",
-                color: "#94a3b8",
-                padding: "2px 4px",
-              }}
-            >
-              <span>
-                💡 Phát trực tiếp từ Google Drive.{" "}
-                {isTeacherPreview
-                  ? "Hãy đảm bảo tệp trên Drive đã bật quyền 'Bất kỳ ai có đường liên kết đều có thể xem'."
-                  : "Nếu video không hiển thị trên trình duyệt chặn cookie bên thứ ba, hãy bấm 'Mở trên Google Drive' ở góc phải."}
-              </span>
-            </div>
-          )}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "20px",
+            flexWrap: "wrap",
+            padding: "24px",
+            border: "1px solid #DED8FF",
+            borderRadius: "12px",
+            background: "linear-gradient(135deg, #F7F4FC, #FFFFFF)",
+            color: "#2E3452",
+          }}
+        >
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <strong style={{ display: "block", fontSize: "16px", marginBottom: "6px" }}>Video xem trên Google Drive</strong>
+            <span style={{ color: "#667085", fontSize: "13px", lineHeight: 1.55 }}>
+              {currentItem.description || "Mở tệp hoặc thư mục Drive để xem video."} Hãy bảo đảm liên kết đã được chia sẻ quyền xem.
+            </span>
+          </div>
+          <a
+            href={parsedSource.directViewUrl || currentItem.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              minHeight: "40px",
+              padding: "0 16px",
+              borderRadius: "8px",
+              border: "1px solid #5B4BC4",
+              background: "#5B4BC4",
+              color: "#FFFFFF",
+              fontSize: "13px",
+              fontWeight: 700,
+              textDecoration: "none",
+            }}
+          >
+            Mở Google Drive
+          </a>
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
           <video
             ref={videoRef}
-            key={resolvedStreamUrl || parsedSource.playUrl}
-            src={resolvedStreamUrl || parsedSource.playUrl || undefined}
+            key={resolvedStreamUrl || parsedSource.embedUrl}
+            src={resolvedStreamUrl || parsedSource.embedUrl || undefined}
             controls
             preload="metadata"
             onLoadedMetadata={(e) => {
@@ -514,12 +506,12 @@ export function CourseVideoPlayer({
                 background: "#451a03",
                 border: "1px solid #f59e0b",
                 color: "#fef3c7",
-                fontSize: "11px",
+                fontSize: "12px",
                 lineHeight: 1.5,
               }}
             >
               🔇 <strong>Phát hiện tệp video gốc không chứa kênh âm thanh (Video-Only Stream):</strong> Tệp{" "}
-              <code>{currentItem.title}</code> trên máy tính khi tải về thuộc định dạng tách luồng (DASH Video-Only, chỉ có 1 kênh hình ảnh <code>vide</code>, không có kênh âm thanh <code>soun</code> bên trong tệp). Để có đầy đủ tiếng, Giảng viên hãy bấm <strong>&quot;☁️ Dán link Video Drive / YouTube&quot;</strong> để dẫn trực tiếp link gốc hoặc tải lên file MP4 có ghép sẵn tiếng.
+              <code>{currentItem.title}</code> có thể không chứa kênh âm thanh. Giảng viên có thể thay bằng liên kết tới video gốc hoặc tải lên tệp MP4 có âm thanh.
             </div>
           )}
         </div>

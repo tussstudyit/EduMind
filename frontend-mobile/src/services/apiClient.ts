@@ -1033,7 +1033,6 @@ export const apiClient = {
     ocrEngine: string;
     serviceStatus: string;
     dailyUsageCount: number;
-    dailyUsageLimit: number;
     updatedAt: string;
   }> {
     return request("/ai/conversations/runtime-status");
@@ -1044,10 +1043,15 @@ export const apiClient = {
     return request(`/ai/conversations?${query.toString()}`);
   },
 
-  createConversation(studentId: string, title?: string, courseId?: string): Promise<Conversation> {
+  createConversation(
+    studentId: string,
+    title?: string,
+    courseId?: string,
+    contextMode?: Conversation["contextMode"],
+  ): Promise<Conversation> {
     return request("/ai/conversations", {
       method: "POST",
-      body: JSON.stringify({ studentId, title, courseId }),
+      body: JSON.stringify({ studentId, title, courseId, contextMode }),
     });
   },
 
@@ -1232,11 +1236,39 @@ export const apiClient = {
     mimeType?: string;
     fileSize?: number;
     extractedText?: string;
-  }): Promise<AiCorpusDocument> {
+  }, file?: File): Promise<AiCorpusDocument> {
+    if (file) {
+      const formData = new FormData();
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) formData.append(key, String(value));
+      });
+      formData.append("file", file, file.name);
+      return request("/ai-training/corpus", {
+        method: "POST",
+        body: formData,
+      });
+    }
     return request("/ai-training/corpus", {
       method: "POST",
       body: JSON.stringify(data),
     });
+  },
+
+  async getCorpusFile(id: string): Promise<Blob> {
+    const token = typeof window !== "undefined" ? window.localStorage.getItem(ACCESS_TOKEN_KEY) : null;
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE_URL}/ai-training/corpus/${encodeURIComponent(id)}/file`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+    } catch {
+      throw new Error("Không kết nối được máy chủ để tải bản gốc.");
+    }
+    if (!response.ok) {
+      const payload = await response.json().catch(() => null);
+      throw new Error(Array.isArray(payload?.message) ? payload.message.join(" ") : payload?.message || "Không tải được bản gốc của tài liệu.");
+    }
+    return response.blob();
   },
 
   reviewCorpusDocument(

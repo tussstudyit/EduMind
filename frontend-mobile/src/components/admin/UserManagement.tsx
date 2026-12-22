@@ -69,7 +69,7 @@ export function UserManagement() {
       success("Đã gửi email khôi phục", `Liên kết đặt lại mật khẩu đã được gửi đến ${request.email}.`);
       await loadResetRequests();
     } catch (err) {
-      error("Chưa gửi được email", err instanceof Error ? err.message : "Kiểm tra cấu hình SMTP và workflow n8n.");
+      error("Chưa gửi được email", err instanceof Error ? err.message : "Vui lòng kiểm tra cấu hình gửi thư.");
     } finally {
       setSendingRequestId(null);
     }
@@ -175,35 +175,35 @@ export function UserManagement() {
         <button
           onClick={handleOpenCreate}
           className="quick-action"
-          style={{ cursor: "pointer", background: "#4f46e5", color: "#fff", borderColor: "#4f46e5" }}
+          style={{ cursor: "pointer", background: "#5B4BC4", color: "#FFFFFF", borderColor: "#5B4BC4" }}
         >
           <span>+</span> Thêm tài khoản mới
         </button>
       </div>
 
       {/* Password recovery requests */}
-      <section style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px 18px" }}>
+      <section style={{ background: "#FFFFFF", border: "1px solid #E5E8F2", borderRadius: "10px", padding: "16px 18px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
           <div>
-            <strong style={{ color: "#1e293b", fontSize: "13px" }}>Yêu cầu khôi phục mật khẩu</strong>
-            <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: "11px" }}>Admin duyệt yêu cầu rồi gửi liên kết đặt lại qua n8n.</p>
+            <strong style={{ color: "#2E3452", fontSize: "14px" }}>Yêu cầu khôi phục mật khẩu</strong>
+            <p style={{ margin: "4px 0 0", color: "#667085", fontSize: "12px" }}>Quản trị viên duyệt yêu cầu rồi gửi liên kết đặt lại qua email.</p>
           </div>
-          <button onClick={loadResetRequests} disabled={isLoadingResetRequests} style={{ padding: "6px 10px", border: "1px solid #cbd5e1", borderRadius: "6px", background: "#fff", color: "#475569", fontSize: "11px", cursor: "pointer" }}>
+          <button onClick={loadResetRequests} disabled={isLoadingResetRequests} style={{ padding: "6px 10px", border: "1px solid #E4E7F1", borderRadius: "6px", background: "#FFFFFF", color: "#667085", fontSize: "12px", cursor: "pointer" }}>
             Tải lại
           </button>
         </div>
         {isLoadingResetRequests ? (
-          <p style={{ color: "#94a3b8", fontSize: "11px", margin: 0 }}>Đang tải yêu cầu...</p>
+          <p style={{ color: "#8E98AC", fontSize: "12px", margin: 0 }}>Đang tải yêu cầu...</p>
         ) : resetRequests.length === 0 ? (
-          <p style={{ color: "#94a3b8", fontSize: "11px", margin: 0 }}>Hiện chưa có yêu cầu khôi phục mật khẩu.</p>
+          <p style={{ color: "#8E98AC", fontSize: "12px", margin: 0 }}>Hiện chưa có yêu cầu khôi phục mật khẩu.</p>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             {resetRequests.map((request) => (
-              <div key={request.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "14px", padding: "10px 12px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #e2e8f0" }}>
+              <div key={request.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "14px", padding: "10px 12px", borderRadius: "8px", background: "#F8F9FD", border: "1px solid #E5E8F2" }}>
                 <div style={{ minWidth: 0 }}>
-                  <strong style={{ color: "#1e293b", fontSize: "11px" }}>{request.name}</strong>
-                  <span style={{ color: "#64748b", fontSize: "11px", marginLeft: "8px" }}>{request.email}</span>
-                  <div style={{ color: "#94a3b8", fontSize: "10px", marginTop: "3px" }}>
+                  <strong style={{ color: "#2E3452", fontSize: "12px" }}>{request.name}</strong>
+                  <span style={{ color: "#667085", fontSize: "12px", marginLeft: "8px" }}>{request.email}</span>
+                  <div style={{ color: "#8E98AC", fontSize: "11px", marginTop: "3px" }}>
                     {new Date(request.requestedAt).toLocaleString("vi-VN")} · {request.status === "pending" ? "Đang chờ" : request.status === "sent" ? "Đã gửi email" : "Đã hoàn tất"}
                   </div>
                 </div>
@@ -211,9 +211,9 @@ export function UserManagement() {
                   <button
                     onClick={() => handleSendResetLink(request)}
                     disabled={sendingRequestId !== null}
-                    style={{ flexShrink: 0, padding: "7px 10px", border: "none", borderRadius: "6px", background: sendingRequestId === request.id ? "#94a3b8" : "#4f46e5", color: "#fff", fontSize: "10.5px", fontWeight: 650, cursor: sendingRequestId !== null ? "wait" : "pointer" }}
+                    style={{ flexShrink: 0, padding: "7px 10px", border: "none", borderRadius: "6px", background: sendingRequestId === request.id ? "#8E98AC" : "#5B4BC4", color: "#FFFFFF", fontSize: "11.5px", fontWeight: 650, cursor: sendingRequestId !== null ? "wait" : "pointer" }}
                   >
-                    {sendingRequestId === request.id ? "Đang gửi..." : request.status === "sent" ? "Gửi lại qua n8n" : "Gửi link qua n8n"}
+                    {sendingRequestId === request.id ? "Đang gửi..." : request.status === "sent" ? "Gửi lại email" : "Gửi liên kết qua email"}
                   </button>
                 )}
               </div>
@@ -231,8 +231,8 @@ export function UserManagement() {
           gap: "14px",
           padding: "14px 18px",
           borderRadius: "10px",
-          background: "#ffffff",
-          border: "1px solid #e2e8f0",
+          background: "#FFFFFF",
+          border: "1px solid #E5E8F2",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "10px", flex: 1, maxWidth: "420px" }}>
@@ -246,14 +246,14 @@ export function UserManagement() {
               width: "100%",
               border: "none",
               outline: "none",
-              fontSize: "12px",
+              fontSize: "13px",
               background: "transparent",
             }}
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery("")}
-              style={{ background: "none", border: "none", cursor: "pointer", color: "#94a3b8" }}
+              style={{ background: "none", border: "none", cursor: "pointer", color: "#8E98AC" }}
             >
               <Icon name="x" size={12} />
             </button>
@@ -274,12 +274,12 @@ export function UserManagement() {
               style={{
                 padding: "6px 12px",
                 borderRadius: "6px",
-                fontSize: "11px",
+                fontSize: "12px",
                 fontWeight: 600,
                 cursor: "pointer",
-                border: filterRole === tab.id ? "1px solid #4f46e5" : "1px solid #e2e8f0",
-                background: filterRole === tab.id ? "#e0e7ff" : "#f8fafc",
-                color: filterRole === tab.id ? "#3730a3" : "#64748b",
+                border: filterRole === tab.id ? "1px solid #5B4BC4" : "1px solid #E5E8F2",
+                background: filterRole === tab.id ? "#EEEAFE" : "#F8F9FD",
+                color: filterRole === tab.id ? "#4338CA" : "#667085",
               }}
             >
               {tab.label}
@@ -291,15 +291,15 @@ export function UserManagement() {
       {/* Users Table */}
       <div
         style={{
-          background: "#ffffff",
+          background: "#FFFFFF",
           borderRadius: "10px",
-          border: "1px solid #e2e8f0",
+          border: "1px solid #E5E8F2",
           overflow: "hidden",
         }}
       >
-        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "12px" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
           <thead>
-            <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#64748b" }}>
+            <tr style={{ background: "#F8F9FD", borderBottom: "1px solid #E5E8F2", color: "#667085" }}>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Người dùng</th>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Vai trò</th>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Trường</th>
@@ -311,13 +311,13 @@ export function UserManagement() {
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={6} style={{ padding: "30px", textAlign: "center", color: "#94a3b8" }}>
+                <td colSpan={6} style={{ padding: "30px", textAlign: "center", color: "#8E98AC" }}>
                   Đang tải danh sách tài khoản...
                 </td>
               </tr>
             ) : filteredUsers.length === 0 ? (
               <tr>
-                <td colSpan={6} style={{ padding: "30px", textAlign: "center", color: "#94a3b8" }}>
+                <td colSpan={6} style={{ padding: "30px", textAlign: "center", color: "#8E98AC" }}>
                   Không tìm thấy tài khoản người dùng phù hợp.
                 </td>
               </tr>
@@ -326,7 +326,7 @@ export function UserManagement() {
                 <tr
                   key={user.id}
                   style={{
-                    borderBottom: "1px solid #f1f5f9",
+                    borderBottom: "1px solid #F3F5FB",
                     background: user.status === "locked" ? "#fef2f2" : "transparent",
                   }}
                 >
@@ -340,27 +340,27 @@ export function UserManagement() {
                           borderRadius: "50%",
                           display: "grid",
                           placeItems: "center",
-                          fontSize: "11px",
+                          fontSize: "12px",
                           fontWeight: 800,
                           background:
                             user.role === "admin"
                               ? "#fee2e2"
                               : user.role === "teacher"
-                              ? "#dbeafe"
-                              : "#e0e7ff",
+                              ? "#DDEBFA"
+                              : "#EEEAFE",
                           color:
                             user.role === "admin"
                               ? "#dc2626"
                               : user.role === "teacher"
-                              ? "#2563eb"
-                              : "#4f46e5",
+                              ? "#5B4BC4"
+                              : "#5B4BC4",
                         }}
                       >
                         {user.avatar}
                       </div>
                       <div>
-                        <strong style={{ color: "#1e293b", display: "block" }}>{user.name}</strong>
-                        <span style={{ fontSize: "10.5px", color: "#64748b" }}>{user.email}</span>
+                        <strong style={{ color: "#2E3452", display: "block" }}>{user.name}</strong>
+                        <span style={{ fontSize: "11.5px", color: "#667085" }}>{user.email}</span>
                       </div>
                     </div>
                   </td>
@@ -371,20 +371,20 @@ export function UserManagement() {
                       style={{
                         padding: "3px 8px",
                         borderRadius: "12px",
-                        fontSize: "10px",
+                        fontSize: "11px",
                         fontWeight: 700,
                         textTransform: "uppercase",
                         background:
                           user.role === "admin"
                             ? "#fee2e2"
                             : user.role === "teacher"
-                            ? "#dbeafe"
+                            ? "#DDEBFA"
                             : "#ecfdf5",
                         color:
                           user.role === "admin"
                             ? "#991b1b"
                             : user.role === "teacher"
-                            ? "#1e40af"
+                            ? "#4338CA"
                             : "#065f46",
                       }}
                     >
@@ -393,7 +393,7 @@ export function UserManagement() {
                   </td>
 
                   {/* Department */}
-                  <td style={{ padding: "12px 16px", color: "#475569" }}>
+                  <td style={{ padding: "12px 16px", color: "#667085" }}>
                     {user.institution || user.department || "Chưa thiết lập"}
                   </td>
 
@@ -407,7 +407,7 @@ export function UserManagement() {
                           gap: "5px",
                           color: "#16a34a",
                           fontWeight: 650,
-                          fontSize: "11px",
+                          fontSize: "12px",
                         }}
                       >
                         <span
@@ -423,7 +423,7 @@ export function UserManagement() {
                           gap: "5px",
                           color: "#dc2626",
                           fontWeight: 650,
-                          fontSize: "11px",
+                          fontSize: "12px",
                         }}
                       >
                         <span
@@ -435,7 +435,7 @@ export function UserManagement() {
                   </td>
 
                   {/* Created At */}
-                  <td style={{ padding: "12px 16px", color: "#94a3b8", fontSize: "11px" }}>
+                  <td style={{ padding: "12px 16px", color: "#8E98AC", fontSize: "12px" }}>
                     {new Date(user.createdAt).toLocaleDateString("vi-VN")}
                   </td>
 
@@ -448,9 +448,9 @@ export function UserManagement() {
                         style={{
                           padding: "5px 8px",
                           borderRadius: "6px",
-                          border: "1px solid #e2e8f0",
-                          background: "#ffffff",
-                          color: "#4f46e5",
+                          border: "1px solid #E5E8F2",
+                          background: "#FFFFFF",
+                          color: "#5B4BC4",
                           cursor: "pointer",
                         }}
                       >
@@ -462,8 +462,8 @@ export function UserManagement() {
                         style={{
                           padding: "5px 8px",
                           borderRadius: "6px",
-                          border: "1px solid #e2e8f0",
-                          background: user.status === "active" ? "#ffffff" : "#fee2e2",
+                          border: "1px solid #E5E8F2",
+                          background: user.status === "active" ? "#FFFFFF" : "#fee2e2",
                           color: user.status === "active" ? "#d97706" : "#dc2626",
                           cursor: "pointer",
                         }}
@@ -477,7 +477,7 @@ export function UserManagement() {
                           padding: "5px 8px",
                           borderRadius: "6px",
                           border: "1px solid #fecaca",
-                          background: "#fff",
+                          background: "#FFFFFF",
                           color: "#dc2626",
                           cursor: "pointer",
                         }}
@@ -502,7 +502,7 @@ export function UserManagement() {
       >
         <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Họ và tên *
             </label>
             <input
@@ -515,15 +515,15 @@ export function UserManagement() {
                 width: "100%",
                 padding: "8px 12px",
                 borderRadius: "8px",
-                border: "1px solid #cbd5e1",
-                fontSize: "12px",
+                border: "1px solid #E4E7F1",
+                fontSize: "13px",
                 outline: "none",
               }}
             />
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Địa chỉ Email *
             </label>
             <input
@@ -536,8 +536,8 @@ export function UserManagement() {
                 width: "100%",
                 padding: "8px 12px",
                 borderRadius: "8px",
-                border: "1px solid #cbd5e1",
-                fontSize: "12px",
+                border: "1px solid #E4E7F1",
+                fontSize: "13px",
                 outline: "none",
               }}
             />
@@ -545,7 +545,7 @@ export function UserManagement() {
 
           {!editingUser && (
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Mật khẩu ban đầu * (tối thiểu 8 ký tự)
               </label>
               <PasswordInput
@@ -554,14 +554,14 @@ export function UserManagement() {
                 autoComplete="new-password"
                 value={formPassword}
                 onChange={(e) => setFormPassword(e.target.value)}
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
               />
             </div>
           )}
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }} data-mobile-stack="true">
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Vai trò *
               </label>
               <select
@@ -571,9 +571,9 @@ export function UserManagement() {
                   width: "100%",
                   padding: "8px 12px",
                   borderRadius: "8px",
-                  border: "1px solid #cbd5e1",
-                  fontSize: "12px",
-                  background: "#fff",
+                  border: "1px solid #E4E7F1",
+                  fontSize: "13px",
+                  background: "#FFFFFF",
                   outline: "none",
                 }}
               >
@@ -584,7 +584,7 @@ export function UserManagement() {
             </div>
 
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                 Số điện thoại
               </label>
               <input
@@ -596,8 +596,8 @@ export function UserManagement() {
                   width: "100%",
                   padding: "8px 12px",
                   borderRadius: "8px",
-                  border: "1px solid #cbd5e1",
-                  fontSize: "12px",
+                  border: "1px solid #E4E7F1",
+                  fontSize: "13px",
                   outline: "none",
                 }}
               />
@@ -605,7 +605,7 @@ export function UserManagement() {
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
               Trường
             </label>
             <input
@@ -618,8 +618,8 @@ export function UserManagement() {
                 width: "100%",
                 padding: "8px 12px",
                 borderRadius: "8px",
-                border: "1px solid #cbd5e1",
-                fontSize: "12px",
+                border: "1px solid #E4E7F1",
+                fontSize: "13px",
                 outline: "none",
               }}
             />
@@ -632,10 +632,10 @@ export function UserManagement() {
               style={{
                 padding: "8px 16px",
                 borderRadius: "8px",
-                border: "1px solid #cbd5e1",
-                background: "#f8fafc",
-                color: "#64748b",
-                fontSize: "12px",
+                border: "1px solid #E4E7F1",
+                background: "#F8F9FD",
+                color: "#667085",
+                fontSize: "13px",
                 cursor: "pointer",
               }}
             >
@@ -647,9 +647,9 @@ export function UserManagement() {
                 padding: "8px 18px",
                 borderRadius: "8px",
                 border: "none",
-                background: "#4f46e5",
-                color: "#ffffff",
-                fontSize: "12px",
+                background: "#5B4BC4",
+                color: "#FFFFFF",
+                fontSize: "13px",
                 fontWeight: 700,
                 cursor: "pointer",
               }}

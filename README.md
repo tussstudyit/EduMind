@@ -26,12 +26,16 @@ This mode runs the frontend, API, PostgreSQL, and video files on one Windows com
 Install and start Docker Desktop, then run from this repository root:
 
 ```bash
+Copy-Item .env.example .env
+# Set a private PGADMIN_DEFAULT_PASSWORD in .env before starting the stack.
 docker compose up --build -d
 ```
 
 On the host computer, open <http://localhost:3000>. To find its local address, run `ipconfig` and use the IPv4 address of the Wi-Fi or Ethernet adapter. On other devices connected to the same Wi-Fi/LAN, open `http://<IPv4-address>:3000` (for example, `http://192.168.1.20:3000`). Do not use `localhost` on another device; that points back to the device itself. If Windows Firewall asks, allow the frontend on the Private network. Guest Wi-Fi with client isolation may block device-to-device access.
 
 The frontend proxies `/api` to the backend inside Docker, so clients use one host and only need the frontend port. The health endpoint is available at `http://<IPv4-address>:3000/api/health`. Keep the host computer and Docker running while other devices use the app. A DHCP reservation in the router can keep the host address stable.
+
+Local admin tools are available at [n8n](http://localhost:5678) and [pgAdmin](http://localhost:5050). pgAdmin uses the email and password in the root `.env`; PostgreSQL is reachable from pgAdmin at host `db`, port `5432`.
 
 Course videos are stored in the persistent `edumind-course-uploads` Docker volume on the host computer. Playback uses short-lived, access-checked stream links and HTTP byte ranges, so a player can seek without loading the whole video into browser memory. The video still uses host disk and local-network bandwidth. For broad browser support, prepare videos as MP4 with H.264 video and AAC audio; `-movflags +faststart` moves MP4 indexing to the beginning for earlier playback.
 

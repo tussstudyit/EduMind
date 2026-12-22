@@ -7,7 +7,6 @@
 
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { storageService } from "@/services/storageService";
 import { Notification } from "@/types";
 import { Icon } from "@/components/ui/Icons";
 import { apiClient } from "@/services/apiClient";
@@ -24,29 +23,22 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
   const { currentUser, isAuthenticated } = useAuth();
   const { error } = useToast();
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [serverNotificationIds, setServerNotificationIds] = useState<Set<string>>(new Set());
 
   const loadNotifications = async (showError = false) => {
-    const list = storageService.getNotifications(currentUser.id);
     if (!isAuthenticated) {
-      setServerNotificationIds(new Set());
-      setNotifications(list);
-      onUnreadCountChange?.(list.filter((notification) => !notification.isRead).length);
+      setNotifications([]);
+      onUnreadCountChange?.(0);
       return;
     }
 
     try {
       const serverList = await apiClient.getNotifications();
-      const merged = new Map(list.map((notification) => [notification.id, notification]));
-      serverList.forEach((notification) => merged.set(notification.id, notification));
-      const result = [...merged.values()].sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime());
-      setServerNotificationIds(new Set(serverList.map((notification) => notification.id)));
+      const result = [...serverList].sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime());
       setNotifications(result);
       onUnreadCountChange?.(result.filter((notification) => !notification.isRead).length);
     } catch (cause) {
-      setServerNotificationIds(new Set());
-      setNotifications(list);
-      onUnreadCountChange?.(list.filter((notification) => !notification.isRead).length);
+      setNotifications([]);
+      onUnreadCountChange?.(0);
       if (showError) error("Không cập nhật được thông báo", cause instanceof Error ? cause.message : "Vui lòng thử lại.");
     }
   };
@@ -59,8 +51,7 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
 
   const handleMarkAsRead = async (id: string) => {
     try {
-      if (serverNotificationIds.has(id)) await apiClient.markNotificationRead(id);
-      storageService.markNotificationRead(id);
+      await apiClient.markNotificationRead(id);
       await loadNotifications(true);
     } catch (cause) {
       error("Không đánh dấu được thông báo", cause instanceof Error ? cause.message : "Vui lòng thử lại.");
@@ -69,8 +60,7 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
 
   const handleMarkAllAsRead = async () => {
     try {
-      if (isAuthenticated) await apiClient.markAllNotificationsRead();
-      storageService.markAllNotificationsRead(currentUser.id);
+      await apiClient.markAllNotificationsRead();
       await loadNotifications(true);
     } catch (cause) {
       error("Không cập nhật được thông báo", cause instanceof Error ? cause.message : "Vui lòng thử lại.");
@@ -80,8 +70,7 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
   const handleDelete = async (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     try {
-      if (serverNotificationIds.has(id)) await apiClient.deleteNotification(id);
-      storageService.deleteNotification(id);
+      await apiClient.deleteNotification(id);
       await loadNotifications(true);
     } catch (cause) {
       error("Không xóa được thông báo", cause instanceof Error ? cause.message : "Vui lòng thử lại.");
@@ -110,8 +99,8 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
           width: "min(380px, calc(100vw - 24px))",
           maxHeight: "min(520px, calc(100dvh - 145px))",
           borderRadius: "12px",
-          background: "#ffffff",
-          border: "1px solid #e2e8f0",
+          background: "#FFFFFF",
+          border: "1px solid #E5E8F2",
           boxShadow: "0 20px 40px rgba(0, 0, 0, 0.12)",
           display: "flex",
           flexDirection: "column",
@@ -126,20 +115,20 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
             alignItems: "center",
             justifyContent: "space-between",
             padding: "14px 16px",
-            borderBottom: "1px solid #f1f5f9",
-            background: "#f8fafc",
+            borderBottom: "1px solid #F3F5FB",
+            background: "#F8F9FD",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span style={{ color: "#6366f1" }}><Icon name="bell" size={16} /></span>
-            <strong style={{ fontSize: "13px", color: "#1e293b" }}>Thông báo</strong>
+            <span style={{ color: "#6559DD" }}><Icon name="bell" size={16} /></span>
+            <strong style={{ fontSize: "14px", color: "#2E3452" }}>Thông báo</strong>
             <span
               style={{
-                fontSize: "10px",
+                fontSize: "11px",
                 padding: "2px 6px",
                 borderRadius: "10px",
-                background: "#e0e7ff",
-                color: "#4338ca",
+                background: "#EEEAFE",
+                color: "#4338CA",
                 fontWeight: 700,
               }}
             >
@@ -152,13 +141,13 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
               <button
                 onClick={handleMarkAllAsRead}
                 style={{
-                  background: "#eef2ff",
-                  border: "1px solid #c7d2fe",
+                  background: "#EEEAFE",
+                  border: "1px solid #DED8FF",
                   borderRadius: "4px",
                   padding: "3px 7px",
-                  fontSize: "10px",
+                  fontSize: "11px",
                   fontWeight: 600,
-                  color: "#4338ca",
+                  color: "#4338CA",
                   cursor: "pointer",
                 }}
               >
@@ -171,7 +160,7 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
                 background: "none",
                 border: "none",
                 cursor: "pointer",
-                color: "#94a3b8",
+                color: "#8E98AC",
                 padding: "4px",
               }}
             >
@@ -183,7 +172,7 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
         {/* Content list */}
         <div style={{ padding: "8px", overflowY: "auto", flex: 1, display: "flex", flexDirection: "column", gap: "6px" }}>
           {notifications.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "30px 16px", color: "#94a3b8", fontSize: "12px" }}>
+            <div style={{ textAlign: "center", padding: "30px 16px", color: "#8E98AC", fontSize: "13px" }}>
               Bạn không có thông báo nào.
             </div>
           ) : (
@@ -193,8 +182,8 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
                 style={{
                   padding: "10px 12px",
                   borderRadius: "8px",
-                  background: item.isRead ? "#f8fafc" : "#f5f3ff",
-                  border: item.isRead ? "1px solid #f1f5f9" : "1px solid #ddd6fe",
+                  background: item.isRead ? "#F8F9FD" : "#F7F4FC",
+                  border: item.isRead ? "1px solid #F3F5FB" : "1px solid #DED8FF",
                   display: "flex",
                   gap: "10px",
                   position: "relative",
@@ -202,28 +191,36 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
                 }}
               >
                 <div style={{ marginTop: "2px" }}>
-                  {item.type === "success" && <span style={{ color: "#06b6d4" }}><Icon name="checkCircle" size={16} /></span>}
+                  {item.type === "success" && <span style={{ color: "#E879B8" }}><Icon name="checkCircle" size={16} /></span>}
                   {item.type === "warning" && <span style={{ color: "#f59e0b" }}><Icon name="alertCircle" size={16} /></span>}
                   {item.type === "alert" && <span style={{ color: "#ef4444" }}><Icon name="alertCircle" size={16} /></span>}
-                  {item.type === "info" && <span style={{ color: "#6366f1" }}><Icon name="sparkles" size={16} /></span>}
+                  {item.type === "info" && <span style={{ color: "#6559DD" }}><Icon name="sparkles" size={16} /></span>}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <strong style={{ fontSize: "12px", color: "#1e293b" }}>{item.title}</strong>
-                    <span style={{ fontSize: "9px", color: "#94a3b8" }}>
+                    <strong style={{ fontSize: "13px", color: "#2E3452" }}>{item.title}</strong>
+                    <span style={{ fontSize: "10px", color: "#8E98AC" }}>
                       {new Date(item.createdAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}
                     </span>
                   </div>
-                  <p style={{ margin: "3px 0 0", fontSize: "11px", color: "#64748b", lineHeight: "1.4" }}>
+                  <p style={{ margin: "3px 0 0", fontSize: "12px", color: "#667085", lineHeight: "1.4" }}>
                     {item.message}
                   </p>
                   <div style={{ display: "flex", gap: "8px", marginTop: "6px" }}>
                     {item.link === "admin_users" && onNavigate && (
                       <button
                         onClick={() => { onNavigate("admin_users"); onClose(); }}
-                        style={{ background: "none", border: "none", color: "#4f46e5", fontSize: "10px", fontWeight: 600, cursor: "pointer", padding: 0 }}
+                        style={{ background: "none", border: "none", color: "#5B4BC4", fontSize: "11px", fontWeight: 600, cursor: "pointer", padding: 0 }}
                       >
                         Xem yêu cầu
+                      </button>
+                    )}
+                    {item.link?.startsWith("admin_ai_corpus:") && onNavigate && (
+                      <button
+                        onClick={() => { onNavigate(item.link!); onClose(); }}
+                        style={{ background: "#5B4BC4", border: 0, borderRadius: "6px", color: "#FFFFFF", fontSize: "11px", fontWeight: 700, cursor: "pointer", padding: "6px 9px" }}
+                      >
+                        Mở tài liệu để duyệt
                       </button>
                     )}
                     {!item.isRead && (
@@ -232,8 +229,8 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
                         style={{
                           background: "none",
                           border: "none",
-                          color: "#6366f1",
-                          fontSize: "10px",
+                          color: "#6559DD",
+                          fontSize: "11px",
                           fontWeight: 600,
                           cursor: "pointer",
                           padding: 0,
@@ -247,8 +244,8 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
                       style={{
                         background: "none",
                         border: "none",
-                        color: "#94a3b8",
-                        fontSize: "10px",
+                        color: "#8E98AC",
+                        fontSize: "11px",
                         cursor: "pointer",
                         padding: 0,
                       }}

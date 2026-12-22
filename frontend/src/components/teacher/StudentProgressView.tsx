@@ -10,6 +10,7 @@ import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { Enrollment, Course } from "@/types";
 import { apiClient } from "@/services/apiClient";
+import { courseDataService } from "@/services/courseDataService";
 import { useToast } from "@/context/ToastContext";
 import { Modal } from "@/components/ui/Modal";
 
@@ -32,7 +33,7 @@ export function StudentProgressView() {
     let mounted = true;
     setIsLoading(true);
     Promise.all([
-      apiClient.getCourses().catch(() => []),
+      courseDataService.getCourses().catch(() => []),
       apiClient.getEnrollments().catch(() => []),
     ])
       .then(([myCourses, myEnrollments]) => {
@@ -83,7 +84,7 @@ export function StudentProgressView() {
         customMessage: messageText || undefined,
       });
       success(
-        "Đã gửi Email nhắc nhở qua n8n!",
+        "Đã gửi email nhắc học",
         `Đã gửi từ mail GV (${res.teacherEmail}) tới ${res.studentEmail} (${res.attendedLessons}/${res.totalLessons} buổi · ${res.percentCompleted}%).`,
       );
       setReminderTarget(null);
@@ -115,7 +116,7 @@ export function StudentProgressView() {
     }
     setIsBulkSending(false);
     success(
-      `Đã kích hoạt n8n gửi ${sentCount} Email nhắc học!`,
+      `Đã gửi ${sentCount} email nhắc học.`,
       `Toàn bộ email nhắc nhở đã được gửi bằng danh nghĩa email Giảng viên (${currentUser.email}).`,
     );
   };
@@ -125,8 +126,8 @@ export function StudentProgressView() {
       {/* Header */}
       <div className="section-heading" style={{ margin: 0 }}>
         <div>
-          <span className="eyebrow">MODULE 5 & 8: THEO DÕI SỐ BUỔI XEM VIDEO & NHẮC NHỞ QUA EMAIL GV (N8N)</span>
-          <h2>Tiến độ Học viên tham gia Buổi học & Nhắc học tự động n8n</h2>
+          <span className="eyebrow">TIẾN ĐỘ HỌC TẬP</span>
+          <h2>Tiến độ học viên và nhắc học</h2>
         </div>
         <button
           type="button"
@@ -136,15 +137,15 @@ export function StudentProgressView() {
             padding: "9px 15px",
             borderRadius: "8px",
             border: "none",
-            background: "linear-gradient(135deg, #4f46e5, #0284c7)",
-            color: "#ffffff",
-            fontSize: "12px",
+            background: "linear-gradient(135deg, #5B4BC4, #5B4BC4)",
+            color: "#FFFFFF",
+            fontSize: "13px",
             fontWeight: 700,
             cursor: isBulkSending ? "wait" : "pointer",
-            boxShadow: "0 2px 8px rgba(79, 70, 229, 0.25)",
+            boxShadow: "0 2px 8px rgba(91, 75, 196, 0.25)",
           }}
         >
-          {isBulkSending ? "⏳ Đang gửi qua n8n..." : "📨 Gửi nhắc nhở n8n cho SV < 80% tiến độ"}
+          {isBulkSending ? "Đang gửi..." : "Gửi nhắc học cho học viên dưới 80% tiến độ"}
         </button>
       </div>
 
@@ -153,21 +154,21 @@ export function StudentProgressView() {
         style={{
           padding: "12px 16px",
           borderRadius: "10px",
-          background: "linear-gradient(135deg, #eef2ff 0%, #f0f9ff 100%)",
-          border: "1px solid #c7d2fe",
+          background: "linear-gradient(135deg, #EEEAFE 0%, #F0F5FF 100%)",
+          border: "1px solid #DED8FF",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           flexWrap: "wrap",
           gap: "10px",
-          fontSize: "11.5px",
-          color: "#1e3a8a",
+          fontSize: "12.5px",
+          color: "#4338CA",
         }}
       >
         <div>
-          <strong>⚡ Luồng n8n Nhắc nhở Tiến độ Học tập:</strong> Hệ thống tự động thống kê số buổi học viên đã truy cập xem video bài giảng và gửi Email nhắc nhở thông qua{" "}
+          <strong>Nhắc nhở tiến độ:</strong> Hệ thống thống kê số buổi học viên đã xem và gửi email nhắc học thông qua{" "}
           <code>/webhook/edumind-progress-reminder</code> với địa chỉ Reply-To là Email của Giảng viên:{" "}
-          <strong style={{ color: "#4338ca" }}>{currentUser.email}</strong>.
+          <strong style={{ color: "#4338CA" }}>{currentUser.email}</strong>.
         </div>
         <span
           style={{
@@ -175,11 +176,11 @@ export function StudentProgressView() {
             borderRadius: "99px",
             background: "#dcfce7",
             color: "#166534",
-            fontSize: "10.5px",
+            fontSize: "11.5px",
             fontWeight: 800,
           }}
         >
-          ● n8n Workflow Active
+          Đang hoạt động
         </span>
       </div>
 
@@ -191,12 +192,12 @@ export function StudentProgressView() {
           gap: "12px",
           padding: "12px 16px",
           borderRadius: "10px",
-          background: "#ffffff",
-          border: "1px solid #e2e8f0",
+          background: "#FFFFFF",
+          border: "1px solid #E5E8F2",
           flexWrap: "wrap",
         }}
       >
-        <label style={{ fontSize: "12px", fontWeight: 700, color: "#475569" }}>
+        <label style={{ fontSize: "13px", fontWeight: 700, color: "#667085" }}>
           Lọc theo Lớp / Khóa học:
         </label>
         <select
@@ -205,9 +206,9 @@ export function StudentProgressView() {
           style={{
             padding: "6px 12px",
             borderRadius: "6px",
-            border: "1px solid #cbd5e1",
-            fontSize: "12px",
-            background: "#fff",
+            border: "1px solid #E4E7F1",
+            fontSize: "13px",
+            background: "#FFFFFF",
             maxWidth: "360px",
           }}
         >
@@ -218,7 +219,7 @@ export function StudentProgressView() {
             </option>
           ))}
         </select>
-        <span style={{ fontSize: "11px", color: "#64748b", marginLeft: "auto" }}>
+        <span style={{ fontSize: "12px", color: "#667085", marginLeft: "auto" }}>
           Tổng số học viên: <strong>{filteredEnrollments.length}</strong> · Email Giảng viên gửi nhắc:{" "}
           <strong>{currentUser.email}</strong>
         </span>
@@ -227,33 +228,33 @@ export function StudentProgressView() {
       {/* Roster Table */}
       <div
         style={{
-          background: "#ffffff",
+          background: "#FFFFFF",
           borderRadius: "10px",
-          border: "1px solid #e2e8f0",
+          border: "1px solid #E5E8F2",
           overflow: "hidden",
         }}
       >
-        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "12px" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
           <thead>
-            <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#64748b" }}>
+            <tr style={{ background: "#F8F9FD", borderBottom: "1px solid #E5E8F2", color: "#667085" }}>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Sinh viên</th>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Khóa học</th>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Số buổi đã xem Video</th>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Tiến độ hoàn thành</th>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Truy cập xem lần cuối</th>
-              <th style={{ padding: "12px 16px", fontWeight: 700, textAlign: "right" }}>Nhắc nhở qua Mail GV (n8n)</th>
+              <th style={{ padding: "12px 16px", fontWeight: 700, textAlign: "right" }}>Email nhắc học</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={6} style={{ padding: "30px", textAlign: "center", color: "#94a3b8" }}>
+                <td colSpan={6} style={{ padding: "30px", textAlign: "center", color: "#8E98AC" }}>
                   Đang tải danh sách học viên...
                 </td>
               </tr>
             ) : filteredEnrollments.length === 0 ? (
               <tr>
-                <td colSpan={6} style={{ padding: "30px", textAlign: "center", color: "#94a3b8" }}>
+                <td colSpan={6} style={{ padding: "30px", textAlign: "center", color: "#8E98AC" }}>
                   Chưa có học viên nào ghi danh vào lớp học này.
                 </td>
               </tr>
@@ -262,7 +263,7 @@ export function StudentProgressView() {
                 const totalLessons = getCourseTotalLessons(enr.courseId);
                 const attendedCount = getAttendedCount(enr, totalLessons);
                 return (
-                  <tr key={enr.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                  <tr key={enr.id} style={{ borderBottom: "1px solid #F3F5FB" }}>
                     <td style={{ padding: "12px 16px" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                         <div
@@ -274,20 +275,20 @@ export function StudentProgressView() {
                             color: "#dc2626",
                             display: "grid",
                             placeItems: "center",
-                            fontSize: "10px",
+                            fontSize: "11px",
                             fontWeight: 800,
                           }}
                         >
                           {enr.studentAvatar || "HV"}
                         </div>
                         <div>
-                          <strong style={{ color: "#1e293b", display: "block" }}>{enr.studentName}</strong>
-                          <span style={{ fontSize: "10px", color: "#94a3b8" }}>{enr.studentEmail}</span>
+                          <strong style={{ color: "#2E3452", display: "block" }}>{enr.studentName}</strong>
+                          <span style={{ fontSize: "11px", color: "#8E98AC" }}>{enr.studentEmail}</span>
                         </div>
                       </div>
                     </td>
 
-                    <td style={{ padding: "12px 16px", color: "#334155", fontWeight: 600 }}>
+                    <td style={{ padding: "12px 16px", color: "#46516B", fontWeight: 600 }}>
                       {enr.courseTitle}
                     </td>
 
@@ -296,10 +297,10 @@ export function StudentProgressView() {
                         style={{
                           padding: "3px 9px",
                           borderRadius: "99px",
-                          fontSize: "11px",
+                          fontSize: "12px",
                           fontWeight: 700,
-                          background: attendedCount >= totalLessons ? "#dcfce7" : "#eef2ff",
-                          color: attendedCount >= totalLessons ? "#166534" : "#4338ca",
+                          background: attendedCount >= totalLessons ? "#dcfce7" : "#EEEAFE",
+                          color: attendedCount >= totalLessons ? "#166534" : "#4338CA",
                         }}
                       >
                         🎬 {attendedCount} / {totalLessons} buổi
@@ -309,23 +310,23 @@ export function StudentProgressView() {
                     {/* Progress bar */}
                     <td style={{ padding: "12px 16px", minWidth: "170px" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                        <div style={{ flex: 1, height: "6px", background: "#f1f5f9", borderRadius: "10px", overflow: "hidden" }}>
+                        <div style={{ flex: 1, height: "6px", background: "#F3F5FB", borderRadius: "10px", overflow: "hidden" }}>
                           <div
                             style={{
                               width: `${enr.progressPercent}%`,
                               height: "100%",
-                              background: enr.progressPercent >= 80 ? "#06b6d4" : "#4f46e5",
+                              background: enr.progressPercent >= 80 ? "#E879B8" : "#5B4BC4",
                               borderRadius: "10px",
                             }}
                           />
                         </div>
-                        <strong style={{ fontSize: "11px", color: "#4f46e5", width: "32px", textAlign: "right" }}>
+                        <strong style={{ fontSize: "12px", color: "#5B4BC4", width: "32px", textAlign: "right" }}>
                           {enr.progressPercent}%
                         </strong>
                       </div>
                     </td>
 
-                    <td style={{ padding: "12px 16px", color: "#64748b", fontSize: "11px" }}>
+                    <td style={{ padding: "12px 16px", color: "#667085", fontSize: "12px" }}>
                       {new Date(enr.lastAccessedAt).toLocaleString("vi-VN", {
                         hour: "2-digit",
                         minute: "2-digit",
@@ -343,15 +344,15 @@ export function StudentProgressView() {
                           style={{
                             padding: "6px 10px",
                             borderRadius: "6px",
-                            border: "1px solid #c7d2fe",
-                            background: "#eef2ff",
-                            color: "#4338ca",
-                            fontSize: "11px",
+                            border: "1px solid #DED8FF",
+                            background: "#EEEAFE",
+                            color: "#4338CA",
+                            fontSize: "12px",
                             fontWeight: 700,
                             cursor: sendingId === enr.id ? "wait" : "pointer",
                           }}
                         >
-                          {sendingId === enr.id ? "⏳ Đang gửi..." : "📧 Nhắc nhanh (n8n)"}
+                          {sendingId === enr.id ? "Đang gửi..." : "Nhắc học"}
                         </button>
                         <button
                           type="button"
@@ -359,10 +360,10 @@ export function StudentProgressView() {
                           style={{
                             padding: "6px 10px",
                             borderRadius: "6px",
-                            border: "1px solid #cbd5e1",
-                            background: "#ffffff",
-                            color: "#334155",
-                            fontSize: "11px",
+                            border: "1px solid #E4E7F1",
+                            background: "#FFFFFF",
+                            color: "#46516B",
+                            fontSize: "12px",
                             fontWeight: 600,
                             cursor: "pointer",
                           }}
@@ -383,7 +384,7 @@ export function StudentProgressView() {
       <Modal
         isOpen={Boolean(reminderTarget)}
         onClose={() => setReminderTarget(null)}
-        title="Gửi Email nhắc nhở tiến độ học tập qua n8n"
+        title="Gửi email nhắc học"
         subtitle={
           reminderTarget
             ? `Gửi từ Email Giảng viên (${currentUser.email}) tới học viên ${reminderTarget.studentName} (${reminderTarget.studentEmail})`
@@ -396,10 +397,10 @@ export function StudentProgressView() {
               style={{
                 padding: "10px 12px",
                 borderRadius: "8px",
-                background: "#f8fafc",
-                border: "1px solid #e2e8f0",
-                fontSize: "11.5px",
-                color: "#334155",
+                background: "#F8F9FD",
+                border: "1px solid #E5E8F2",
+                fontSize: "12.5px",
+                color: "#46516B",
                 lineHeight: 1.6,
               }}
             >
@@ -417,8 +418,8 @@ export function StudentProgressView() {
             </div>
 
             <div>
-              <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
-                Nội dung lời nhắn của Giảng viên gửi qua n8n *
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
+                Nội dung lời nhắn gửi cho học viên *
               </label>
               <textarea
                 rows={4}
@@ -428,8 +429,8 @@ export function StudentProgressView() {
                   width: "100%",
                   padding: "10px",
                   borderRadius: "8px",
-                  border: "1px solid #cbd5e1",
-                  fontSize: "12px",
+                  border: "1px solid #E4E7F1",
+                  fontSize: "13px",
                   lineHeight: 1.55,
                 }}
               />
@@ -442,9 +443,9 @@ export function StudentProgressView() {
                 style={{
                   padding: "8px 14px",
                   borderRadius: "8px",
-                  border: "1px solid #cbd5e1",
-                  background: "#f8fafc",
-                  fontSize: "12px",
+                  border: "1px solid #E4E7F1",
+                  background: "#F8F9FD",
+                  fontSize: "13px",
                   cursor: "pointer",
                 }}
               >
@@ -458,14 +459,14 @@ export function StudentProgressView() {
                   padding: "8px 16px",
                   borderRadius: "8px",
                   border: "none",
-                  background: "#4f46e5",
-                  color: "#fff",
-                  fontSize: "12px",
+                  background: "#5B4BC4",
+                  color: "#FFFFFF",
+                  fontSize: "13px",
                   fontWeight: 700,
                   cursor: "pointer",
                 }}
               >
-                {sendingId === reminderTarget.id ? "⏳ Đang gửi qua n8n..." : "📧 Gửi Email nhắc học qua n8n"}
+                {sendingId === reminderTarget.id ? "Đang gửi..." : "Gửi email nhắc học"}
               </button>
             </div>
           </div>

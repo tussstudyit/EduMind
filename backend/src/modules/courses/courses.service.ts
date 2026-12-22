@@ -276,7 +276,7 @@ export class CoursesService extends BaseCrudService<CourseEntity> {
       admins.map((admin) =>
         this.notifications.create({
           userId: admin.id,
-          title: '🚨 Báo cáo vi phạm khóa học (n8n)',
+          title: 'Báo cáo vi phạm khóa học',
           message: `Sinh viên ${user.name} đã báo cáo khóa học "${course.title}": ${report.reason}.`,
           type: 'warning',
           link: 'admin_courses',
@@ -336,7 +336,7 @@ export class CoursesService extends BaseCrudService<CourseEntity> {
     // Gửi thông báo cho Sinh viên báo cáo và Giảng viên phụ trách
     await this.notifications.create({
       userId: report.reporterId,
-      title: 'Phản hồi báo cáo khóa học từ Admin (n8n)',
+      title: 'Phản hồi báo cáo khóa học từ Admin',
       message: `Báo cáo khóa học "${report.courseTitle}" đã được xử lý: ${report.adminActionNote}`,
       type: 'info',
     });
@@ -457,7 +457,7 @@ export class CoursesService extends BaseCrudService<CourseEntity> {
     await this.notifications.create({
       userId: targetTeacherId,
       title: `⭐ Đánh giá mới (${rating} sao) từ ${user.name}`,
-      message: `${user.name} đã đánh giá ${rating}/5⭐: "${existing.comment || 'Không có lời nhắn'}". Điểm trung bình sao lớn hiện tại (n8n): ${aggregated.summary.averageRating}/5.0⭐.`,
+      message: `${user.name} đã đánh giá ${rating}/5⭐: "${existing.comment || 'Không có lời nhắn'}". Điểm đánh giá trung bình hiện tại: ${aggregated.summary.averageRating}/5.0⭐.`,
       type: 'success',
     });
 

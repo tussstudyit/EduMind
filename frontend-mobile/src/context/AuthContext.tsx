@@ -65,8 +65,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setMounted(true);
-    storageService.removeDeletedTestAccount();
     if (isDevelopment) {
+      storageService.removeDeletedTestAccount();
       const users = storageService.getUsers();
       const found = users.find((u) => u.id === localStorage.getItem(CURRENT_USER_KEY));
       if (found) setCurrentUser(found);

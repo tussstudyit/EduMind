@@ -8,9 +8,9 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { Conversation, ChatMessage } from "@/types";
+import { Conversation, ConversationContextMode, ChatMessage, Course } from "@/types";
 import { apiClient } from "@/services/apiClient";
-import { storageService } from "@/services/storageService";
+import { courseDataService } from "@/services/courseDataService";
 import { useToast } from "@/context/ToastContext";
 import { Icon } from "@/components/ui/Icons";
 
@@ -21,7 +21,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
     }
     if (part.startsWith("`") && part.endsWith("`")) {
       return (
-        <code key={index} style={{ padding: "1px 4px", borderRadius: "4px", background: "#eef2ff", color: "#4338ca" }}>
+        <code key={index} style={{ padding: "1px 4px", borderRadius: "4px", background: "#EEEAFE", color: "#4338CA" }}>
           {part.slice(1, -1)}
         </code>
       );
@@ -43,9 +43,9 @@ function renderMessageContent(content: string): React.ReactNode[] {
             margin: "10px 0",
             padding: "12px",
             borderRadius: "8px",
-            background: "#172033",
-            color: "#f8fafc",
-            fontSize: "11px",
+            background: "#2E3452",
+            color: "#F8F9FD",
+            fontSize: "12px",
             lineHeight: 1.55,
           }}
         >
@@ -81,11 +81,16 @@ export function AITutorView({
 
   const [activeTab, setActiveTab] = useState<"active" | "archived">("active");
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [conversationSearch, setConversationSearch] = useState("");
   const [activeConversationCount, setActiveConversationCount] = useState(0);
   const [archivedConversationCount, setArchivedConversationCount] = useState(0);
   const [activeConv, setActiveConv] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState("");
+  const [contextCourses, setContextCourses] = useState<Course[]>([]);
+  const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
+  const [isLoadingContextCourses, setIsLoadingContextCourses] = useState(false);
+  const [selectedContextMode, setSelectedContextMode] = useState<ConversationContextMode>("course_plus_general");
 
   // Rename state
   const [editingConvId, setEditingConvId] = useState<string | null>(null);
@@ -95,27 +100,6 @@ export function AITutorView({
   const [isTyping, setIsTyping] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingContent, setStreamingContent] = useState("");
-  const [runtimeModelLabel, setRuntimeModelLabel] = useState<string>("gemini-3.8-flash (GEMINI)");
-
-  useEffect(() => {
-    let mounted = true;
-    apiClient
-      .getAiRuntimeStatus()
-      .then((status) => {
-        if (mounted && status?.modelName) {
-          setRuntimeModelLabel(`${status.modelName} (${(status.provider || "gemini").toUpperCase()})`);
-        }
-      })
-      .catch(() => {
-        const localCfg = storageService.getAIConfig();
-        if (mounted) {
-          setRuntimeModelLabel(`${localCfg.modelName} (${localCfg.provider.toUpperCase()})`);
-        }
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const sendTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -160,12 +144,15 @@ export function AITutorView({
         let selected = requestedConversation;
 
         if (pendingPromptRef.current) {
-          let promptConversation = requestedConversation || activeList[0];
-          if (!promptConversation) {
+          let promptConversation = requestedConversation || (pendingCourseIdRef.current
+            ? activeList.find((conversation) => conversation.courseId === pendingCourseIdRef.current)
+            : activeList[0]);
+          if (!promptConversation || (pendingCourseIdRef.current && promptConversation.courseId !== pendingCourseIdRef.current)) {
             promptConversation = await apiClient.createConversation(
               currentUser.id,
               pendingCourseIdRef.current ? "Hỏi đáp bài học" : "Cuộc trò chuyện mới với AI Tutor",
               pendingCourseIdRef.current,
+              pendingCourseIdRef.current ? "course_plus_general" : "general",
             );
           }
           const { userMsg, assistantMsg } = await apiClient.sendMessage(
@@ -235,6 +222,14 @@ export function AITutorView({
   }, [activeConv?.id, warning]);
 
   useEffect(() => {
+    if (activeConv?.courseId) {
+      setSelectedContextMode(activeConv.contextMode === "course_only" ? "course_only" : "course_plus_general");
+    } else {
+      setSelectedContextMode("course_plus_general");
+    }
+  }, [activeConv?.id, activeConv?.contextMode, activeConv?.courseId]);
+
+  useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isTyping, isStreaming, streamingContent]);
 
@@ -251,6 +246,52 @@ export function AITutorView({
       success("Đã tạo cuộc trò chuyện mới");
     } catch (error) {
       warning("Không tạo được cuộc trò chuyện", error instanceof Error ? error.message : "Vui lòng thử lại.");
+    }
+  };
+
+  const handleOpenContextMenu = async () => {
+    const shouldLoad = !isContextMenuOpen && contextCourses.length === 0;
+    setIsContextMenuOpen((open) => !open);
+    if (!shouldLoad) return;
+
+    setIsLoadingContextCourses(true);
+    try {
+      const [allCourses, enrollments] = await Promise.all([
+        courseDataService.getCourses("student", currentUser.id),
+        courseDataService.getEnrollments("student", currentUser.id),
+      ]);
+      const enrolledCourseIds = new Set(
+        enrollments.filter((enrollment) => enrollment.status !== "dropped").map((enrollment) => enrollment.courseId),
+      );
+      setContextCourses(allCourses.filter((course) => enrolledCourseIds.has(course.id)));
+    } catch (error) {
+      warning("Không tải được danh sách lớp học", error instanceof Error ? error.message : "Vui lòng thử lại.");
+      setIsContextMenuOpen(false);
+    } finally {
+      setIsLoadingContextCourses(false);
+    }
+  };
+
+  const handleChooseContext = async (course?: Course) => {
+    const contextMode: ConversationContextMode = course ? selectedContextMode : "general";
+    if ((activeConv?.courseId || undefined) === course?.id && (!course || activeConv?.contextMode === contextMode)) {
+      setIsContextMenuOpen(false);
+      return;
+    }
+
+    stopCurrentResponse();
+    setIsContextMenuOpen(false);
+    try {
+      const title = course ? `Hỏi đáp: ${course.title}` : "Cuộc trò chuyện mới với AI Tutor";
+      const newConv = await apiClient.createConversation(currentUser.id, title, course?.id, contextMode);
+      const activeList = await apiClient.getConversations(currentUser.id, false);
+      setActiveConversationCount(activeList.length);
+      setActiveTab("active");
+      setConversations(activeList);
+      setActiveConv(newConv);
+      info(course ? `Đã chọn ngữ cảnh: ${course.title}` : "Đã chuyển sang hỏi đáp chung trong EduMind");
+    } catch (error) {
+      warning("Không đổi được ngữ cảnh trò chuyện", error instanceof Error ? error.message : "Vui lòng thử lại.");
     }
   };
 
@@ -327,12 +368,18 @@ export function AITutorView({
 
     setInputMessage("");
     setIsTyping(true);
+    const optimisticId = `pending_${Date.now()}`;
+    const optimisticMessage: ChatMessage = {
+      id: optimisticId,
+      conversationId: activeConv.id,
+      sender: "user",
+      content: text.trim(),
+      timestamp: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, optimisticMessage]);
     try {
-      const { userMsg, assistantMsg, modelUsed, providerUsed } = await apiClient.sendMessage(activeConv.id, text.trim());
-      if (modelUsed) {
-        setRuntimeModelLabel(`${modelUsed} (${(providerUsed || "gemini").toUpperCase()})`);
-      }
-      setMessages((prev) => [...prev, userMsg]);
+      const { userMsg, assistantMsg } = await apiClient.sendMessage(activeConv.id, text.trim());
+      setMessages((prev) => prev.map((message) => message.id === optimisticId ? userMsg : message));
       setIsTyping(false);
       setIsStreaming(true);
       setStreamingContent("");
@@ -340,7 +387,7 @@ export function AITutorView({
       const fullReply = assistantMsg.content;
       let currentIndex = 0;
       streamTimerRef.current = setInterval(() => {
-        currentIndex += Math.floor(Math.random() * 3) + 2;
+        currentIndex += 14;
         if (currentIndex >= fullReply.length) {
           if (streamTimerRef.current) clearInterval(streamTimerRef.current);
           streamTimerRef.current = null;
@@ -358,12 +405,18 @@ export function AITutorView({
         } else {
           setStreamingContent(fullReply.substring(0, currentIndex));
         }
-      }, 22);
+      }, 12);
     } catch (error) {
       setIsTyping(false);
+      setMessages((prev) => prev.filter((message) => message.id !== optimisticId));
+      setInputMessage(text.trim());
       warning("Không gửi được tin nhắn", error instanceof Error ? error.message : "Vui lòng thử lại.");
     }
   };
+
+  const visibleConversations = conversations.filter((conversation) =>
+    conversation.title.toLocaleLowerCase("vi").includes(conversationSearch.trim().toLocaleLowerCase("vi")),
+  );
 
   return (
     <div className={compact ? "ai-tutor-view ai-tutor-view-compact" : "ai-tutor-view"}>
@@ -371,7 +424,7 @@ export function AITutorView({
       {!compact && <div className="section-heading" style={{ margin: 0 }}>
         <div>
           <span className="eyebrow">MODULE 9: TRỢ LÝ HỌC TẬP THÔNG MINH (AI TUTOR)</span>
-          <h2>Hỏi đáp Bài học, Hướng dẫn Giải bài tập & Giải thích Code với EduMind AI</h2>
+          <h2>Hỏi đáp bài học và khóa học với EduMind</h2>
         </div>
       </div>}
 
@@ -380,8 +433,8 @@ export function AITutorView({
         className="ai-tutor-layout"
         style={{
           borderRadius: "14px",
-          border: "1px solid #e2e8f0",
-          background: "#ffffff",
+          border: "1px solid #E5E8F2",
+          background: "#FFFFFF",
           overflow: "hidden",
           boxShadow: "0 10px 30px rgba(0, 0, 0, 0.04)",
           gridTemplateColumns: compact ? "minmax(0, 1fr)" : undefined,
@@ -391,39 +444,40 @@ export function AITutorView({
         {!compact && <div
           className="ai-tutor-sidebar"
           style={{
-            background: "#f8fafc",
-            borderRight: "1px solid #e2e8f0",
+            background: "#F8F9FD",
+            borderRight: "1px solid #E5E8F2",
             display: "flex",
             flexDirection: "column",
             overflow: "hidden",
           }}
         >
           {/* New Chat Button */}
-          <div style={{ padding: "14px", borderBottom: "1px solid #e2e8f0" }}>
+          <div style={{ padding: "16px", borderBottom: "1px solid #E5E8F2", background: "#FFFFFF" }}>
             <button
               onClick={handleCreateNewConv}
               style={{
                 width: "100%",
-                padding: "9px 12px",
+                minHeight: "44px",
+                padding: "10px 14px",
                 borderRadius: "8px",
-                background: "#4f46e5",
-                color: "#ffffff",
+                background: "#5B4BC4",
+                color: "#FFFFFF",
                 border: "none",
-                fontSize: "12px",
+                fontSize: "14px",
                 fontWeight: 700,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 gap: "8px",
                 cursor: "pointer",
-                boxShadow: "0 2px 4px rgba(79, 70, 229, 0.2)",
+                boxShadow: "0 2px 4px rgba(91, 75, 196, 0.2)",
               }}
             >
               <Icon name="plus" size={14} /> Đoạn chat mới
             </button>
 
             {/* Tabs: Active vs Archived */}
-            <div style={{ display: "flex", marginTop: "10px", background: "#e2e8f0", borderRadius: "6px", padding: "2px" }}>
+            <div style={{ display: "flex", marginTop: "12px", background: "#E5E8F2", borderRadius: "8px", padding: "3px" }}>
               <button
                 onClick={() => {
                   stopCurrentResponse();
@@ -431,13 +485,14 @@ export function AITutorView({
                 }}
                 style={{
                   flex: 1,
-                  padding: "4px 8px",
-                  borderRadius: "5px",
+                  minHeight: "38px",
+                  padding: "7px 9px",
+                  borderRadius: "6px",
                   border: "none",
-                  fontSize: "11px",
+                  fontSize: "13px",
                   fontWeight: activeTab === "active" ? 700 : 500,
-                  background: activeTab === "active" ? "#ffffff" : "transparent",
-                  color: activeTab === "active" ? "#1e293b" : "#64748b",
+                  background: activeTab === "active" ? "#FFFFFF" : "transparent",
+                  color: activeTab === "active" ? "#2E3452" : "#667085",
                   cursor: "pointer",
                 }}
               >
@@ -450,29 +505,51 @@ export function AITutorView({
                 }}
                 style={{
                   flex: 1,
-                  padding: "4px 8px",
-                  borderRadius: "5px",
+                  minHeight: "38px",
+                  padding: "7px 9px",
+                  borderRadius: "6px",
                   border: "none",
-                  fontSize: "11px",
+                  fontSize: "13px",
                   fontWeight: activeTab === "archived" ? 700 : 500,
-                  background: activeTab === "archived" ? "#ffffff" : "transparent",
-                  color: activeTab === "archived" ? "#1e293b" : "#64748b",
+                  background: activeTab === "archived" ? "#FFFFFF" : "transparent",
+                  color: activeTab === "archived" ? "#2E3452" : "#667085",
                   cursor: "pointer",
                 }}
               >
                 Lưu trữ ({archivedConversationCount})
               </button>
             </div>
+            <input
+              type="search"
+              aria-label="Tìm cuộc trò chuyện cũ"
+              placeholder="Tìm theo tiêu đề cuộc trò chuyện..."
+              value={conversationSearch}
+              onChange={(event) => setConversationSearch(event.target.value)}
+              style={{
+                width: "100%",
+                minHeight: "42px",
+                marginTop: "10px",
+                padding: "9px 12px",
+                border: "1px solid #DCE1ED",
+                borderRadius: "9px",
+                background: "#FAFBFF",
+                color: "#2E3452",
+                fontSize: "13px",
+                outlineColor: "#7668DE",
+              }}
+            />
           </div>
 
           {/* Conversations List */}
-          <div style={{ flex: 1, overflowY: "auto", padding: "10px", display: "flex", flexDirection: "column", gap: "6px" }}>
-            {conversations.length === 0 ? (
-              <div style={{ padding: "30px 10px", textAlign: "center", color: "#94a3b8", fontSize: "11.5px" }}>
-                {activeTab === "active" ? "Chưa có cuộc trò chuyện nào." : "Kho lưu trữ trống."}
+          <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "12px", display: "flex", flexDirection: "column", gap: "8px" }}>
+            {visibleConversations.length === 0 ? (
+              <div style={{ padding: "30px 14px", textAlign: "center", color: "#7C879D", fontSize: "13px", lineHeight: 1.5 }}>
+                {conversations.length === 0
+                  ? activeTab === "active" ? "Chưa có cuộc trò chuyện nào." : "Kho lưu trữ trống."
+                  : "Không tìm thấy cuộc trò chuyện phù hợp."}
               </div>
             ) : (
-              conversations.map((c) => {
+              visibleConversations.map((c) => {
                 const isSelected = activeConv?.id === c.id;
                 const isEditing = editingConvId === c.id;
 
@@ -486,15 +563,15 @@ export function AITutorView({
                       }
                     }}
                     style={{
-                      padding: "10px 12px",
-                      borderRadius: "8px",
-                      background: isSelected ? "#eef2ff" : "#ffffff",
-                      border: isSelected ? "1.5px solid #6366f1" : "1px solid #e2e8f0",
-                      color: isSelected ? "#3730a3" : "#334155",
+                      padding: "13px 13px",
+                      borderRadius: "11px",
+                      background: isSelected ? "#EEEAFE" : "#FFFFFF",
+                      border: isSelected ? "1.5px solid #6559DD" : "1px solid #E5E8F2",
+                      color: isSelected ? "#4338CA" : "#46516B",
                       cursor: "pointer",
                       display: "flex",
                       flexDirection: "column",
-                      gap: "4px",
+                      gap: "6px",
                       transition: "all 0.15s ease",
                     }}
                   >
@@ -513,15 +590,15 @@ export function AITutorView({
                             flex: 1,
                             padding: "4px 8px",
                             borderRadius: "4px",
-                            border: "1px solid #6366f1",
-                            fontSize: "11.5px",
+                            border: "1px solid #6559DD",
+                            fontSize: "12.5px",
                             outline: "none",
                           }}
                         />
                         <button
                           onClick={(e) => handleSaveRename(c.id, e)}
                           title="Lưu tên mới"
-                          style={{ background: "#4f46e5", color: "#fff", border: "none", borderRadius: "4px", padding: "4px 6px", cursor: "pointer" }}
+                          style={{ background: "#5B4BC4", color: "#FFFFFF", border: "none", borderRadius: "4px", padding: "4px 6px", cursor: "pointer" }}
                         >
                           <Icon name="check" size={11} />
                         </button>
@@ -531,7 +608,7 @@ export function AITutorView({
                             setEditingConvId(null);
                           }}
                           title="Hủy"
-                          style={{ background: "#f1f5f9", color: "#64748b", border: "none", borderRadius: "4px", padding: "4px 6px", cursor: "pointer" }}
+                          style={{ background: "#F3F5FB", color: "#667085", border: "none", borderRadius: "4px", padding: "4px 6px", cursor: "pointer" }}
                         >
                           <Icon name="x" size={11} />
                         </button>
@@ -543,10 +620,13 @@ export function AITutorView({
                             <Icon name="messageSquare" size={13} className={isSelected ? "text-indigo-600" : "text-slate-400"} />
                             <strong
                               style={{
-                                fontSize: "11.5px",
+                                fontSize: "14px",
+                                lineHeight: 1.35,
                                 overflow: "hidden",
                                 textOverflow: "ellipsis",
-                                whiteSpace: "nowrap",
+                                display: "-webkit-box",
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: "vertical",
                               }}
                             >
                               {c.title}
@@ -558,28 +638,28 @@ export function AITutorView({
                             <button
                               onClick={(e) => handleStartRename(c, e)}
                               title="Đổi tên cuộc trò chuyện"
-                              style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", padding: "3px" }}
+                              style={{ width: "30px", height: "30px", display: "grid", placeItems: "center", background: "none", border: "none", borderRadius: "7px", color: "#667085", cursor: "pointer", padding: "4px" }}
                             >
-                              <Icon name="edit" size={11} />
+                              <Icon name="edit" size={14} />
                             </button>
                             <button
                               onClick={(e) => handleToggleArchive(c.id, e)}
                               title={c.isArchived ? "Khôi phục khỏi lưu trữ" : "Lưu trữ cuộc trò chuyện"}
-                              style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", padding: "3px" }}
+                              style={{ width: "30px", height: "30px", display: "grid", placeItems: "center", background: "none", border: "none", borderRadius: "7px", color: "#667085", cursor: "pointer", padding: "4px" }}
                             >
-                              <Icon name="archive" size={11} />
+                              <Icon name="archive" size={14} />
                             </button>
                             <button
                               onClick={(e) => handleDeleteConv(c.id, e)}
                               title="Xóa cuộc trò chuyện"
-                              style={{ background: "none", border: "none", color: "#ef4444", cursor: "pointer", padding: "3px" }}
+                              style={{ width: "30px", height: "30px", display: "grid", placeItems: "center", background: "none", border: "none", borderRadius: "7px", color: "#ef4444", cursor: "pointer", padding: "4px" }}
                             >
-                              <Icon name="trash" size={11} />
+                              <Icon name="trash" size={14} />
                             </button>
                           </div>
                         </div>
 
-                        <span style={{ fontSize: "9.5px", color: "#94a3b8" }}>
+                        <span style={{ fontSize: "11.5px", color: "#7C879D" }}>
                           Cập nhật: {new Date(c.updatedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} · {new Date(c.updatedAt).toLocaleDateString("vi-VN")}
                         </span>
                       </>
@@ -598,11 +678,12 @@ export function AITutorView({
             <div
               style={{
                 padding: compact ? "10px 12px" : "12px 20px",
-                borderBottom: "1px solid #f1f5f9",
+                borderBottom: "1px solid #F3F5FB",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                background: "#ffffff",
+                background: "#FFFFFF",
+                position: "relative",
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
@@ -611,46 +692,46 @@ export function AITutorView({
                     width: "32px",
                     height: "32px",
                     borderRadius: "50%",
-                    background: "linear-gradient(135deg, #4f46e5, #7c3aed)",
-                    color: "#fff",
+                    background: "linear-gradient(135deg, #5B4BC4, #8B5CF6)",
+                    color: "#FFFFFF",
                     display: "grid",
                     placeItems: "center",
-                    boxShadow: "0 2px 6px rgba(79, 70, 229, 0.3)",
+                    boxShadow: "0 2px 6px rgba(91, 75, 196, 0.3)",
                   }}
                 >
                   <Icon name="sparkles" size={16} />
                 </div>
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <strong style={{ fontSize: compact ? "12px" : "13.5px", color: "#1e293b" }}>{compact ? "Trợ lý học tập AI" : activeConv.title}</strong>
+                    <strong style={{ fontSize: compact ? "12px" : "13.5px", color: "#2E3452" }}>Trợ lý học tập EduMind</strong>
                     {activeConv.isArchived && (
-                      <span style={{ padding: "1px 6px", borderRadius: "4px", background: "#fef3c7", color: "#b45309", fontSize: "9px", fontWeight: 700 }}>
+                      <span style={{ padding: "1px 6px", borderRadius: "4px", background: "#fef3c7", color: "#b45309", fontSize: "10px", fontWeight: 700 }}>
                         ĐÃ LƯU TRỮ
                       </span>
                     )}
                   </div>
-                  <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "10px", color: "#0e7490", fontWeight: 600 }}>
-                    <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#06b6d4", display: "inline-block" }} />
-                    {compact ? activeConv.title : `Đang kết nối mô hình: ${runtimeModelLabel} · RAG & Lịch sử đồng bộ`}
+                  <span style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "11px", color: "#667085", fontWeight: 500 }}>
+                    {activeConv.courseId
+                      ? `Ngữ cảnh: ${contextCourses.find((course) => course.id === activeConv.courseId)?.title || activeConv.title} · ${activeConv.contextMode === "course_only" ? "Chỉ nội dung khóa" : "Ưu tiên khóa + kiến thức chung"}`
+                      : "Hỏi đáp trong EduMind"}
                   </span>
                 </div>
               </div>
 
               {/* History protection note (No edit rule compliance) */}
-              {compact ? (
-                <div style={{ display: "flex", alignItems: "center", gap: "4px", flexShrink: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "4px", flexShrink: 0 }}>
+                  {compact ? (
                   <button type="button" aria-label="Bắt đầu cuộc trò chuyện mới" title="Cuộc trò chuyện mới" onClick={handleCreateNewConv} style={widgetHeaderButtonStyle}>
                     <Icon name="plus" size={15} />
                   </button>
+                  ) : null}
                   {onClose && <button type="button" aria-label="Đóng khung chat" title="Đóng khung chat" onClick={onClose} style={widgetHeaderButtonStyle}>
                     <Icon name="x" size={15} />
                   </button>}
-                </div>
-              ) : (
-                <div className="ai-tutor-history-note" style={{ fontSize: "10.5px", color: "#64748b", background: "#f8fafc", padding: "4px 8px", borderRadius: "6px", border: "1px solid #e2e8f0" }}>
+                  {!compact && <div className="ai-tutor-history-note" style={{ fontSize: "11.5px", color: "#667085", background: "#F8F9FD", padding: "4px 8px", borderRadius: "6px", border: "1px solid #E5E8F2" }}>
                   🔒 Tin nhắn đã gửi được bảo lưu nguyên trạng lịch sử
-                </div>
-              )}
+                  </div>}
+              </div>
             </div>
 
             {/* Messages Body */}
@@ -662,7 +743,7 @@ export function AITutorView({
                 display: "flex",
                 flexDirection: "column",
                 gap: compact ? "12px" : "16px",
-                background: "#f8fafc",
+                background: "#F8F9FD",
               }}
             >
               {messages.map((msg) => {
@@ -678,7 +759,7 @@ export function AITutorView({
                       alignSelf: isUser ? "flex-end" : "flex-start",
                     }}
                   >
-                    <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px", fontSize: "10px", color: "#94a3b8" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px", fontSize: "11px", color: "#8E98AC" }}>
                       <span>{isUser ? currentUser.name : "EduMind AI Tutor"}</span>
                       <span>·</span>
                       <span>{new Date(msg.timestamp).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</span>
@@ -688,11 +769,11 @@ export function AITutorView({
                       style={{
                         padding: "12px 16px",
                         borderRadius: isUser ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
-                        background: isUser ? "#4f46e5" : "#ffffff",
-                        color: isUser ? "#ffffff" : "#1e293b",
-                        border: isUser ? "none" : "1px solid #e2e8f0",
+                        background: isUser ? "#5B4BC4" : "#FFFFFF",
+                        color: isUser ? "#FFFFFF" : "#2E3452",
+                        border: isUser ? "none" : "1px solid #E5E8F2",
                         boxShadow: "0 2px 6px rgba(0, 0, 0, 0.03)",
-                        fontSize: "12.5px",
+                        fontSize: "13.5px",
                         lineHeight: "1.6",
                         whiteSpace: "pre-wrap",
                       }}
@@ -700,31 +781,6 @@ export function AITutorView({
                       {renderMessageContent(msg.content)}
                     </div>
 
-                    {/* AI Suggestions Chips (Without Edit button on message) */}
-                    {!isUser && msg.suggestions && msg.suggestions.length > 0 && (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "8px" }}>
-                        {msg.suggestions.map((sug, idx) => (
-                          <button
-                            key={idx}
-                            disabled={activeConv.isArchived || isStreaming || isTyping}
-                            onClick={() => handleSend(sug)}
-                            style={{
-                              padding: "4px 10px",
-                              borderRadius: "16px",
-                              background: "#e0e7ff",
-                              color: "#4338ca",
-                              border: "1px solid #c7d2fe",
-                              fontSize: "10.5px",
-                              fontWeight: 600,
-                              cursor: activeConv.isArchived || isStreaming || isTyping ? "not-allowed" : "pointer",
-                              transition: "all 0.15s ease",
-                            }}
-                          >
-                            💡 {sug}
-                          </button>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 );
               })}
@@ -740,7 +796,7 @@ export function AITutorView({
                     alignSelf: "flex-start",
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px", fontSize: "10px", color: "#6366f1", fontWeight: 700 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px", fontSize: "11px", color: "#6559DD", fontWeight: 700 }}>
                     <Icon name="sparkles" size={12} />
                     <span>EduMind AI đang truyền dữ liệu trực tiếp...</span>
                   </div>
@@ -748,11 +804,11 @@ export function AITutorView({
                     style={{
                       padding: "12px 16px",
                       borderRadius: "16px 16px 16px 4px",
-                      background: "#ffffff",
-                      color: "#1e293b",
-                      border: "1.5px solid #818cf8",
-                      boxShadow: "0 4px 12px rgba(99, 102, 241, 0.08)",
-                      fontSize: "12.5px",
+                      background: "#FFFFFF",
+                      color: "#2E3452",
+                      border: "1.5px solid #A796F4",
+                      boxShadow: "0 4px 12px rgba(91, 75, 196, 0.08)",
+                      fontSize: "13.5px",
                       lineHeight: "1.6",
                       whiteSpace: "pre-wrap",
                     }}
@@ -763,7 +819,7 @@ export function AITutorView({
                         display: "inline-block",
                         width: "8px",
                         height: "14px",
-                        background: "#4f46e5",
+                        background: "#5B4BC4",
                         marginLeft: "4px",
                         verticalAlign: "middle",
                         animation: "pulse 0.8s infinite",
@@ -782,11 +838,11 @@ export function AITutorView({
                     gap: "8px",
                     padding: "8px 14px",
                     borderRadius: "16px",
-                    background: "#ffffff",
-                    border: "1px solid #e2e8f0",
+                    background: "#FFFFFF",
+                    border: "1px solid #E5E8F2",
                     width: "fit-content",
-                    fontSize: "11px",
-                    color: "#64748b",
+                    fontSize: "12px",
+                    color: "#667085",
                   }}
                 >
                   <Icon name="sparkles" size={14} className="text-indigo-600 animate-spin" />
@@ -801,13 +857,52 @@ export function AITutorView({
             <div
               style={{
                 padding: compact ? "10px 10px" : "14px 20px",
-                borderTop: "1px solid #f1f5f9",
-                background: "#ffffff",
+                borderTop: "1px solid #F3F5FB",
+                background: "#FFFFFF",
                 display: "flex",
                 gap: compact ? "6px" : "10px",
                 alignItems: "center",
+                position: "relative",
               }}
             >
+              <button
+                type="button"
+                aria-label="Chọn khóa học hoặc lớp làm ngữ cảnh"
+                aria-expanded={isContextMenuOpen}
+                title={activeConv.courseId ? "Đổi khóa học hoặc lớp" : "Chọn khóa học hoặc lớp"}
+                onClick={() => void handleOpenContextMenu()}
+                style={contextToggleButtonStyle}
+              >
+                <Icon name="menu" size={17} />
+              </button>
+              {isContextMenuOpen && (
+                <div style={{ position: "absolute", zIndex: 20, bottom: "calc(100% + 8px)", left: compact ? "8px" : "20px", width: "min(320px, calc(100vw - 48px))", maxHeight: "min(360px, 55vh)", overflowY: "auto", padding: "8px", border: "1px solid #E5E8F2", borderRadius: "12px", background: "#FFFFFF", boxShadow: "0 12px 30px rgba(31, 35, 68, .16)" }}>
+                  <div style={{ padding: "8px 10px 10px", color: "#667085", fontSize: "11px", fontWeight: 700 }}>CHỌN NGỮ CẢNH TRÒ CHUYỆN</div>
+                  <button type="button" onClick={() => void handleChooseContext()} style={contextMenuItemStyle}>
+                    <Icon name="messageSquare" size={15} />
+                    <span><strong>Hỏi đáp chung</strong><small style={contextMenuDescriptionStyle}>Các chức năng và nội dung chung trong EduMind</small></span>
+                  </button>
+                  <div style={{ margin: "6px 10px", borderTop: "1px solid #EEF0F6" }} />
+                  <div style={{ padding: "4px 10px 6px", color: "#667085", fontSize: "11px", fontWeight: 700 }}>CÁCH AI TRẢ LỜI KHI CHỌN KHÓA</div>
+                  <button type="button" onClick={() => setSelectedContextMode("course_plus_general")} style={{ ...contextModeOptionStyle, borderColor: selectedContextMode === "course_plus_general" ? "#6B5BD2" : "#E5E8F2", background: selectedContextMode === "course_plus_general" ? "#F4F1FF" : "#FFFFFF" }}>
+                    <span><strong>Ưu tiên nội dung khóa</strong><small style={contextMenuDescriptionStyle}>Bổ sung kiến thức chung nếu bài giảng chưa đủ</small></span>
+                  </button>
+                  <button type="button" onClick={() => setSelectedContextMode("course_only")} style={{ ...contextModeOptionStyle, borderColor: selectedContextMode === "course_only" ? "#6B5BD2" : "#E5E8F2", background: selectedContextMode === "course_only" ? "#F4F1FF" : "#FFFFFF" }}>
+                    <span><strong>Chỉ dùng nội dung khóa</strong><small style={contextMenuDescriptionStyle}>Báo rõ khi bài giảng chưa có câu trả lời</small></span>
+                  </button>
+                  <div style={{ margin: "8px 10px", borderTop: "1px solid #EEF0F6" }} />
+                  {isLoadingContextCourses ? (
+                    <div style={{ padding: "12px 10px", color: "#667085", fontSize: "12px" }}>Đang tải các lớp đã tham gia…</div>
+                  ) : contextCourses.length ? contextCourses.map((course) => (
+                    <button key={course.id} type="button" onClick={() => void handleChooseContext(course)} style={contextMenuItemStyle}>
+                      <Icon name="book" size={15} />
+                      <span><strong>{course.title}</strong><small style={contextMenuDescriptionStyle}>{course.subjectName} · {course.teacherName}</small></span>
+                    </button>
+                  )) : (
+                    <div style={{ padding: "12px 10px", color: "#667085", fontSize: "12px" }}>Bạn chưa tham gia khóa học hoặc lớp nào.</div>
+                  )}
+                </div>
+              )}
               <input
                 type="text"
                 disabled={activeConv.isArchived || isStreaming || isTyping}
@@ -827,10 +922,10 @@ export function AITutorView({
                   flex: 1,
                   padding: compact ? "9px 12px" : "10px 18px",
                   borderRadius: "24px",
-                  border: "1px solid #cbd5e1",
-                  fontSize: "12.5px",
+                  border: "1px solid #E4E7F1",
+                  fontSize: "13.5px",
                   outline: "none",
-                  background: activeConv.isArchived || isStreaming || isTyping ? "#f8fafc" : "#ffffff",
+                  background: activeConv.isArchived || isStreaming || isTyping ? "#F8F9FD" : "#FFFFFF",
                 }}
               />
               <button
@@ -839,11 +934,11 @@ export function AITutorView({
                 style={{
                   padding: compact ? "9px 13px" : "10px 20px",
                   borderRadius: "24px",
-                  background: activeConv.isArchived || isStreaming || isTyping || !inputMessage.trim() ? "#cbd5e1" : "#4f46e5",
-                  color: "#ffffff",
+                  background: activeConv.isArchived || isStreaming || isTyping || !inputMessage.trim() ? "#E4E7F1" : "#5B4BC4",
+                  color: "#FFFFFF",
                   border: "none",
                   fontWeight: 700,
-                  fontSize: "12px",
+                  fontSize: "13px",
                   display: "flex",
                   alignItems: "center",
                   gap: "6px",
@@ -856,10 +951,10 @@ export function AITutorView({
             </div>
           </div>
         ) : (
-          <div style={{ display: "grid", placeItems: "center", alignContent: "center", gap: "12px", padding: "24px", color: "#64748b", textAlign: "center", fontSize: "12px" }}>
+          <div style={{ display: "grid", placeItems: "center", alignContent: "center", gap: "12px", padding: "24px", color: "#667085", textAlign: "center", fontSize: "13px" }}>
             <Icon name="sparkles" size={24} />
             <span>{compact ? "Bắt đầu trò chuyện với trợ lý học tập AI." : "Chọn một cuộc hội thoại hoặc bấm “Đoạn chat mới” để bắt đầu."}</span>
-            {compact && <button type="button" onClick={handleCreateNewConv} style={{ padding: "9px 14px", border: 0, borderRadius: "8px", background: "#4f46e5", color: "#fff", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>Bắt đầu trò chuyện</button>}
+            {compact && <button type="button" onClick={handleCreateNewConv} style={{ padding: "9px 14px", border: 0, borderRadius: "8px", background: "#5B4BC4", color: "#FFFFFF", fontSize: "13px", fontWeight: 700, cursor: "pointer" }}>Bắt đầu trò chuyện</button>}
           </div>
         )}
       </div>
@@ -872,9 +967,57 @@ const widgetHeaderButtonStyle: React.CSSProperties = {
   height: "30px",
   display: "grid",
   placeItems: "center",
-  border: "1px solid #e2e8f0",
+  border: "1px solid #E5E8F2",
   borderRadius: "8px",
-  background: "#ffffff",
-  color: "#475569",
+  background: "#FFFFFF",
+  color: "#667085",
+  cursor: "pointer",
+};
+
+const contextToggleButtonStyle: React.CSSProperties = {
+  width: "38px",
+  height: "38px",
+  flexShrink: 0,
+  display: "grid",
+  placeItems: "center",
+  border: "1px solid #E4E7F1",
+  borderRadius: "50%",
+  background: "#FFFFFF",
+  color: "#5B4BC4",
+  cursor: "pointer",
+};
+
+const contextMenuItemStyle: React.CSSProperties = {
+  display: "flex",
+  width: "100%",
+  alignItems: "flex-start",
+  gap: "10px",
+  padding: "10px",
+  border: 0,
+  borderRadius: "8px",
+  background: "transparent",
+  color: "#2E3452",
+  textAlign: "left",
+  cursor: "pointer",
+};
+
+const contextMenuDescriptionStyle: React.CSSProperties = {
+  display: "block",
+  marginTop: "3px",
+  color: "#667085",
+  fontSize: "11px",
+  fontWeight: 400,
+};
+
+const contextModeOptionStyle: React.CSSProperties = {
+  display: "block",
+  width: "100%",
+  marginBottom: "5px",
+  padding: "9px 10px",
+  border: "1px solid #E5E8F2",
+  borderRadius: "8px",
+  background: "#FFFFFF",
+  color: "#2E3452",
+  textAlign: "left",
   cursor: "pointer",
 };

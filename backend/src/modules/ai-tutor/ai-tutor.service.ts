@@ -23,7 +23,6 @@ export class AiTutorService {
       ocrEngine: config.ocrEngine || 'gemini-multimodal',
       serviceStatus: config.serviceStatus || 'healthy',
       dailyUsageCount: config.dailyUsageCount || 0,
-      dailyUsageLimit: config.dailyUsageLimit || 15000,
       updatedAt: config.updatedAt,
     };
   }
@@ -47,6 +46,9 @@ export class AiTutorService {
         id: createId('conv'),
         studentId: data.studentId,
         courseId: data.courseId ?? null,
+        contextMode: data.courseId
+          ? data.contextMode === 'course_only' ? 'course_only' : 'course_plus_general'
+          : 'general',
         title: data.title?.trim() || 'Cuộc trò chuyện mới với AI Tutor',
         isArchived: false,
       }),
@@ -87,8 +89,23 @@ export class AiTutorService {
   }
 
   async getMessages(conversationId: string) {
-    await this.getConversation(conversationId);
-    return this.messages.find({ where: { conversationId }, order: { createdAt: 'ASC' } });
+    const conversation = await this.getConversation(conversationId);
+    const messages = await this.messages.find({ where: { conversationId }, order: { createdAt: 'ASC' } });
+    const firstMessage = messages[0];
+
+    // Refresh previously stored greeting text so old chats no longer expose internal AI details.
+    if (firstMessage?.sender === 'assistant' && firstMessage.content.startsWith('Xin chào!')) {
+      const welcome = await this.aiEngine.generateWelcomeMessage(conversation.courseId);
+      if (firstMessage.content !== welcome.content || firstMessage.suggestions?.length) {
+        messages[0] = await this.messages.save({
+          ...firstMessage,
+          content: welcome.content,
+          suggestions: null,
+        });
+      }
+    }
+
+    return messages;
   }
 
   async sendMessage(conversationId: string, content: string) {
@@ -116,6 +133,7 @@ export class AiTutorService {
     const aiReply = await this.aiEngine.generateTutorReply({
       studentId: conversation.studentId,
       courseId: conversation.courseId,
+      contextMode: conversation.contextMode,
       conversationTitle: conversation.title,
       history: previousMessages.map((m) => ({ sender: m.sender, content: m.content })),
       userMessage: trimmedContent,

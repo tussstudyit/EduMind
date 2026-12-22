@@ -1,5 +1,6 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { access, mkdir, unlink, writeFile } from 'node:fs/promises';
 import { Repository } from 'typeorm';
 import { createId } from '../../common/create-id';
 import { AiConfigEntity } from '../admin/ai-config.entity';
@@ -8,10 +9,19 @@ import { AiEngineService } from '../ai-engine/ai-engine.service';
 import { QuestionEntity } from '../assessments/question.entity';
 import { LessonEntity } from '../lessons/lesson.entity';
 import { UserEntity } from '../users/user.entity';
+import { NotificationsService } from '../notifications/notifications.service';
 import { AiCorpusDocumentEntity } from './ai-corpus-document.entity';
 import { AiDatasetEntryEntity } from './ai-dataset-entry.entity';
 import { AiModelVersionEntity } from './ai-model-version.entity';
 import { AiTrainingJobEntity, AiTrainingLogEntry } from './ai-training-job.entity';
+import { AI_CORPUS_FILE_DIRECTORY, getAiCorpusFilePath, resolveSafeAiCorpusExtension } from './ai-corpus-file-storage';
+
+interface UploadedCorpusFile {
+  originalname: string;
+  mimetype: string;
+  size: number;
+  buffer: Buffer;
+}
 
 @Injectable()
 export class AiTrainingService {
@@ -23,8 +33,10 @@ export class AiTrainingService {
     @InjectRepository(AiConfigEntity) private readonly aiConfigs: Repository<AiConfigEntity>,
     @InjectRepository(LessonEntity) private readonly lessons: Repository<LessonEntity>,
     @InjectRepository(QuestionEntity) private readonly questions: Repository<QuestionEntity>,
+    @InjectRepository(UserEntity) private readonly users: Repository<UserEntity>,
     private readonly aiEngine: AiEngineService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // ==========================================================================
@@ -57,13 +69,24 @@ export class AiTrainingService {
       fileSize?: number;
       extractedText?: string;
     },
+    file?: UploadedCorpusFile,
   ) {
     const extracted = (data.extractedText || '').trim();
     const chunkCount = Math.max(1, Math.ceil((extracted.length || 400) / 500));
     const isStaff = user.role === 'admin' || user.role === 'teacher';
 
+    const documentId = data.id?.trim() || createId('corpus');
+    const existingDocument = await this.corpus.findOneBy({ id: documentId });
+    if (existingDocument && user.role === 'student' && existingDocument.uploaderId !== user.id) {
+      throw new ForbiddenException('Bạn không có quyền thay thế tài liệu này.');
+    }
+    const fileName = file?.originalname || data.fileName.trim();
+    const storedFilePath = file ? getAiCorpusFilePath(documentId, fileName) : null;
+    if (file && (!storedFilePath || !resolveSafeAiCorpusExtension(fileName))) {
+      throw new BadRequestException('Chỉ nhận tệp PDF, DOC hoặc DOCX.');
+    }
     const doc = this.corpus.create({
-      id: data.id?.trim() || createId('corpus'),
+      id: documentId,
       uploaderId: user.id,
       uploaderName: user.name || 'Học viên EduMind',
       uploaderRole: user.role,
@@ -71,9 +94,9 @@ export class AiTrainingService {
       description: data.description?.trim() || '',
       subject: data.subject.trim() || 'Tổng hợp',
       category: data.category?.trim() || 'Ghi chú học tập',
-      fileName: data.fileName.trim(),
-      mimeType: data.mimeType || 'application/octet-stream',
-      fileSize: Number(data.fileSize) || 0,
+      fileName,
+      mimeType: file?.mimetype || data.mimeType || 'application/octet-stream',
+      fileSize: file?.size || Number(data.fileSize) || 0,
       extractedText:
         extracted ||
         `Tài liệu học tập: ${data.title.trim()} (${data.subject.trim()}). ${data.description?.trim() || ''}`,
@@ -84,7 +107,33 @@ export class AiTrainingService {
       includedInTraining: isStaff,
     });
 
-    const saved = await this.corpus.save(doc);
+    if (file && storedFilePath) {
+      await mkdir(AI_CORPUS_FILE_DIRECTORY, { recursive: true });
+      await writeFile(storedFilePath, file.buffer);
+    }
+
+    let saved: AiCorpusDocumentEntity;
+    try {
+      saved = await this.corpus.save(doc);
+    } catch (error) {
+      if (file && storedFilePath) await unlink(storedFilePath).catch(() => undefined);
+      throw error;
+    }
+
+    if (user.role === 'student' && !existingDocument) {
+      const admins = await this.users.find({ where: { role: 'admin', status: 'active' } });
+      await Promise.allSettled(
+        admins.map((admin) =>
+          this.notifications.create({
+            userId: admin.id,
+            title: 'Tài liệu mới chờ duyệt',
+            message: `${saved.uploaderName} đã gửi “${saved.title}” (${saved.subject}) vào Kho AI. Vui lòng kiểm tra tài liệu trước khi đưa vào sử dụng.`,
+            type: 'warning',
+            link: `admin_ai_corpus:${saved.id}`,
+          }),
+        ),
+      );
+    }
 
     // Nếu là tài liệu của giảng viên/admin, tự động trích xuất cặp Q&A vào dataset
     if (isStaff) {
@@ -92,6 +141,23 @@ export class AiTrainingService {
     }
 
     return saved;
+  }
+
+  async getCorpusFile(user: UserEntity, id: string) {
+    const document = await this.corpus.findOneBy({ id });
+    if (!document) throw new NotFoundException('Không tìm thấy tài liệu trong kho dữ liệu.');
+    if (user.role === 'student' && document.uploaderId !== user.id) {
+      throw new ForbiddenException('Bạn không có quyền xem tệp gốc này.');
+    }
+
+    const filePath = getAiCorpusFilePath(document.id, document.fileName);
+    if (!filePath) throw new NotFoundException('Bản gốc của tài liệu chưa được lưu trên máy chủ.');
+    try {
+      await access(filePath);
+    } catch {
+      throw new NotFoundException('Bản gốc của tài liệu chưa được lưu trên máy chủ.');
+    }
+    return { document, filePath };
   }
 
   async reviewCorpusDocument(
@@ -144,6 +210,8 @@ export class AiTrainingService {
       throw new ForbiddenException('Bạn không có quyền xóa tài liệu này.');
     }
     await this.corpus.remove(doc);
+    const filePath = getAiCorpusFilePath(doc.id, doc.fileName);
+    if (filePath) await unlink(filePath).catch(() => undefined);
     return { deleted: true };
   }
 

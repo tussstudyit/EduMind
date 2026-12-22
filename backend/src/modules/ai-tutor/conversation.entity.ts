@@ -1,5 +1,7 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 
+export type ConversationContextMode = 'course_only' | 'course_plus_general' | 'general';
+
 @Entity('conversations')
 @Index(['studentId', 'isArchived'])
 export class ConversationEntity {
@@ -11,6 +13,9 @@ export class ConversationEntity {
 
   @Column({ type: 'varchar', length: 64, nullable: true })
   courseId: string | null;
+
+  @Column({ type: 'varchar', length: 32, default: 'general' })
+  contextMode: ConversationContextMode;
 
   @Column({ type: 'varchar', length: 200, default: 'Cuộc trò chuyện mới với AI Tutor' })
   title: string;

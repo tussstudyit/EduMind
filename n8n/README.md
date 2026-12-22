@@ -18,3 +18,17 @@ The destination is the active user's registered email supplied by the backend. T
 The application does not email or expose a generated password. SMTP credentials remain stored encrypted by n8n. Keep the root `.env` private; it holds the webhook shared secret and n8n encryption key. If you change the webhook secret, update the n8n Header Auth credential to the same value and recreate the backend container.
 
 `N8N_SECURE_COOKIE=false` is set for local HTTP development on `localhost`. Use HTTPS and secure cookies before exposing n8n on a public network.
+
+## Text LLM inference
+
+The active workflow **EduMind - LLM Inference** routes text generation through an authenticated webhook and n8n's **Basic LLM Chain** with the **Ollama Chat Model**. In Docker, the Ollama credential uses `http://ollama:11434`; the current model is `qwen2.5:3b`.
+
+- Webhook: `POST /webhook/edumind-llm-inference`
+- Header Auth header: `X-EduMind-LLM-Secret`; value must match `N8N_LLM_WEBHOOK_SECRET` in the repository root `.env`.
+- Backend URL: `http://n8n:5678/webhook/edumind-llm-inference` (internal Docker network).
+- Request fields: `prompt`, `systemInstruction`, `model`, `maxTokens`, and `temperature`.
+- Response fields: `text` and `model`.
+
+When the Admin AI provider is set to `ollama`, shared text generation (AI Tutor and question/exam generation or editing) goes through this n8n workflow. If n8n is unavailable or rejects the request, the backend reports the LLM call as failed instead of bypassing n8n and calling Ollama directly. Image-specific OCR processing remains on its configured OCR path.
+
+For a fresh n8n data volume, import `n8n/workflows/llm-inference.json`, create a Header Auth credential using `X-EduMind-LLM-Secret` and the matching `.env` value, create an Ollama credential with base URL `http://ollama:11434`, and attach them to the Webhook and Ollama Chat Model nodes. The JSON export intentionally omits credential references and values.

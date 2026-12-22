@@ -8,6 +8,7 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { apiClient } from "@/services/apiClient";
+import { courseDataService } from "@/services/courseDataService";
 import { Course, Enrollment, QuizAttempt, Recommendation, StudentProgress } from "@/types";
 import { Icon } from "@/components/ui/Icons";
 
@@ -34,7 +35,7 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
   useEffect(() => {
     let mounted = true;
     Promise.all([
-      apiClient.getCourses().catch(() => []),
+      courseDataService.getCourses().catch(() => []),
       isAuthenticated ? apiClient.getEnrollments().catch(() => []) : Promise.resolve([]),
       isAuthenticated ? apiClient.getAllProgress().catch(() => []) : Promise.resolve([]),
       isAuthenticated ? apiClient.getAttempts().catch(() => []) : Promise.resolve([]),
@@ -131,8 +132,8 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
           style={{
             padding: "16px 20px",
             borderRadius: "12px",
-            background: "linear-gradient(90deg, #eff6ff, #f5f3ff)",
-            border: "1.5px solid #dbeafe",
+            background: "linear-gradient(90deg, #F0F5FF, #F7F4FC)",
+            border: "1.5px solid #DDEBFA",
             display: "flex",
             flexDirection: "column",
             gap: "12px",
@@ -145,8 +146,8 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
                   width: "32px",
                   height: "32px",
                   borderRadius: "8px",
-                  background: "#4f46e5",
-                  color: "#fff",
+                  background: "#5B4BC4",
+                  color: "#FFFFFF",
                   display: "grid",
                   placeItems: "center",
                 }}
@@ -154,10 +155,10 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
                 <Icon name="sparkles" size={16} />
               </div>
               <div>
-                <span style={{ fontSize: "9.5px", fontWeight: 800, color: "#4f46e5", letterSpacing: "0.5px" }}>
+                <span style={{ fontSize: "10.5px", fontWeight: 800, color: "#5B4BC4", letterSpacing: "0.5px" }}>
                   GỢI Ý HỌC TẬP TỪ AI (ADAPTIVE LEARNING)
                 </span>
-                <strong style={{ display: "block", fontSize: "13.5px", color: "#1e293b" }}>
+                <strong style={{ display: "block", fontSize: "14px", color: "#2E3452" }}>
                   {recommendations[0].title}
                 </strong>
               </div>
@@ -168,8 +169,8 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
               style={{
                 background: "none",
                 border: "none",
-                color: "#4f46e5",
-                fontSize: "11px",
+                color: "#5B4BC4",
+                fontSize: "12px",
                 fontWeight: 700,
                 cursor: "pointer",
                 display: "flex",
@@ -181,12 +182,12 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
             </button>
           </div>
 
-          <p style={{ margin: 0, fontSize: "12px", color: "#64748b", lineHeight: "1.5" }}>
+          <p style={{ margin: 0, fontSize: "13px", color: "#667085", lineHeight: "1.5" }}>
             {recommendations[0].description}
           </p>
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "6px" }}>
-            <div style={{ fontSize: "10.5px", color: "#6366f1", fontWeight: 700 }}>
+            <div style={{ fontSize: "11.5px", color: "#6559DD", fontWeight: 700 }}>
               ✦ {recommendations[0].reason || "Dựa trên tiến độ học tập thực tế của bạn"}
             </div>
 
@@ -201,10 +202,10 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
                 style={{
                   padding: "6px 14px",
                   borderRadius: "6px",
-                  background: "#4f46e5",
-                  color: "#fff",
+                  background: "#5B4BC4",
+                  color: "#FFFFFF",
                   border: "none",
-                  fontSize: "11px",
+                  fontSize: "12px",
                   fontWeight: 700,
                   cursor: "pointer",
                   display: "flex",
@@ -222,10 +223,10 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
                   style={{
                     padding: "6px 10px",
                     borderRadius: "6px",
-                    background: "#ffffff",
-                    border: "1px solid #cbd5e1",
-                    color: "#475569",
-                    fontSize: "11px",
+                    background: "#FFFFFF",
+                    border: "1px solid #E4E7F1",
+                    color: "#667085",
+                    fontSize: "12px",
                     fontWeight: 600,
                     cursor: "pointer",
                     display: "flex",
@@ -246,7 +247,7 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
                   background: "#fee2e2",
                   border: "1px solid #fecaca",
                   color: "#dc2626",
-                  fontSize: "11px",
+                  fontSize: "12px",
                   fontWeight: 600,
                   cursor: "pointer",
                 }}
@@ -405,10 +406,10 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
                 );
               })}
               {enrollments.length === 0 && (
-                <div style={{ gridColumn: "1 / -1", padding: "28px 20px", border: "1px dashed #cbd5e1", borderRadius: 12, background: "#fff", textAlign: "center" }}>
-                  <strong style={{ color: "#334155", fontSize: 13 }}>Bạn chưa tham gia lớp học nào</strong>
-                  <p style={{ margin: "6px 0 12px", color: "#64748b", fontSize: 12 }}>Xem giảng viên và các lớp đang mở để bắt đầu học.</p>
-                  <button type="button" onClick={() => onNavigate("student_courses")} style={{ padding: "8px 12px", border: 0, borderRadius: 8, background: "#4f46e5", color: "#fff", fontWeight: 700, cursor: "pointer" }}>Tìm lớp học</button>
+                <div style={{ gridColumn: "1 / -1", padding: "28px 20px", border: "1px dashed #E4E7F1", borderRadius: 12, background: "#FFFFFF", textAlign: "center" }}>
+                  <strong style={{ color: "#46516B", fontSize: 14 }}>Bạn chưa tham gia lớp học nào</strong>
+                  <p style={{ margin: "6px 0 12px", color: "#667085", fontSize: 13 }}>Xem giảng viên và các lớp đang mở để bắt đầu học.</p>
+                  <button type="button" onClick={() => onNavigate("student_courses")} style={{ padding: "8px 12px", border: 0, borderRadius: 8, background: "#5B4BC4", color: "#FFFFFF", fontWeight: 700, cursor: "pointer" }}>Tìm lớp học</button>
                 </div>
               )}
             </div>
@@ -421,7 +422,7 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
                 <span className="eyebrow">THÓI QUEN HỌC TẬP</span>
                 <h2>Hoạt động tuần này</h2>
               </div>
-              <span style={{ fontSize: "11px", color: "#64748b" }}>7 ngày gần nhất</span>
+              <span style={{ fontSize: "12px", color: "#667085" }}>7 ngày gần nhất</span>
             </div>
             <div className="activity-summary">
               <strong>{formatStudyDuration(totalMinutesStudied)}</strong>
@@ -466,7 +467,7 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
             </div>
 
             {enrollments.length === 0 ? (
-              <div style={{ padding: "18px 12px", textAlign: "center", color: "#94a3b8", fontSize: "12px", lineHeight: 1.5 }}>
+              <div style={{ padding: "18px 12px", textAlign: "center", color: "#8E98AC", fontSize: "13px", lineHeight: 1.5 }}>
                 Chưa có lịch học hôm nay. Hãy ghi danh lớp học trong mục <strong>Lớp học &amp; Giảng viên</strong> để bắt đầu lộ trình.
               </div>
             ) : (
@@ -546,13 +547,13 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
               <span>Gợi ý:</span>
               <button
                 onClick={() => onNavigate("student_tutor")}
-                style={{ background: "none", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "10px", color: "#fff", fontSize: "10px", padding: "2px 8px", cursor: "pointer" }}
+                style={{ background: "none", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "10px", color: "#FFFFFF", fontSize: "11px", padding: "2px 8px", cursor: "pointer" }}
               >
                 Hỏi đáp bài giảng
               </button>
               <button
                 onClick={() => onNavigate("student_ocr")}
-                style={{ background: "none", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "10px", color: "#fff", fontSize: "10px", padding: "2px 8px", cursor: "pointer" }}
+                style={{ background: "none", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "10px", color: "#FFFFFF", fontSize: "11px", padding: "2px 8px", cursor: "pointer" }}
               >
                 Quét bài tập OCR
               </button>

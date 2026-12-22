@@ -139,12 +139,12 @@ export function GradingCenter() {
             style={{
               padding: "6px 14px",
               borderRadius: "6px",
-              fontSize: "11px",
+              fontSize: "12px",
               fontWeight: 700,
               cursor: "pointer",
-              border: filterStatus === tab.id ? "1px solid #4f46e5" : "1px solid #e2e8f0",
-              background: filterStatus === tab.id ? "#e0e7ff" : "#ffffff",
-              color: filterStatus === tab.id ? "#3730a3" : "#64748b",
+              border: filterStatus === tab.id ? "1px solid #5B4BC4" : "1px solid #E5E8F2",
+              background: filterStatus === tab.id ? "#EEEAFE" : "#FFFFFF",
+              color: filterStatus === tab.id ? "#4338CA" : "#667085",
             }}
           >
             {tab.label}
@@ -155,15 +155,15 @@ export function GradingCenter() {
       {/* Table of submissions */}
       <div
         style={{
-          background: "#ffffff",
+          background: "#FFFFFF",
           borderRadius: "10px",
-          border: "1px solid #e2e8f0",
+          border: "1px solid #E5E8F2",
           overflow: "hidden",
         }}
       >
-        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "12px" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
           <thead>
-            <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0", color: "#64748b" }}>
+            <tr style={{ background: "#F8F9FD", borderBottom: "1px solid #E5E8F2", color: "#667085" }}>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Học viên</th>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Bài kiểm tra</th>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Tệp bài làm</th>
@@ -176,13 +176,13 @@ export function GradingCenter() {
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={7} style={{ padding: "30px", textAlign: "center", color: "#94a3b8" }}>
+                <td colSpan={7} style={{ padding: "30px", textAlign: "center", color: "#8E98AC" }}>
                   Đang tải danh sách bài nộp...
                 </td>
               </tr>
             ) : filtered.length === 0 ? (
               <tr>
-                <td colSpan={7} style={{ padding: "30px", textAlign: "center", color: "#94a3b8" }}>
+                <td colSpan={7} style={{ padding: "30px", textAlign: "center", color: "#8E98AC" }}>
                   Chưa có bài làm nào của học viên trong mục này.
                 </td>
               </tr>
@@ -190,7 +190,7 @@ export function GradingCenter() {
               filtered.map((att) => {
                 const uploadedFilesCount = att.answers.filter((a) => a.attachmentName).length;
                 return (
-                  <tr key={att.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                  <tr key={att.id} style={{ borderBottom: "1px solid #F3F5FB" }}>
                     <td style={{ padding: "12px 16px" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                         <div
@@ -198,42 +198,42 @@ export function GradingCenter() {
                             width: "28px",
                             height: "28px",
                             borderRadius: "50%",
-                            background: "#eef2ff",
-                            color: "#4338ca",
+                            background: "#EEEAFE",
+                            color: "#4338CA",
                             display: "grid",
                             placeItems: "center",
-                            fontSize: "10px",
+                            fontSize: "11px",
                             fontWeight: 800,
                           }}
                         >
                           {att.studentAvatar || "HV"}
                         </div>
                         <div>
-                          <strong style={{ color: "#1e293b", display: "block" }}>{att.studentName}</strong>
-                          <span style={{ fontSize: "10px", color: "#94a3b8" }}>ID: {att.studentId}</span>
+                          <strong style={{ color: "#2E3452", display: "block" }}>{att.studentName}</strong>
+                          <span style={{ fontSize: "11px", color: "#8E98AC" }}>ID: {att.studentId}</span>
                         </div>
                       </div>
                     </td>
-                    <td style={{ padding: "12px 16px", color: "#334155", fontWeight: 600 }}>{att.quizTitle}</td>
+                    <td style={{ padding: "12px 16px", color: "#46516B", fontWeight: 600 }}>{att.quizTitle}</td>
                     <td style={{ padding: "12px 16px" }}>
                       {uploadedFilesCount > 0 ? (
                         <span
                           style={{
                             padding: "3px 8px",
                             borderRadius: "6px",
-                            background: "#eef2ff",
-                            color: "#4338ca",
-                            fontSize: "10.5px",
+                            background: "#EEEAFE",
+                            color: "#4338CA",
+                            fontSize: "11.5px",
                             fontWeight: 700,
                           }}
                         >
                           📎 {uploadedFilesCount} file đính kèm
                         </span>
                       ) : (
-                        <span style={{ color: "#94a3b8", fontSize: "11px" }}>Trực tiếp trên web</span>
+                        <span style={{ color: "#8E98AC", fontSize: "12px" }}>Trực tiếp trên web</span>
                       )}
                     </td>
-                    <td style={{ padding: "12px 16px", color: "#64748b" }}>
+                    <td style={{ padding: "12px 16px", color: "#667085" }}>
                       {att.submittedAt ? new Date(att.submittedAt).toLocaleString("vi-VN") : "Đang làm bài"}
                     </td>
                     <td style={{ padding: "12px 16px" }}>
@@ -241,20 +241,20 @@ export function GradingCenter() {
                         style={{
                           padding: "3px 8px",
                           borderRadius: "12px",
-                          fontSize: "10px",
+                          fontSize: "11px",
                           fontWeight: 700,
                           background:
                             att.status === "graded"
                               ? "#ecfdf5"
                               : att.status === "submitted"
                               ? "#fffbeb"
-                              : "#f1f5f9",
+                              : "#F3F5FB",
                           color:
                             att.status === "graded"
                               ? "#065f46"
                               : att.status === "submitted"
                               ? "#b45309"
-                              : "#475569",
+                              : "#667085",
                         }}
                       >
                         {att.status === "graded"
@@ -265,8 +265,8 @@ export function GradingCenter() {
                       </span>
                     </td>
                     <td style={{ padding: "12px 16px" }}>
-                      <strong style={{ fontSize: "14px", color: "#4f46e5" }}>{att.totalScore}</strong>{" "}
-                      <span style={{ color: "#94a3b8", fontSize: "11px" }}>/ {att.maxScore}đ</span>
+                      <strong style={{ fontSize: "14px", color: "#5B4BC4" }}>{att.totalScore}</strong>{" "}
+                      <span style={{ color: "#8E98AC", fontSize: "12px" }}>/ {att.maxScore}đ</span>
                     </td>
                     <td style={{ padding: "12px 16px", textAlign: "right" }}>
                       <button
@@ -274,10 +274,10 @@ export function GradingCenter() {
                         style={{
                           padding: "6px 12px",
                           borderRadius: "6px",
-                          background: att.status === "submitted" ? "#4f46e5" : "#f1f5f9",
-                          color: att.status === "submitted" ? "#ffffff" : "#334155",
+                          background: att.status === "submitted" ? "#5B4BC4" : "#F3F5FB",
+                          color: att.status === "submitted" ? "#FFFFFF" : "#46516B",
                           border: "none",
-                          fontSize: "11px",
+                          fontSize: "12px",
                           fontWeight: 700,
                           cursor: "pointer",
                         }}
@@ -307,8 +307,8 @@ export function GradingCenter() {
               style={{
                 padding: "10px 14px",
                 borderRadius: "8px",
-                background: "#eef2ff",
-                border: "1px solid #c7d2fe",
+                background: "#EEEAFE",
+                border: "1px solid #DED8FF",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
@@ -316,13 +316,13 @@ export function GradingCenter() {
                 gap: "8px",
               }}
             >
-              <span style={{ fontSize: "12px", color: "#3730a3", fontWeight: 700 }}>
+              <span style={{ fontSize: "13px", color: "#4338CA", fontWeight: 700 }}>
                 Học viên: <strong>{selectedAttempt.studentName}</strong> · Nộp lúc:{" "}
                 {selectedAttempt.submittedAt
                   ? new Date(selectedAttempt.submittedAt).toLocaleString("vi-VN")
                   : "Chưa nộp"}
               </span>
-              <span style={{ fontSize: "13px", fontWeight: 800, color: "#4f46e5" }}>
+              <span style={{ fontSize: "14px", fontWeight: 800, color: "#5B4BC4" }}>
                 Tổng điểm dự kiến: {liveTotalPreview.toFixed(2)} / {selectedAttempt.maxScore}đ
               </span>
             </div>
@@ -338,15 +338,15 @@ export function GradingCenter() {
                     style={{
                       padding: "16px",
                       borderRadius: "10px",
-                      background: "#f8fafc",
-                      border: "1px solid #e2e8f0",
+                      background: "#F8F9FD",
+                      border: "1px solid #E5E8F2",
                       display: "flex",
                       flexDirection: "column",
                       gap: "10px",
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
-                      <strong style={{ fontSize: "12.5px", color: "#1e293b" }}>
+                      <strong style={{ fontSize: "13.5px", color: "#2E3452" }}>
                         Câu {idx + 1} ({q.type === "multiple_choice" ? "Trắc nghiệm" : "Tự luận"}) — Tối đa {q.points}đ
                       </strong>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -371,7 +371,7 @@ export function GradingCenter() {
                               border: "1px solid #f59e0b",
                               background: "#fffbeb",
                               color: "#b45309",
-                              fontSize: "10.5px",
+                              fontSize: "11.5px",
                               fontWeight: 700,
                               cursor: "pointer",
                             }}
@@ -380,29 +380,29 @@ export function GradingCenter() {
                           </button>
                         )}
                         {q.type === "multiple_choice" && (
-                          <span style={{ fontSize: "11px", fontWeight: 800, color: "#059669", background: "#ecfdf5", padding: "3px 8px", borderRadius: 6 }}>
+                          <span style={{ fontSize: "12px", fontWeight: 800, color: "#059669", background: "#ecfdf5", padding: "3px 8px", borderRadius: 6 }}>
                             ✓ Hệ thống tự động chấm: {answer?.scoreAwarded ?? 0} / {q.points}đ
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <div style={{ fontSize: "12px", color: "#334155", whiteSpace: "pre-wrap" }}>{q.content}</div>
+                    <div style={{ fontSize: "13px", color: "#46516B", whiteSpace: "pre-wrap" }}>{q.content}</div>
 
                     {/* Student response & Instant Web Preview for Uploaded Essay File */}
                     <div
                       style={{
                         padding: "12px",
                         borderRadius: "8px",
-                        background: "#ffffff",
-                        border: "1px solid #cbd5e1",
-                        fontSize: "12px",
+                        background: "#FFFFFF",
+                        border: "1px solid #E4E7F1",
+                        fontSize: "13px",
                         display: "flex",
                         flexDirection: "column",
                         gap: "10px",
                       }}
                     >
-                      <span style={{ fontSize: "10px", fontWeight: 800, color: "#6366f1", display: "block" }}>
+                      <span style={{ fontSize: "11px", fontWeight: 800, color: "#6559DD", display: "block" }}>
                         BÀI LÀM CỦA SINH VIÊN:
                       </span>
                       {q.type === "multiple_choice" ? (
@@ -415,7 +415,7 @@ export function GradingCenter() {
                       ) : (
                         <>
                           {answer?.essayAnswer && (
-                            <div style={{ whiteSpace: "pre-wrap", color: "#0f172a", lineHeight: "1.55", padding: "8px 10px", background: "#f8fafc", borderRadius: 6 }}>
+                            <div style={{ whiteSpace: "pre-wrap", color: "#252843", lineHeight: "1.55", padding: "8px 10px", background: "#F8F9FD", borderRadius: 6 }}>
                               {answer.essayAnswer}
                             </div>
                           )}
@@ -426,8 +426,8 @@ export function GradingCenter() {
                               style={{
                                 padding: "12px",
                                 borderRadius: "8px",
-                                background: "#eef2ff",
-                                border: "1.5px solid #818cf8",
+                                background: "#EEEAFE",
+                                border: "1.5px solid #A796F4",
                                 display: "flex",
                                 flexDirection: "column",
                                 gap: "10px",
@@ -435,10 +435,10 @@ export function GradingCenter() {
                             >
                               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
                                 <div>
-                                  <div style={{ fontSize: "10px", fontWeight: 800, color: "#4338ca" }}>
+                                  <div style={{ fontSize: "11px", fontWeight: 800, color: "#4338CA" }}>
                                     👁️ BẢN XEM NGAY TẠI WEB — FILE BÀI LÀM SINH VIÊN TẢI LÊN:
                                   </div>
-                                  <strong style={{ fontSize: "12.5px", color: "#1e293b" }}>
+                                  <strong style={{ fontSize: "13.5px", color: "#2E3452" }}>
                                     📎 {answer.attachmentName} {answer.attachmentSize ? `(${answer.attachmentSize})` : ""}
                                   </strong>
                                 </div>
@@ -461,10 +461,10 @@ export function GradingCenter() {
                                     style={{
                                       padding: "5px 10px",
                                       borderRadius: "6px",
-                                      border: "1px solid #4f46e5",
-                                      background: "#ffffff",
-                                      color: "#4338ca",
-                                      fontSize: "11px",
+                                      border: "1px solid #5B4BC4",
+                                      background: "#FFFFFF",
+                                      color: "#4338CA",
+                                      fontSize: "12px",
                                       fontWeight: 700,
                                       cursor: "pointer",
                                     }}
@@ -478,9 +478,9 @@ export function GradingCenter() {
                                       style={{
                                         padding: "5px 10px",
                                         borderRadius: "6px",
-                                        background: "#4f46e5",
-                                        color: "#ffffff",
-                                        fontSize: "11px",
+                                        background: "#5B4BC4",
+                                        color: "#FFFFFF",
+                                        fontSize: "12px",
                                         fontWeight: 700,
                                         textDecoration: "none",
                                       }}
@@ -493,7 +493,7 @@ export function GradingCenter() {
 
                               {/* Inline embedded preview right inside Grading modal */}
                               {answer.attachmentDataUrl?.startsWith("data:image/") ? (
-                                <div style={{ textAlign: "center", background: "#0f172a", padding: 10, borderRadius: 8 }}>
+                                <div style={{ textAlign: "center", background: "#252843", padding: 10, borderRadius: 8 }}>
                                   <img
                                     src={answer.attachmentDataUrl}
                                     alt={answer.attachmentName}
@@ -504,7 +504,7 @@ export function GradingCenter() {
                                 <iframe
                                   src={answer.attachmentDataUrl}
                                   title={answer.attachmentName}
-                                  style={{ width: "100%", height: "320px", border: "1px solid #cbd5e1", borderRadius: 8, background: "#fff" }}
+                                  style={{ width: "100%", height: "320px", border: "1px solid #E4E7F1", borderRadius: 8, background: "#FFFFFF" }}
                                 />
                               ) : null}
 
@@ -513,17 +513,17 @@ export function GradingCenter() {
                                   style={{
                                     padding: "12px",
                                     borderRadius: "8px",
-                                    background: "#ffffff",
-                                    border: "1px solid #c7d2fe",
+                                    background: "#FFFFFF",
+                                    border: "1px solid #DED8FF",
                                     maxHeight: "260px",
                                     overflowY: "auto",
-                                    fontSize: "12px",
+                                    fontSize: "13px",
                                     lineHeight: 1.6,
-                                    color: "#0f172a",
+                                    color: "#252843",
                                     whiteSpace: "pre-wrap",
                                   }}
                                 >
-                                  <div style={{ fontSize: "10px", fontWeight: 800, color: "#4338ca", marginBottom: 4 }}>
+                                  <div style={{ fontSize: "11px", fontWeight: 800, color: "#4338CA", marginBottom: 4 }}>
                                     NỘI DUNG BÀI LÀM TRONG FILE (XEM TRỰC TIẾP):
                                   </div>
                                   {answer.attachmentExtractedText}
@@ -532,7 +532,7 @@ export function GradingCenter() {
                             </div>
                           ) : (
                             !answer?.essayAnswer && (
-                              <div style={{ color: "#94a3b8", fontStyle: "italic" }}>
+                              <div style={{ color: "#8E98AC", fontStyle: "italic" }}>
                                 Sinh viên chưa nhập câu trả lời hoặc chưa tải file bài làm.
                               </div>
                             )
@@ -545,7 +545,7 @@ export function GradingCenter() {
                     {q.type === "essay" && (
                       <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: "10px", marginTop: "4px" }}>
                         <div>
-                          <label style={{ display: "block", fontSize: "11px", fontWeight: 800, color: "#3730a3", marginBottom: "4px" }}>
+                          <label style={{ display: "block", fontSize: "12px", fontWeight: 800, color: "#4338CA", marginBottom: "4px" }}>
                             Chấm điểm (0 – {q.points}đ):
                           </label>
                           <input
@@ -563,15 +563,15 @@ export function GradingCenter() {
                               width: "100%",
                               padding: "7px 10px",
                               borderRadius: "6px",
-                              border: "1.5px solid #4f46e5",
-                              fontSize: "12.5px",
+                              border: "1.5px solid #5B4BC4",
+                              fontSize: "13.5px",
                               fontWeight: 800,
-                              background: "#fff",
+                              background: "#FFFFFF",
                             }}
                           />
                         </div>
                         <div>
-                          <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#475569", marginBottom: "4px" }}>
+                          <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
                             Nhận xét &amp; sửa bài gửi về cho sinh viên:
                           </label>
                           <input
@@ -585,9 +585,9 @@ export function GradingCenter() {
                               width: "100%",
                               padding: "7px 10px",
                               borderRadius: "6px",
-                              border: "1px solid #cbd5e1",
-                              fontSize: "12px",
-                              background: "#fff",
+                              border: "1px solid #E4E7F1",
+                              fontSize: "13px",
+                              background: "#FFFFFF",
                             }}
                           />
                         </div>
@@ -600,7 +600,7 @@ export function GradingCenter() {
 
             {/* General notes */}
             <div>
-              <label style={{ display: "block", fontSize: "11.5px", fontWeight: 700, color: "#334155", marginBottom: "4px" }}>
+              <label style={{ display: "block", fontSize: "12.5px", fontWeight: 700, color: "#46516B", marginBottom: "4px" }}>
                 Lời phê tổng kết của Giảng viên (Gửi kèm thông báo điểm về cho Sinh viên):
               </label>
               <textarea
@@ -608,7 +608,7 @@ export function GradingCenter() {
                 value={generalNotes}
                 onChange={(e) => setGeneralNotes(e.target.value)}
                 placeholder="Nhận xét tổng thể bài làm của sinh viên..."
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "12px" }}
+                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
               />
             </div>
 
@@ -616,7 +616,7 @@ export function GradingCenter() {
               <button
                 type="button"
                 onClick={() => setSelectedAttempt(null)}
-                style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", fontSize: "12px", cursor: "pointer" }}
+                style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #E4E7F1", background: "#F8F9FD", fontSize: "13px", cursor: "pointer" }}
               >
                 Đóng
               </button>
@@ -625,10 +625,10 @@ export function GradingCenter() {
                 style={{
                   padding: "8px 18px",
                   borderRadius: "8px",
-                  background: "linear-gradient(135deg, #4f46e5, #059669)",
-                  color: "#fff",
+                  background: "linear-gradient(135deg, #5B4BC4, #059669)",
+                  color: "#FFFFFF",
                   border: "none",
-                  fontSize: "12px",
+                  fontSize: "13px",
                   fontWeight: 800,
                   cursor: "pointer",
                 }}
@@ -650,8 +650,8 @@ export function GradingCenter() {
       >
         {fullscreenAttachment && (
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: "#334155" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", background: "#F8F9FD", borderRadius: 8, border: "1px solid #E5E8F2" }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: "#46516B" }}>
                 📎 {fullscreenAttachment.payload.attachmentName}{" "}
                 {fullscreenAttachment.payload.attachmentSize ? `(${fullscreenAttachment.payload.attachmentSize})` : ""}
               </span>
@@ -662,9 +662,9 @@ export function GradingCenter() {
                   style={{
                     padding: "6px 12px",
                     borderRadius: 6,
-                    background: "#4f46e5",
-                    color: "#fff",
-                    fontSize: 11,
+                    background: "#5B4BC4",
+                    color: "#FFFFFF",
+                    fontSize: 12,
                     fontWeight: 700,
                     textDecoration: "none",
                   }}
@@ -675,7 +675,7 @@ export function GradingCenter() {
             </div>
 
             {fullscreenAttachment.payload.attachmentDataUrl.startsWith("data:image/") ? (
-              <div style={{ textAlign: "center", background: "#0f172a", padding: 12, borderRadius: 8 }}>
+              <div style={{ textAlign: "center", background: "#252843", padding: 12, borderRadius: 8 }}>
                 <img
                   src={fullscreenAttachment.payload.attachmentDataUrl}
                   alt={fullscreenAttachment.payload.attachmentName}
@@ -686,7 +686,7 @@ export function GradingCenter() {
               <iframe
                 src={fullscreenAttachment.payload.attachmentDataUrl}
                 title={fullscreenAttachment.payload.attachmentName}
-                style={{ width: "100%", height: "520px", border: "1px solid #cbd5e1", borderRadius: 8 }}
+                style={{ width: "100%", height: "520px", border: "1px solid #E4E7F1", borderRadius: 8 }}
               />
             ) : null}
 
@@ -695,13 +695,13 @@ export function GradingCenter() {
                 style={{
                   padding: "14px",
                   borderRadius: "8px",
-                  background: "#ffffff",
-                  border: "1px solid #cbd5e1",
+                  background: "#FFFFFF",
+                  border: "1px solid #E4E7F1",
                   maxHeight: "440px",
                   overflowY: "auto",
-                  fontSize: "12.5px",
+                  fontSize: "13.5px",
                   lineHeight: 1.65,
-                  color: "#1e293b",
+                  color: "#2E3452",
                   whiteSpace: "pre-wrap",
                 }}
               >

@@ -247,7 +247,7 @@ export function QuizTaking() {
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "16px" }}>
           {isLoading ? (
-            <div style={{ gridColumn: "1 / -1", padding: "40px", textAlign: "center", color: "#94a3b8" }}>
+            <div style={{ gridColumn: "1 / -1", padding: "40px", textAlign: "center", color: "#8E98AC" }}>
               Đang tải danh sách bài kiểm tra...
             </div>
           ) : quizzes.length === 0 ? (
@@ -261,8 +261,8 @@ export function QuizTaking() {
                 gap: "16px",
                 padding: "60px 24px",
                 borderRadius: "16px",
-                background: "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)",
-                border: "2px dashed #cbd5e1",
+                background: "linear-gradient(135deg, #F8F9FD 0%, #F3F5FB 100%)",
+                border: "2px dashed #E4E7F1",
                 textAlign: "center",
               }}
             >
@@ -271,19 +271,19 @@ export function QuizTaking() {
                   width: "64px",
                   height: "64px",
                   borderRadius: "16px",
-                  background: "linear-gradient(135deg, #eef2ff, #e0e7ff)",
+                  background: "linear-gradient(135deg, #EEEAFE, #EEEAFE)",
                   display: "grid",
                   placeItems: "center",
-                  color: "#6366f1",
+                  color: "#6559DD",
                 }}
               >
                 <Icon name="award" size={28} />
               </div>
               <div>
-                <strong style={{ fontSize: "15px", color: "#1e293b", display: "block" }}>
+                <strong style={{ fontSize: "15px", color: "#2E3452", display: "block" }}>
                   Chưa có bài kiểm tra nào được xuất bản
                 </strong>
-                <p style={{ margin: "6px 0 0", fontSize: "12px", color: "#64748b", maxWidth: "360px", lineHeight: "1.6" }}>
+                <p style={{ margin: "6px 0 0", fontSize: "13px", color: "#667085", maxWidth: "360px", lineHeight: "1.6" }}>
                   Giảng viên chưa xuất bản đề thi nào. Hãy tham gia khóa học để nhận thông báo khi có bài kiểm tra mới.
                 </p>
               </div>
@@ -298,8 +298,8 @@ export function QuizTaking() {
                   style={{
                     padding: "18px",
                     borderRadius: "12px",
-                    background: "#ffffff",
-                    border: "1px solid #e2e8f0",
+                    background: "#FFFFFF",
+                    border: "1px solid #E5E8F2",
                     boxShadow: "0 4px 12px rgba(0, 0, 0, 0.03)",
                     display: "flex",
                     flexDirection: "column",
@@ -307,13 +307,13 @@ export function QuizTaking() {
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: "9px", fontWeight: 800, color: "#6366f1" }}>{quiz.courseId ? quiz.courseTitle : "ĐỀ ĐỘC LẬP"}</span>
+                    <span style={{ fontSize: "10px", fontWeight: 800, color: "#6559DD" }}>{quiz.courseId ? quiz.courseTitle : "ĐỀ ĐỘC LẬP"}</span>
                     {myAttempt && (
                       <span
                         style={{
                           padding: "2px 7px",
                           borderRadius: "4px",
-                          fontSize: "9px",
+                          fontSize: "10px",
                           fontWeight: 800,
                           background:
                             myAttempt.status === "graded"
@@ -338,14 +338,14 @@ export function QuizTaking() {
                     )}
                   </div>
 
-                  <h3 style={{ margin: "2px 0", fontSize: "14px", fontWeight: 700, color: "#1e293b" }}>
+                  <h3 style={{ margin: "2px 0", fontSize: "14px", fontWeight: 700, color: "#2E3452" }}>
                     {quiz.title}
                   </h3>
-                  <p style={{ margin: 0, fontSize: "11.5px", color: "#64748b", lineHeight: "1.4" }}>
+                  <p style={{ margin: 0, fontSize: "12.5px", color: "#667085", lineHeight: "1.4" }}>
                     {quiz.description || "Đề kiểm tra đánh giá năng lực học viên."}
                   </p>
 
-                  <div style={{ display: "flex", gap: "12px", fontSize: "11px", color: "#64748b", marginTop: "4px", flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", gap: "12px", fontSize: "12px", color: "#667085", marginTop: "4px", flexWrap: "wrap" }}>
                     <span>⏱️ {quiz.timeLimitMinutes} phút</span>
                     <span>❓ {quiz.questionCount} câu hỏi</span>
                     <span>🎯 Chuẩn đạt: <strong>{quiz.passingScore}/{quiz.maxScore}đ</strong></span>
@@ -357,10 +357,10 @@ export function QuizTaking() {
                       marginTop: "auto",
                       padding: "8px 0",
                       borderRadius: "8px",
-                      background: myAttempt?.status === "graded" ? "#f1f5f9" : "#4f46e5",
-                      color: myAttempt?.status === "graded" ? "#334155" : "#ffffff",
+                      background: myAttempt?.status === "graded" ? "#F3F5FB" : "#5B4BC4",
+                      color: myAttempt?.status === "graded" ? "#46516B" : "#FFFFFF",
                       border: "none",
-                      fontSize: "11.5px",
+                      fontSize: "12.5px",
                       fontWeight: 700,
                       cursor: "pointer",
                     }}
@@ -397,8 +397,8 @@ export function QuizTaking() {
         style={{
           padding: "14px 20px",
           borderRadius: "12px",
-          background: "#ffffff",
-          border: "1px solid #e2e8f0",
+          background: "#FFFFFF",
+          border: "1px solid #E5E8F2",
           display: "flex",
           flexWrap: "wrap",
           gap: "12px",
@@ -419,9 +419,9 @@ export function QuizTaking() {
             style={{
               padding: "6px 10px",
               borderRadius: "6px",
-              border: "1px solid #cbd5e1",
-              background: "#f8fafc",
-              fontSize: "11px",
+              border: "1px solid #E4E7F1",
+              background: "#F8F9FD",
+              fontSize: "12px",
               cursor: "pointer",
             }}
           >
@@ -429,13 +429,13 @@ export function QuizTaking() {
           </button>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-              <h2 style={{ margin: 0, fontSize: "15px", color: "#1e293b" }}>{activeQuiz.title}</h2>
+              <h2 style={{ margin: 0, fontSize: "15px", color: "#2E3452" }}>{activeQuiz.title}</h2>
               {!isLocked && (
                 <span
                   style={{
                     padding: "2px 8px",
                     borderRadius: "10px",
-                    fontSize: "10px",
+                    fontSize: "11px",
                     fontWeight: 700,
                     background: lastDraftSavedAt ? "#ecfdf5" : "#fffbeb",
                     color: lastDraftSavedAt ? "#065f46" : "#b45309",
@@ -446,7 +446,7 @@ export function QuizTaking() {
                 </span>
               )}
             </div>
-            <span style={{ fontSize: "11px", color: "#64748b" }}>
+            <span style={{ fontSize: "12px", color: "#667085" }}>
               Cài đặt Giảng viên: Thời gian <strong>{activeQuiz.timeLimitMinutes} phút</strong> · Điểm chuẩn đạt:{" "}
               <strong>{activeQuiz.passingScore}/{activeQuiz.maxScore}đ</strong>
             </span>
@@ -463,8 +463,8 @@ export function QuizTaking() {
                 gap: "6px",
                 padding: "6px 14px",
                 borderRadius: "20px",
-                background: timeLeft < 180 ? "#fee2e2" : "#f1f5f9",
-                color: timeLeft < 180 ? "#dc2626" : "#334155",
+                background: timeLeft < 180 ? "#fee2e2" : "#F3F5FB",
+                color: timeLeft < 180 ? "#dc2626" : "#46516B",
                 fontWeight: 800,
                 fontSize: "14px",
               }}
@@ -490,7 +490,7 @@ export function QuizTaking() {
                       : "#dc2626"
                     : "#b45309",
                 fontWeight: 800,
-                fontSize: "12px",
+                fontSize: "13px",
               }}
             >
               {attempt?.status === "graded"
@@ -506,10 +506,10 @@ export function QuizTaking() {
                 style={{
                   padding: "7px 14px",
                   borderRadius: "8px",
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  color: "#475569",
-                  fontSize: "11.5px",
+                  border: "1px solid #E4E7F1",
+                  background: "#FFFFFF",
+                  color: "#667085",
+                  fontSize: "12.5px",
                   fontWeight: 600,
                   cursor: "pointer",
                 }}
@@ -522,9 +522,9 @@ export function QuizTaking() {
                   padding: "7px 18px",
                   borderRadius: "8px",
                   border: "none",
-                  background: "#4f46e5",
-                  color: "#ffffff",
-                  fontSize: "11.5px",
+                  background: "#5B4BC4",
+                  color: "#FFFFFF",
+                  fontSize: "12.5px",
                   fontWeight: 700,
                   cursor: "pointer",
                 }}
@@ -561,10 +561,10 @@ export function QuizTaking() {
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
             <div>
-              <span style={{ fontSize: "10px", fontWeight: 800, color: "#475569", letterSpacing: 0.5 }}>
+              <span style={{ fontSize: "11px", fontWeight: 800, color: "#667085", letterSpacing: 0.5 }}>
                 KẾT QUẢ CHẤM ĐIỂM THEO CÀI ĐẶT CỦA GIẢNG VIÊN
               </span>
-              <h3 style={{ margin: "4px 0 0", fontSize: "16px", color: "#0f172a" }}>
+              <h3 style={{ margin: "4px 0 0", fontSize: "16px", color: "#252843" }}>
                 {attempt.status === "graded"
                   ? isPassedAttempt
                     ? `🎉 Chúc mừng! Bạn đã ĐẠT bài kiểm tra (${attempt.totalScore}/${attempt.maxScore} điểm)`
@@ -573,19 +573,19 @@ export function QuizTaking() {
               </h3>
             </div>
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-              <div style={{ padding: "8px 14px", borderRadius: "8px", background: "#ffffff", border: "1px solid #e2e8f0", textAlign: "center" }}>
-                <div style={{ fontSize: "10px", color: "#64748b", fontWeight: 700 }}>TỔNG ĐIỂM</div>
-                <strong style={{ fontSize: "16px", color: "#4f46e5" }}>
+              <div style={{ padding: "8px 14px", borderRadius: "8px", background: "#FFFFFF", border: "1px solid #E5E8F2", textAlign: "center" }}>
+                <div style={{ fontSize: "11px", color: "#667085", fontWeight: 700 }}>TỔNG ĐIỂM</div>
+                <strong style={{ fontSize: "16px", color: "#5B4BC4" }}>
                   {attempt.totalScore} / {attempt.maxScore}đ
                 </strong>
               </div>
-              <div style={{ padding: "8px 14px", borderRadius: "8px", background: "#ffffff", border: "1px solid #e2e8f0", textAlign: "center" }}>
-                <div style={{ fontSize: "10px", color: "#64748b", fontWeight: 700 }}>ĐIỂM CHUẨN ĐẠT</div>
-                <strong style={{ fontSize: "16px", color: "#0f172a" }}>{activeQuiz.passingScore}đ</strong>
+              <div style={{ padding: "8px 14px", borderRadius: "8px", background: "#FFFFFF", border: "1px solid #E5E8F2", textAlign: "center" }}>
+                <div style={{ fontSize: "11px", color: "#667085", fontWeight: 700 }}>ĐIỂM CHUẨN ĐẠT</div>
+                <strong style={{ fontSize: "16px", color: "#252843" }}>{activeQuiz.passingScore}đ</strong>
               </div>
               {mcQuestions.length > 0 && (
-                <div style={{ padding: "8px 14px", borderRadius: "8px", background: "#ffffff", border: "1px solid #e2e8f0", textAlign: "center" }}>
-                  <div style={{ fontSize: "10px", color: "#64748b", fontWeight: 700 }}>TRẮC NGHIỆM ĐÚNG</div>
+                <div style={{ padding: "8px 14px", borderRadius: "8px", background: "#FFFFFF", border: "1px solid #E5E8F2", textAlign: "center" }}>
+                  <div style={{ fontSize: "11px", color: "#667085", fontWeight: 700 }}>TRẮC NGHIỆM ĐÚNG</div>
                   <strong style={{ fontSize: "16px", color: "#059669" }}>
                     {correctMcCount} / {mcQuestions.length} câu
                   </strong>
@@ -599,10 +599,10 @@ export function QuizTaking() {
               style={{
                 padding: "12px 14px",
                 borderRadius: "8px",
-                background: "#ffffff",
-                border: "1px solid #cbd5e1",
-                fontSize: "12px",
-                color: "#1e293b",
+                background: "#FFFFFF",
+                border: "1px solid #E4E7F1",
+                fontSize: "13px",
+                color: "#2E3452",
               }}
             >
               <strong>💬 Nhận xét &amp; Đánh giá từ ({attempt.gradedBy || "Hệ thống chấm tự động"}):</strong>{" "}
@@ -625,15 +625,15 @@ export function QuizTaking() {
               style={{
                 padding: "20px",
                 borderRadius: "12px",
-                background: "#ffffff",
-                border: "1px solid #e2e8f0",
+                background: "#FFFFFF",
+                border: "1px solid #E5E8F2",
                 display: "flex",
                 flexDirection: "column",
                 gap: "12px",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-                <span style={{ fontSize: "11px", fontWeight: 800, color: "#6366f1" }}>
+                <span style={{ fontSize: "12px", fontWeight: 800, color: "#6559DD" }}>
                   CÂU HỎI {idx + 1} ({q.type === "multiple_choice" ? "TRẮC NGHIỆM - CHẤM TỰ ĐỘNG" : "TỰ LUẬN - NỘP BÀI CHO GIẢNG VIÊN"}) · {q.points} ĐIỂM
                 </span>
                 {isLocked && ans?.scoreAwarded !== undefined && (
@@ -641,7 +641,7 @@ export function QuizTaking() {
                     style={{
                       padding: "3px 9px",
                       borderRadius: "6px",
-                      fontSize: "11px",
+                      fontSize: "12px",
                       fontWeight: 800,
                       background: Number(ans.scoreAwarded) > 0 ? "#ecfdf5" : "#fef2f2",
                       color: Number(ans.scoreAwarded) > 0 ? "#047857" : "#dc2626",
@@ -656,7 +656,7 @@ export function QuizTaking() {
                 )}
               </div>
 
-              <div style={{ fontSize: "13px", color: "#1e293b", fontWeight: 600, lineHeight: "1.55", whiteSpace: "pre-wrap" }}>
+              <div style={{ fontSize: "14px", color: "#2E3452", fontWeight: 600, lineHeight: "1.55", whiteSpace: "pre-wrap" }}>
                 {q.content}
               </div>
 
@@ -677,10 +677,10 @@ export function QuizTaking() {
                     <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                       <Icon name="fileText" size={18} />
                       <div>
-                        <div style={{ fontSize: "10px", fontWeight: 800, color: "#b45309" }}>
+                        <div style={{ fontSize: "11px", fontWeight: 800, color: "#b45309" }}>
                           ĐỀ BÀI TỰ LUẬN GIẢNG VIÊN TẢI LÊN:
                         </div>
-                        <strong style={{ fontSize: "12.5px", color: "#78350f" }}>
+                        <strong style={{ fontSize: "13.5px", color: "#78350f" }}>
                           {teacherEssayPromptFile.attachmentName}{" "}
                           {teacherEssayPromptFile.attachmentSize ? `(${teacherEssayPromptFile.attachmentSize})` : ""}
                         </strong>
@@ -706,9 +706,9 @@ export function QuizTaking() {
                           padding: "6px 12px",
                           borderRadius: "6px",
                           border: "1px solid #d97706",
-                          background: "#ffffff",
+                          background: "#FFFFFF",
                           color: "#b45309",
-                          fontSize: "11px",
+                          fontSize: "12px",
                           fontWeight: 800,
                           cursor: "pointer",
                         }}
@@ -723,8 +723,8 @@ export function QuizTaking() {
                             padding: "6px 12px",
                             borderRadius: "6px",
                             background: "#d97706",
-                            color: "#ffffff",
-                            fontSize: "11px",
+                            color: "#FFFFFF",
+                            fontSize: "12px",
                             fontWeight: 700,
                             textDecoration: "none",
                           }}
@@ -740,17 +740,17 @@ export function QuizTaking() {
                       style={{
                         padding: "10px 12px",
                         borderRadius: "8px",
-                        background: "#ffffff",
+                        background: "#FFFFFF",
                         border: "1px solid #fde68a",
-                        fontSize: "12px",
-                        color: "#1e293b",
+                        fontSize: "13px",
+                        color: "#2E3452",
                         lineHeight: 1.6,
                         whiteSpace: "pre-wrap",
                         maxHeight: "220px",
                         overflowY: "auto",
                       }}
                     >
-                      <div style={{ fontSize: "10px", fontWeight: 800, color: "#b45309", marginBottom: 4 }}>
+                      <div style={{ fontSize: "11px", fontWeight: 800, color: "#b45309", marginBottom: 4 }}>
                         NỘI DUNG ĐỀ BÀI TRÍCH XUẤT:
                       </div>
                       {teacherEssayPromptFile.attachmentExtractedText}
@@ -779,15 +779,15 @@ export function QuizTaking() {
                             : isWrongSelection
                             ? "2px solid #ef4444"
                             : isSelected
-                            ? "1.5px solid #4f46e5"
-                            : "1px solid #e2e8f0",
+                            ? "1.5px solid #5B4BC4"
+                            : "1px solid #E5E8F2",
                           background: isCorrectAfterSubmit
                             ? "#ecfdf5"
                             : isWrongSelection
                             ? "#fef2f2"
                             : isSelected
-                            ? "#f5f3ff"
-                            : "#f8fafc",
+                            ? "#F7F4FC"
+                            : "#F8F9FD",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "space-between",
@@ -804,17 +804,17 @@ export function QuizTaking() {
                             onChange={() => setSelectedOptions({ ...selectedOptions, [q.id]: opt.id })}
                             style={{ cursor: isLocked ? "default" : "pointer" }}
                           />
-                          <span style={{ fontSize: "12px", color: "#1e293b", fontWeight: isSelected || isCorrectAfterSubmit ? 700 : 500 }}>
+                          <span style={{ fontSize: "13px", color: "#2E3452", fontWeight: isSelected || isCorrectAfterSubmit ? 700 : 500 }}>
                             <strong>{optLabel}.</strong> {opt.text}
                           </span>
                         </div>
                         {isCorrectAfterSubmit && (
-                          <span style={{ fontSize: "10px", fontWeight: 800, color: "#047857", background: "#a7f3d0", padding: "2px 6px", borderRadius: 4, whiteSpace: "nowrap" }}>
+                          <span style={{ fontSize: "11px", fontWeight: 800, color: "#047857", background: "#a7f3d0", padding: "2px 6px", borderRadius: 4, whiteSpace: "nowrap" }}>
                             ✓ Đáp án đúng
                           </span>
                         )}
                         {isWrongSelection && (
-                          <span style={{ fontSize: "10px", fontWeight: 800, color: "#dc2626", background: "#fecaca", padding: "2px 6px", borderRadius: 4, whiteSpace: "nowrap" }}>
+                          <span style={{ fontSize: "11px", fontWeight: 800, color: "#dc2626", background: "#fecaca", padding: "2px 6px", borderRadius: 4, whiteSpace: "nowrap" }}>
                             ✗ Bạn chọn
                           </span>
                         )}
@@ -834,9 +834,9 @@ export function QuizTaking() {
                       width: "100%",
                       padding: "10px 14px",
                       borderRadius: "8px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "12px",
-                      background: isLocked ? "#f8fafc" : "#ffffff",
+                      border: "1px solid #E4E7F1",
+                      fontSize: "13px",
+                      background: isLocked ? "#F8F9FD" : "#FFFFFF",
                       cursor: isLocked ? "not-allowed" : "text",
                     }}
                   />
@@ -846,8 +846,8 @@ export function QuizTaking() {
                     style={{
                       padding: "12px 14px",
                       borderRadius: "10px",
-                      background: studentEssayUploadedFile ? "#eef2ff" : "#f8fafc",
-                      border: studentEssayUploadedFile ? "1.5px solid #818cf8" : "1px dashed #94a3b8",
+                      background: studentEssayUploadedFile ? "#EEEAFE" : "#F8F9FD",
+                      border: studentEssayUploadedFile ? "1.5px solid #A796F4" : "1px dashed #8E98AC",
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
@@ -858,21 +858,21 @@ export function QuizTaking() {
                     <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                       <Icon name="upload" size={16} />
                       {uploadingQuestionId === q.id ? (
-                        <span style={{ fontSize: "11.5px", color: "#4338ca", fontWeight: 700 }}>
+                        <span style={{ fontSize: "12.5px", color: "#4338CA", fontWeight: 700 }}>
                           Đang xử lý tệp bài làm...
                         </span>
                       ) : studentEssayUploadedFile ? (
                         <div>
-                          <div style={{ fontSize: "10px", fontWeight: 800, color: "#4338ca" }}>
+                          <div style={{ fontSize: "11px", fontWeight: 800, color: "#4338CA" }}>
                             TỆP BÀI LÀM TỰ LUẬN CỦA BẠN ĐÃ ĐÍNH KÈM:
                           </div>
-                          <strong style={{ fontSize: "12px", color: "#1e293b" }}>
+                          <strong style={{ fontSize: "13px", color: "#2E3452" }}>
                             📎 {studentEssayUploadedFile.attachmentName}{" "}
                             {studentEssayUploadedFile.attachmentSize ? `(${studentEssayUploadedFile.attachmentSize})` : ""}
                           </strong>
                         </div>
                       ) : (
-                        <span style={{ fontSize: "11.5px", color: "#475569" }}>
+                        <span style={{ fontSize: "12.5px", color: "#667085" }}>
                           Làm bài ra file (Word/DOCX, PDF, Ảnh chụp bài giải, TXT, Code) rồi tải lên đây để gửi qua Giảng viên chấm trên Web.
                         </span>
                       )}
@@ -892,10 +892,10 @@ export function QuizTaking() {
                             style={{
                               padding: "6px 12px",
                               borderRadius: "6px",
-                              border: "1px solid #4f46e5",
-                              background: "#ffffff",
-                              color: "#4338ca",
-                              fontSize: "11px",
+                              border: "1px solid #5B4BC4",
+                              background: "#FFFFFF",
+                              color: "#4338CA",
+                              fontSize: "12px",
                               fontWeight: 700,
                               cursor: "pointer",
                             }}
@@ -912,7 +912,7 @@ export function QuizTaking() {
                                 border: "1px solid #fca5a5",
                                 background: "#fef2f2",
                                 color: "#dc2626",
-                                fontSize: "11px",
+                                fontSize: "12px",
                                 fontWeight: 700,
                                 cursor: "pointer",
                               }}
@@ -928,9 +928,9 @@ export function QuizTaking() {
                           style={{
                             padding: "6px 14px",
                             borderRadius: "6px",
-                            background: "#4f46e5",
-                            color: "#ffffff",
-                            fontSize: "11px",
+                            background: "#5B4BC4",
+                            color: "#FFFFFF",
+                            fontSize: "12px",
                             fontWeight: 700,
                             cursor: "pointer",
                           }}
@@ -951,7 +951,7 @@ export function QuizTaking() {
                     <div
                       style={{
                         marginTop: "4px",
-                        fontSize: "12px",
+                        fontSize: "13px",
                         color: "#065f46",
                         background: "#ecfdf5",
                         border: "1px solid #6ee7b7",
@@ -985,12 +985,12 @@ export function QuizTaking() {
                 justifyContent: "space-between",
                 alignItems: "center",
                 padding: "8px 12px",
-                background: "#f8fafc",
+                background: "#F8F9FD",
                 borderRadius: 8,
-                border: "1px solid #e2e8f0",
+                border: "1px solid #E5E8F2",
               }}
             >
-              <span style={{ fontSize: 12, fontWeight: 700, color: "#334155" }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: "#46516B" }}>
                 📎 {viewingAttachment.payload.attachmentName}{" "}
                 {viewingAttachment.payload.attachmentSize ? `(${viewingAttachment.payload.attachmentSize})` : ""}
               </span>
@@ -1001,9 +1001,9 @@ export function QuizTaking() {
                   style={{
                     padding: "6px 12px",
                     borderRadius: 6,
-                    background: "#4f46e5",
-                    color: "#fff",
-                    fontSize: 11,
+                    background: "#5B4BC4",
+                    color: "#FFFFFF",
+                    fontSize: 12,
                     fontWeight: 700,
                     textDecoration: "none",
                   }}
@@ -1014,7 +1014,7 @@ export function QuizTaking() {
             </div>
 
             {viewingAttachment.payload.attachmentDataUrl.startsWith("data:image/") ? (
-              <div style={{ textAlign: "center", background: "#0f172a", padding: 12, borderRadius: 8 }}>
+              <div style={{ textAlign: "center", background: "#252843", padding: 12, borderRadius: 8 }}>
                 <img
                   src={viewingAttachment.payload.attachmentDataUrl}
                   alt={viewingAttachment.payload.attachmentName}
@@ -1025,7 +1025,7 @@ export function QuizTaking() {
               <iframe
                 src={viewingAttachment.payload.attachmentDataUrl}
                 title={viewingAttachment.payload.attachmentName}
-                style={{ width: "100%", height: "480px", border: "1px solid #cbd5e1", borderRadius: 8 }}
+                style={{ width: "100%", height: "480px", border: "1px solid #E4E7F1", borderRadius: 8 }}
               />
             ) : null}
 
@@ -1034,17 +1034,17 @@ export function QuizTaking() {
                 style={{
                   padding: "14px",
                   borderRadius: "8px",
-                  background: "#ffffff",
-                  border: "1px solid #cbd5e1",
+                  background: "#FFFFFF",
+                  border: "1px solid #E4E7F1",
                   maxHeight: "400px",
                   overflowY: "auto",
-                  fontSize: "12.5px",
+                  fontSize: "13.5px",
                   lineHeight: 1.65,
-                  color: "#1e293b",
+                  color: "#2E3452",
                   whiteSpace: "pre-wrap",
                 }}
               >
-                <div style={{ fontSize: 10.5, fontWeight: 800, color: "#6366f1", marginBottom: 6 }}>
+                <div style={{ fontSize: 11.5, fontWeight: 800, color: "#6559DD", marginBottom: 6 }}>
                   NỘI DUNG VĂN BẢN HIỂN THỊ TRỰC TIẾP TRÊN WEB:
                 </div>
                 {viewingAttachment.payload.attachmentExtractedText}
@@ -1072,7 +1072,7 @@ export function QuizTaking() {
               display: "flex",
               alignItems: "flex-start",
               gap: "10px",
-              fontSize: "12px",
+              fontSize: "13px",
               color: "#92400e",
             }}
           >
@@ -1085,21 +1085,21 @@ export function QuizTaking() {
             </div>
           </div>
 
-          <div style={{ background: "#f8fafc", padding: "14px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-            <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", display: "block", marginBottom: "8px" }}>
+          <div style={{ background: "#F8F9FD", padding: "14px", borderRadius: "8px", border: "1px solid #E5E8F2" }}>
+            <span style={{ fontSize: "12px", fontWeight: 700, color: "#667085", display: "block", marginBottom: "8px" }}>
               TIẾN ĐỘ LÀM BÀI CỦA BẠN:
             </span>
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "12px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "13px" }}>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#334155" }}>Câu hỏi trắc nghiệm đã chọn:</span>
-                <strong style={{ color: "#4f46e5" }}>
+                <span style={{ color: "#46516B" }}>Câu hỏi trắc nghiệm đã chọn:</span>
+                <strong style={{ color: "#5B4BC4" }}>
                   {questions.filter((q) => q.type === "multiple_choice" && selectedOptions[q.id]).length} /{" "}
                   {questions.filter((q) => q.type === "multiple_choice").length} câu
                 </strong>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#334155" }}>Câu hỏi tự luận đã làm / tải file:</span>
-                <strong style={{ color: "#4f46e5" }}>
+                <span style={{ color: "#46516B" }}>Câu hỏi tự luận đã làm / tải file:</span>
+                <strong style={{ color: "#5B4BC4" }}>
                   {
                     questions.filter(
                       (q) => q.type === "essay" && (essayTexts[q.id]?.trim() || essayAttachments[q.id]?.attachmentName),
@@ -1118,9 +1118,9 @@ export function QuizTaking() {
               style={{
                 padding: "8px 14px",
                 borderRadius: "8px",
-                border: "1px solid #cbd5e1",
-                background: "#f8fafc",
-                fontSize: "12px",
+                border: "1px solid #E4E7F1",
+                background: "#F8F9FD",
+                fontSize: "13px",
                 fontWeight: 600,
                 cursor: "pointer",
               }}
@@ -1133,10 +1133,10 @@ export function QuizTaking() {
               style={{
                 padding: "8px 18px",
                 borderRadius: "8px",
-                background: "#4f46e5",
-                color: "#ffffff",
+                background: "#5B4BC4",
+                color: "#FFFFFF",
                 border: "none",
-                fontSize: "12px",
+                fontSize: "13px",
                 fontWeight: 700,
                 cursor: "pointer",
               }}

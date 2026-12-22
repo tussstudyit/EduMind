@@ -93,7 +93,7 @@ export class MaterialsService {
     if (existing && existing.fileUrl !== fileUrl) {
       existing.fileUrl = fileUrl;
       await this.materials.save(existing);
-      await this.syncLessonPrimaryVideo(existing.lessonId, existing.fileType, fileUrl);
+      await this.syncLessonPrimaryVideo(existing.lessonId);
     }
     return { fileUrl };
   }
@@ -144,11 +144,16 @@ export class MaterialsService {
     };
   }
 
-  private async syncLessonPrimaryVideo(lessonId: string, fileType?: string, fileUrl?: string) {
-    if (fileType !== 'video' || !fileUrl) return;
+  private async syncLessonPrimaryVideo(lessonId: string) {
     const lesson = await this.lessons.findOneBy({ id: lessonId });
-    if (lesson && (!lesson.videoUrl || lesson.videoUrl.startsWith(COURSE_FILE_PREFIX))) {
-      lesson.videoUrl = fileUrl;
+    if (!lesson) return;
+    const primaryVideo = await this.materials.findOne({
+      where: { lessonId, fileType: 'video' },
+      order: { uploadedAt: 'DESC', id: 'DESC' },
+    });
+    const nextVideoUrl = primaryVideo?.fileUrl ?? null;
+    if (lesson.videoUrl !== nextVideoUrl) {
+      lesson.videoUrl = nextVideoUrl;
       await this.lessons.save(lesson);
     }
   }
@@ -167,7 +172,7 @@ export class MaterialsService {
         fileSize: data.fileSize ?? '',
       }),
     );
-    await this.syncLessonPrimaryVideo(saved.lessonId, saved.fileType, saved.fileUrl);
+    await this.syncLessonPrimaryVideo(saved.lessonId);
     return saved;
   }
 
@@ -175,6 +180,7 @@ export class MaterialsService {
     const item = await this.materials.findOneBy({ id });
     if (!item) throw new NotFoundException('Tài liệu không tồn tại.');
     await this.ensureTeacherAccess(user, data.courseId ?? item.courseId, data.lessonId ?? item.lessonId);
+    const oldLessonId = item.lessonId;
     const oldFileUrl = item.fileUrl;
     if (data.courseId !== undefined) item.courseId = data.courseId;
     if (data.lessonId !== undefined) item.lessonId = data.lessonId;
@@ -187,7 +193,8 @@ export class MaterialsService {
     if (oldFileUrl !== saved.fileUrl && oldFileUrl && !saved.fileUrl.startsWith(oldFileUrl)) {
       await this.removeStoredFile(oldFileUrl);
     }
-    await this.syncLessonPrimaryVideo(saved.lessonId, saved.fileType, saved.fileUrl);
+    await this.syncLessonPrimaryVideo(oldLessonId);
+    if (saved.lessonId !== oldLessonId) await this.syncLessonPrimaryVideo(saved.lessonId);
     return saved;
   }
 
@@ -197,6 +204,7 @@ export class MaterialsService {
     await this.ensureTeacherAccess(user, item.courseId, item.lessonId);
     await this.materials.remove(item);
     await this.removeStoredFile(item.fileUrl);
+    await this.syncLessonPrimaryVideo(item.lessonId);
     return { deleted: true };
   }
 

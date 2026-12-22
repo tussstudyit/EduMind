@@ -82,7 +82,6 @@ export class AdminService {
       maxUploadSizeMB: Number(config.maxUploadSizeMB ?? 10),
       serviceStatus: config.serviceStatus === 'offline' ? 'healthy' : config.serviceStatus || 'healthy',
       dailyUsageCount: Number(config.dailyUsageCount) || 0,
-      dailyUsageLimit: Number(config.dailyUsageLimit) || 15000,
       updatedAt: config.updatedAt,
     };
   }
@@ -109,7 +108,6 @@ export class AdminService {
     if (data.maxUploadSizeMB !== undefined) config.maxUploadSizeMB = data.maxUploadSizeMB;
     if (data.serviceStatus !== undefined) config.serviceStatus = data.serviceStatus;
     else config.serviceStatus = 'healthy';
-    if (data.dailyUsageLimit !== undefined) config.dailyUsageLimit = data.dailyUsageLimit;
 
     if (data.apiKey !== undefined && data.apiKey.trim() !== '' && !data.apiKey.includes('•')) {
       config.apiKey = data.apiKey.trim();

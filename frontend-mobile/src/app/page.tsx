@@ -47,7 +47,7 @@ export default function Home() {
   const [tutorConversationId, setTutorConversationId] = useState<string | undefined>(undefined);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState<boolean>(false);
 
-  // Tự động chuyển view tương ứng khi đổi Role (SV vào thẳng trang Tìm kiếm & Gợi ý kiểu Studocu)
+  // Chuyển về màn hình chính tương ứng khi đổi vai trò.
   useEffect(() => {
     if (role === "admin") {
       setActiveView("admin_dashboard");
@@ -65,6 +65,10 @@ export default function Home() {
       return <ProfileView />;
     }
 
+    if (role === "admin" && activeView.startsWith("admin_ai_corpus:")) {
+      return <SystemConfigView initialTab="corpus" initialDocumentId={activeView.slice("admin_ai_corpus:".length)} />;
+    }
+
     if (role === "admin") {
       switch (activeView) {
         case "admin_dashboard":
@@ -77,6 +81,8 @@ export default function Home() {
           return <AdminCourseList />;
         case "admin_system":
           return <SystemConfigView />;
+        case "admin_ai_corpus":
+          return <SystemConfigView initialTab="corpus" />;
         default:
           return <AdminDashboard onNavigate={setActiveView} />;
       }
@@ -107,7 +113,7 @@ export default function Home() {
       }
     }
 
-    // Role: Student (Trang chủ mặc định là Tìm kiếm & Gợi ý kiểu Studocu - CourseCatalog)
+    // Trang chính của sinh viên là danh sách lớp học và giảng viên.
     switch (activeView) {
       case "student_courses":
       case "student_dashboard":
@@ -200,7 +206,7 @@ export default function Home() {
     <div className="app-shell" id="top">
       {/* Sidebar điều hướng riêng của FE Desktop */}
       <Sidebar
-        activeView={activeView}
+        activeView={activeView.startsWith("admin_ai_corpus") ? "admin_system" : activeView}
         onSelectView={(viewId) => {
           setActiveView(viewId);
           setIsMobileDrawerOpen(false);

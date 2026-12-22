@@ -10,7 +10,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Course, Lesson, Material, StudentProgress } from "@/types";
 import { apiClient } from "@/services/apiClient";
 import { courseDataService } from "@/services/courseDataService";
-import { getCourseFile, isStoredCourseFile, parseVideoSource } from "@/services/courseFileUploadService";
+import { cleanCourseVideoTitle, getCourseFile, isStoredCourseFile, parseVideoSource } from "@/services/courseFileUploadService";
 import { useToast } from "@/context/ToastContext";
 import { Icon } from "@/components/ui/Icons";
 import { Modal } from "@/components/ui/Modal";
@@ -38,32 +38,38 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
 
   const lessonVideoItems: VideoPlayableItem[] = React.useMemo(() => {
     if (!activeLesson) return [];
-    const items: VideoPlayableItem[] = materials
-      .filter(
-        (material) =>
-          material.lessonId === activeLesson.id &&
-          (material.fileType === "video" || Boolean(parseVideoSource(material.fileUrl)?.isIframe)),
-      )
-      .map((m) => ({
-        id: m.id,
-        title: m.title,
-        url: m.fileUrl,
-        fileSize: m.fileSize,
-        description: m.description,
-      }));
+    const primaryVideo = materials.find(
+      (material) => material.lessonId === activeLesson.id && material.fileType === "video",
+    );
+    if (primaryVideo) {
+      return [{
+        id: primaryVideo.id,
+        title: primaryVideo.title,
+        url: primaryVideo.fileUrl,
+        fileSize: primaryVideo.fileSize,
+        description: primaryVideo.description,
+      }];
+    }
 
-    if (
-      activeLesson.videoUrl &&
-      !items.some((item) => item.url === activeLesson.videoUrl)
-    ) {
-      items.unshift({
+    if (activeLesson.videoUrl) {
+      return [{
         id: `lesson-video-${activeLesson.id}`,
         title: `${activeLesson.title} (Video bài giảng)`,
         url: activeLesson.videoUrl,
-      });
+      }];
     }
-    return items;
+    return [];
   }, [activeLesson, materials]);
+
+  const displayedMaterials = React.useMemo(() => {
+    const lessonsWithVideo = new Set<string>();
+    return materials.filter((material) => {
+      if (material.fileType !== "video") return true;
+      if (lessonsWithVideo.has(material.lessonId)) return false;
+      lessonsWithVideo.add(material.lessonId);
+      return true;
+    });
+  }, [materials]);
 
   useEffect(() => {
     let cancelled = false;
@@ -173,11 +179,11 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
 
   if (!selectedCourse) {
     return (
-      <div style={{ padding: "56px 24px", textAlign: "center", background: "#fff", border: "1px dashed #cbd5e1", borderRadius: 14 }}>
-        <div style={{ display: "grid", placeItems: "center", width: 54, height: 54, margin: "0 auto 14px", borderRadius: 16, background: "#eef2ff", color: "#4f46e5" }}><Icon name="play" size={24} /></div>
-        <h2 style={{ margin: "0 0 6px", color: "#1e293b", fontSize: 18 }}>Bạn chưa tham gia lớp học nào</h2>
-        <p style={{ margin: "0 auto 16px", maxWidth: 450, color: "#64748b", fontSize: 13, lineHeight: 1.6 }}>Tham gia một lớp trước để xem bài giảng, tài liệu và lưu tiến độ học tập của bạn.</p>
-        <button type="button" onClick={onBrowseClasses} style={{ padding: "10px 15px", border: 0, borderRadius: 9, background: "#4f46e5", color: "#fff", fontWeight: 700, cursor: "pointer" }}>Xem lớp đang mở</button>
+      <div style={{ padding: "56px 24px", textAlign: "center", background: "#FFFFFF", border: "1px dashed #E4E7F1", borderRadius: 14 }}>
+        <div style={{ display: "grid", placeItems: "center", width: 54, height: 54, margin: "0 auto 14px", borderRadius: 16, background: "#EEEAFE", color: "#5B4BC4" }}><Icon name="play" size={24} /></div>
+        <h2 style={{ margin: "0 0 6px", color: "#2E3452", fontSize: 18 }}>Bạn chưa tham gia lớp học nào</h2>
+        <p style={{ margin: "0 auto 16px", maxWidth: 450, color: "#667085", fontSize: 14, lineHeight: 1.6 }}>Tham gia một lớp trước để xem bài giảng, tài liệu và lưu tiến độ học tập của bạn.</p>
+        <button type="button" onClick={onBrowseClasses} style={{ padding: "10px 15px", border: 0, borderRadius: 9, background: "#5B4BC4", color: "#FFFFFF", fontWeight: 700, cursor: "pointer" }}>Xem lớp đang mở</button>
       </div>
     );
   }
@@ -185,6 +191,7 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
   const isCompleted = (lessonId: string) => {
     return progress?.completedLessonIds.includes(lessonId);
   };
+  const progressPercent = Math.round(Math.min(100, Math.max(0, Number(progress?.percentCompleted ?? 0) || 0)));
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
@@ -193,8 +200,8 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
         style={{
           padding: "16px 20px",
           borderRadius: "12px",
-          background: "#ffffff",
-          border: "1px solid #e2e8f0",
+          background: "#FFFFFF",
+          border: "1px solid #E5E8F2",
           display: "flex",
           flexWrap: "wrap",
           alignItems: "center",
@@ -208,8 +215,8 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
               width: "42px",
               height: "42px",
               borderRadius: "10px",
-              background: "#ede9fe",
-              color: "#6366f1",
+              background: "#EEEAFE",
+              color: "#6559DD",
               display: "grid",
               placeItems: "center",
               fontSize: "16px",
@@ -219,28 +226,26 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
             {selectedCourse.badgeMark}
           </div>
           <div>
-            <div style={{ fontSize: "10px", fontWeight: 800, color: "#6366f1", letterSpacing: "0.5px" }}>
+            <div style={{ fontSize: "11px", fontWeight: 800, color: "#6559DD", letterSpacing: "0.5px" }}>
               {selectedCourse.subjectName} · {selectedCourse.teacherName}
             </div>
-            <h2 style={{ margin: "2px 0 0", fontSize: "16px", color: "#1e293b" }}>{selectedCourse.title}</h2>
+            <h2 style={{ margin: "2px 0 0", fontSize: "16px", color: "#2E3452" }}>{selectedCourse.title}</h2>
           </div>
         </div>
 
         {/* Progress Display */}
-        <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-          <div style={{ textAlign: "right" }}>
-            <div style={{ fontSize: "10px", color: "#64748b" }}>Tiến độ hoàn thành</div>
-            <strong style={{ fontSize: "15px", color: "#4f46e5" }}>
-              {progress ? progress.percentCompleted : 0}%
-            </strong>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: "8px", width: "100%", flex: "1 0 100%", marginTop: "4px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
+            <span style={{ fontSize: "13px", color: "#667085" }}>Tiến độ hoàn thành</span>
+            <strong style={{ fontSize: "18px", color: "#5B4BC4" }}>{progressPercent}%</strong>
           </div>
-          <div style={{ width: "120px", height: "6px", background: "#f1f5f9", borderRadius: "10px", overflow: "hidden" }}>
+          <div role="progressbar" aria-label="Tiến độ hoàn thành khóa học" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent} style={{ width: "100%", height: "10px", background: "#F3F5FB", borderRadius: "10px", overflow: "hidden" }}>
             <div
               style={{
-                width: `${progress ? progress.percentCompleted : 0}%`,
+                width: `${progressPercent}%`,
                 height: "100%",
-                background: "#4f46e5",
-                borderRadius: "10px",
+                background: "#5B4BC4",
+                borderRadius: "inherit",
                 transition: "width 0.3s ease",
               }}
             />
@@ -249,12 +254,12 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
       </div>
 
       {/* Main Learning Grid */}
-      <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: "20px", alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: "20px", alignItems: "start" }} data-mobile-stack="true">
         {/* Left: Syllabus List */}
         <div className="panel" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <strong style={{ fontSize: "13px", color: "#1e293b" }}>Giáo trình bài học ({lessons.length})</strong>
-            <span style={{ fontSize: "10px", color: "#06b6d4", fontWeight: 700 }}>
+            <strong style={{ fontSize: "14px", color: "#2E3452" }}>Giáo trình bài học ({lessons.length})</strong>
+            <span style={{ fontSize: "11px", color: "#E879B8", fontWeight: 700 }}>
               {progress?.completedLessonIds.length || 0}/{lessons.length} đã xong
             </span>
           </div>
@@ -271,8 +276,8 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
                   style={{
                     padding: "10px 12px",
                     borderRadius: "8px",
-                    border: active ? "1.5px solid #4f46e5" : "1px solid #e2e8f0",
-                    background: active ? "#f5f3ff" : "#f8fafc",
+                    border: active ? "1.5px solid #5B4BC4" : "1px solid #E5E8F2",
+                    background: active ? "#F7F4FC" : "#F8F9FD",
                     cursor: "pointer",
                     display: "flex",
                     alignItems: "center",
@@ -285,11 +290,11 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
                       width: "22px",
                       height: "22px",
                       borderRadius: "50%",
-                      background: done ? "#06b6d4" : "#e2e8f0",
-                      color: done ? "#fff" : "#64748b",
+                      background: done ? "#E879B8" : "#E5E8F2",
+                      color: done ? "#FFFFFF" : "#667085",
                       display: "grid",
                       placeItems: "center",
-                      fontSize: "10px",
+                      fontSize: "11px",
                       fontWeight: 700,
                       flexShrink: 0,
                     }}
@@ -299,9 +304,9 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div
                       style={{
-                        fontSize: "11.5px",
+                        fontSize: "12.5px",
                         fontWeight: active ? 700 : 550,
-                        color: active ? "#4338ca" : "#1e293b",
+                        color: active ? "#4338CA" : "#2E3452",
                         overflow: "hidden",
                         textOverflow: "ellipsis",
                         whiteSpace: "nowrap",
@@ -309,7 +314,7 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
                     >
                       {les.title}
                     </div>
-                    <div style={{ fontSize: "9.5px", color: "#94a3b8" }}>⏱️ {les.durationMinutes} phút</div>
+                    <div style={{ fontSize: "10.5px", color: "#8E98AC" }}>⏱️ {les.durationMinutes} phút</div>
                   </div>
                 </div>
               );
@@ -317,12 +322,12 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
           </div>
 
           {/* Downloadable Materials Section */}
-          <div style={{ marginTop: "14px", paddingTop: "12px", borderTop: "1px solid #f1f5f9" }}>
-            <strong style={{ fontSize: "12px", color: "#1e293b", display: "block", marginBottom: "8px" }}>
-              Video &amp; Tài liệu buổi học ({materials.length})
+          <div style={{ marginTop: "14px", paddingTop: "12px", borderTop: "1px solid #F3F5FB" }}>
+            <strong style={{ fontSize: "13px", color: "#2E3452", display: "block", marginBottom: "8px" }}>
+              Video &amp; Tài liệu buổi học ({displayedMaterials.length})
             </strong>
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              {materials.map((m) => {
+              {displayedMaterials.map((m) => {
                 const parsedVid = parseVideoSource(m.fileUrl);
                 const isVideoMat = m.fileType === "video" || Boolean(parsedVid?.isIframe);
                 const handleOpenOrPlay = () => {
@@ -343,8 +348,8 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
                     style={{
                       padding: "8px 10px",
                       borderRadius: "6px",
-                      background: selectedVideoId === m.id ? "#eef2ff" : "#ffffff",
-                      border: selectedVideoId === m.id ? "1px solid #6366f1" : "1px solid #e2e8f0",
+                      background: selectedVideoId === m.id ? "#EEEAFE" : "#FFFFFF",
+                      border: selectedVideoId === m.id ? "1px solid #6559DD" : "1px solid #E5E8F2",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
@@ -358,10 +363,10 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
                     >
                       <Icon name={isVideoMat ? "play" : "fileText"} size={14} className="text-indigo-600" />
                       <div style={{ minWidth: 0 }}>
-                        <span style={{ fontSize: "11px", color: "#334155", fontWeight: isVideoMat ? 700 : 500, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {m.title}
+                        <span style={{ fontSize: "12px", color: "#46516B", fontWeight: isVideoMat ? 700 : 500, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {isVideoMat ? cleanCourseVideoTitle(m.title) : m.title}
                         </span>
-                        <span style={{ fontSize: "9px", color: "#64748b" }}>
+                        <span style={{ fontSize: "10px", color: "#667085" }}>
                           {parsedVid?.provider === "google-drive"
                             ? "☁️ GOOGLE DRIVE VIDEO"
                             : parsedVid?.provider === "youtube"
@@ -375,16 +380,16 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
                         onClick={handleOpenOrPlay}
                         title={isVideoMat ? "Phát video trên trình phát chính" : "Xem trước tài liệu"}
                         style={{
-                          background: isVideoMat ? "#eef2ff" : "#f1f5f9",
-                          border: "1px solid #c7d2fe",
+                          background: isVideoMat ? "#EEEAFE" : "#F3F5FB",
+                          border: "1px solid #DED8FF",
                           borderRadius: "4px",
                           padding: "3px 7px",
                           cursor: "pointer",
-                          color: "#4338ca",
+                          color: "#4338CA",
                           display: "flex",
                           alignItems: "center",
                           gap: "3px",
-                          fontSize: "10px",
+                          fontSize: "11px",
                           fontWeight: 700,
                         }}
                       >
@@ -398,7 +403,7 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
                           border: "none",
                           padding: "4px",
                           cursor: "pointer",
-                          color: "#64748b",
+                          color: "#667085",
                         }}
                       >
                         <Icon name="download" size={13} />
@@ -417,10 +422,10 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
             {/* Lesson Title & Mark as Done */}
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
               <div>
-                <span style={{ fontSize: "10px", fontWeight: 700, color: "#6366f1" }}>
+                <span style={{ fontSize: "11px", fontWeight: 700, color: "#6559DD" }}>
                   BÀI {activeLesson.order} · {activeLesson.durationMinutes} PHÚT
                 </span>
-                <h1 style={{ margin: "4px 0 0", fontSize: "clamp(16px, 4vw, 20px)", color: "#1e293b" }}>{activeLesson.title}</h1>
+                <h1 style={{ margin: "4px 0 0", fontSize: "clamp(16px, 4vw, 20px)", color: "#2E3452" }}>{activeLesson.title}</h1>
               </div>
 
               <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
@@ -437,10 +442,10 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
                     gap: "6px",
                     padding: "8px 12px",
                     borderRadius: "8px",
-                    background: "#f5f3ff",
-                    border: "1px solid #ddd6fe",
-                    color: "#6366f1",
-                    fontSize: "11px",
+                    background: "#F7F4FC",
+                    border: "1px solid #DED8FF",
+                    color: "#6559DD",
+                    fontSize: "12px",
                     fontWeight: 700,
                     cursor: "pointer",
                   }}
@@ -456,10 +461,10 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
                     gap: "6px",
                     padding: "8px 14px",
                     borderRadius: "8px",
-                    background: isCompleted(activeLesson.id) ? "#eff6ff" : "#4f46e5",
-                    border: isCompleted(activeLesson.id) ? "1px solid #bfdbfe" : "none",
-                    color: isCompleted(activeLesson.id) ? "#1d4ed8" : "#ffffff",
-                    fontSize: "11.5px",
+                    background: isCompleted(activeLesson.id) ? "#F0F5FF" : "#5B4BC4",
+                    border: isCompleted(activeLesson.id) ? "1px solid #DDEBFA" : "none",
+                    color: isCompleted(activeLesson.id) ? "#4338CA" : "#FFFFFF",
+                    fontSize: "12.5px",
                     fontWeight: 700,
                     cursor: "pointer",
                   }}
@@ -487,11 +492,11 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
               style={{
                 padding: "20px",
                 borderRadius: "10px",
-                background: "#f8fafc",
-                border: "1px solid #e2e8f0",
-                fontSize: "13px",
+                background: "#F8F9FD",
+                border: "1px solid #E5E8F2",
+                fontSize: "14px",
                 lineHeight: "1.6",
-                color: "#334155",
+                color: "#46516B",
               }}
             >
               <div style={{ whiteSpace: "pre-wrap" }}>{activeLesson.contentMarkdown}</div>
@@ -504,7 +509,7 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
       <Modal
         isOpen={!!previewMaterial}
         onClose={() => setPreviewMaterial(null)}
-        title={previewMaterial ? `Xem trước: ${previewMaterial.title}` : "Xem trước tài liệu"}
+        title={previewMaterial ? `Xem trước: ${previewMaterial.fileType === "video" ? cleanCourseVideoTitle(previewMaterial.title) : previewMaterial.title}` : "Xem trước tài liệu"}
         subtitle={previewMaterial ? `Định dạng: ${previewMaterial.fileType.toUpperCase()} · Dung lượng: ${previewMaterial.fileSize} · ${previewMaterial.description || "Tài liệu học tập chính thức"}` : ""}
         maxWidth="720px"
       >
@@ -526,8 +531,8 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
             ) : previewMaterial.fileType === "slide" ? (
               <div
                 style={{
-                  background: "#0f172a",
-                  color: "#f8fafc",
+                  background: "#252843",
+                  color: "#F8F9FD",
                   borderRadius: "10px",
                   padding: "24px",
                   minHeight: "280px",
@@ -538,18 +543,18 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
                 }}
               >
                 <div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #334155", paddingBottom: "10px", marginBottom: "16px" }}>
-                    <span style={{ fontSize: "11px", fontWeight: 700, color: "#818cf8" }}>EDUMIND PRESENTATION DECK</span>
-                    <span style={{ fontSize: "11px", color: "#94a3b8" }}>Slide {slidePage} / 3</span>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #46516B", paddingBottom: "10px", marginBottom: "16px" }}>
+                    <span style={{ fontSize: "12px", fontWeight: 700, color: "#A796F4" }}>EDUMIND PRESENTATION DECK</span>
+                    <span style={{ fontSize: "12px", color: "#8E98AC" }}>Slide {slidePage} / 3</span>
                   </div>
 
                   {slidePage === 1 && (
                     <div>
-                      <h2 style={{ fontSize: "18px", color: "#ffffff", margin: "0 0 10px" }}>{previewMaterial.title}</h2>
-                      <p style={{ fontSize: "13px", color: "#cbd5e1", lineHeight: "1.6" }}>
+                      <h2 style={{ fontSize: "18px", color: "#FFFFFF", margin: "0 0 10px" }}>{previewMaterial.title}</h2>
+                      <p style={{ fontSize: "14px", color: "#E4E7F1", lineHeight: "1.6" }}>
                         Tổng quan kiến thức cốt lõi, sơ đồ luồng dữ liệu và các cấu trúc giải thuật nền tảng.
                       </p>
-                      <ul style={{ fontSize: "12px", color: "#94a3b8", lineHeight: "1.8", marginTop: "12px", paddingLeft: "18px" }}>
+                      <ul style={{ fontSize: "13px", color: "#8E98AC", lineHeight: "1.8", marginTop: "12px", paddingLeft: "18px" }}>
                         <li>Định nghĩa và mục đích sử dụng trong thực tế.</li>
                         <li>Độ phức tạp thời gian O(n) và không gian O(1).</li>
                         <li>Các trường hợp biên cần chú ý khi xử lý ngoại lệ.</li>
@@ -559,11 +564,11 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
 
                   {slidePage === 2 && (
                     <div>
-                      <h3 style={{ fontSize: "16px", color: "#38bdf8", margin: "0 0 10px" }}>Mô hình luồng thực thi (Architecture)</h3>
-                      <div style={{ background: "#1e293b", padding: "12px 16px", borderRadius: "8px", fontFamily: "monospace", fontSize: "12px", color: "#a5f3fc" }}>
+                      <h3 style={{ fontSize: "16px", color: "#6559DD", margin: "0 0 10px" }}>Mô hình luồng thực thi (Architecture)</h3>
+                      <div style={{ background: "#2E3452", padding: "12px 16px", borderRadius: "8px", fontFamily: "monospace", fontSize: "13px", color: "#FCE8F3" }}>
                         Input Data -&gt; Validator -&gt; Processing Engine -&gt; Formatted Output
                       </div>
-                      <p style={{ fontSize: "12px", color: "#cbd5e1", marginTop: "12px", lineHeight: "1.5" }}>
+                      <p style={{ fontSize: "13px", color: "#E4E7F1", marginTop: "12px", lineHeight: "1.5" }}>
                         Dữ liệu đầu vào được tiền xử lý và lọc nhiễu trước khi đưa vào các thuật toán logic trọng tâm.
                       </p>
                     </div>
@@ -572,44 +577,44 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
                   {slidePage === 3 && (
                     <div>
                       <h3 style={{ fontSize: "16px", color: "#4ade80", margin: "0 0 10px" }}>Tổng kết & Bài tập ứng dụng</h3>
-                      <p style={{ fontSize: "12.5px", color: "#cbd5e1", lineHeight: "1.5" }}>
+                      <p style={{ fontSize: "13.5px", color: "#E4E7F1", lineHeight: "1.5" }}>
                         Ôn tập kỹ các cú pháp cơ bản và thực hành trực tiếp trong mục Bài kiểm tra / AI Tutor.
                       </p>
-                      <div style={{ marginTop: "12px", padding: "10px", background: "rgba(74, 222, 128, 0.1)", borderRadius: "6px", border: "1px solid rgba(74, 222, 128, 0.3)", color: "#86efac", fontSize: "11px" }}>
+                      <div style={{ marginTop: "12px", padding: "10px", background: "rgba(74, 222, 128, 0.1)", borderRadius: "6px", border: "1px solid rgba(74, 222, 128, 0.3)", color: "#86efac", fontSize: "12px" }}>
                         ✦ Gợi ý: Hãy hỏi AI Tutor nếu cần giải thích chi tiết từng dòng lệnh!
                       </div>
                     </div>
                   )}
                 </div>
 
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "20px", paddingTop: "12px", borderTop: "1px solid #1e293b" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "20px", paddingTop: "12px", borderTop: "1px solid #2E3452" }}>
                   <button
                     disabled={slidePage === 1}
                     onClick={() => setSlidePage((p) => Math.max(1, p - 1))}
                     style={{
                       padding: "6px 14px",
                       borderRadius: "6px",
-                      background: slidePage === 1 ? "#1e293b" : "#334155",
-                      color: slidePage === 1 ? "#64748b" : "#ffffff",
+                      background: slidePage === 1 ? "#2E3452" : "#46516B",
+                      color: slidePage === 1 ? "#667085" : "#FFFFFF",
                       border: "none",
-                      fontSize: "11px",
+                      fontSize: "12px",
                       fontWeight: 700,
                       cursor: slidePage === 1 ? "not-allowed" : "pointer",
                     }}
                   >
                     ← Trang trước
                   </button>
-                  <span style={{ fontSize: "11px", color: "#64748b" }}>Trang {slidePage} trên 3</span>
+                  <span style={{ fontSize: "12px", color: "#667085" }}>Trang {slidePage} trên 3</span>
                   <button
                     disabled={slidePage === 3}
                     onClick={() => setSlidePage((p) => Math.min(3, p + 1))}
                     style={{
                       padding: "6px 14px",
                       borderRadius: "6px",
-                      background: slidePage === 3 ? "#1e293b" : "#4f46e5",
-                      color: slidePage === 3 ? "#64748b" : "#ffffff",
+                      background: slidePage === 3 ? "#2E3452" : "#5B4BC4",
+                      color: slidePage === 3 ? "#667085" : "#FFFFFF",
                       border: "none",
-                      fontSize: "11px",
+                      fontSize: "12px",
                       fontWeight: 700,
                       cursor: slidePage === 3 ? "not-allowed" : "pointer",
                     }}
@@ -621,23 +626,23 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
             ) : previewMaterial.fileType === "code" ? (
               <div
                 style={{
-                  background: "#0f172a",
+                  background: "#252843",
                   borderRadius: "10px",
                   overflow: "hidden",
-                  border: "1px solid #334155",
+                  border: "1px solid #46516B",
                   boxShadow: "0 10px 25px rgba(0,0,0,0.3)",
                 }}
               >
-                <div style={{ background: "#1e293b", padding: "8px 14px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ background: "#2E3452", padding: "8px 14px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                     <span style={{ width: "10px", height: "10px", borderRadius: "50%", background: "#ef4444", display: "inline-block" }} />
                     <span style={{ width: "10px", height: "10px", borderRadius: "50%", background: "#eab308", display: "inline-block" }} />
                     <span style={{ width: "10px", height: "10px", borderRadius: "50%", background: "#22c55e", display: "inline-block" }} />
-                    <span style={{ fontSize: "11px", color: "#cbd5e1", marginLeft: "10px", fontFamily: "monospace" }}>source_code.py</span>
+                    <span style={{ fontSize: "12px", color: "#E4E7F1", marginLeft: "10px", fontFamily: "monospace" }}>source_code.py</span>
                   </div>
                   <button
                     onClick={() => info("Đã sao chép mã nguồn vào Clipboard")}
-                    style={{ background: "#334155", color: "#e2e8f0", border: "none", borderRadius: "4px", padding: "3px 8px", fontSize: "10.5px", cursor: "pointer" }}
+                    style={{ background: "#46516B", color: "#E5E8F2", border: "none", borderRadius: "4px", padding: "3px 8px", fontSize: "11.5px", cursor: "pointer" }}
                   >
                     Sao chép mã
                   </button>
@@ -647,9 +652,9 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
                     padding: "16px",
                     margin: 0,
                     fontFamily: "Consolas, Menlo, Monaco, monospace",
-                    fontSize: "12px",
+                    fontSize: "13px",
                     lineHeight: "1.7",
-                    color: "#f8fafc",
+                    color: "#F8F9FD",
                     overflowX: "auto",
                   }}
                 >
@@ -682,8 +687,8 @@ print("Kết quả:", result)`}</code>
               /* PDF / Word / ZIP viewer */
               <div
                 style={{
-                  background: "#ffffff",
-                  border: "1px solid #e2e8f0",
+                  background: "#FFFFFF",
+                  border: "1px solid #E5E8F2",
                   borderRadius: "10px",
                   padding: "24px",
                   maxHeight: "360px",
@@ -691,17 +696,17 @@ print("Kết quả:", result)`}</code>
                   boxShadow: "inset 0 2px 4px rgba(0,0,0,0.02)",
                 }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: "10px", borderBottom: "1px solid #f1f5f9", paddingBottom: "14px", marginBottom: "16px" }}>
-                  <div style={{ width: "36px", height: "36px", borderRadius: "8px", background: "#ede9fe", color: "#4f46e5", display: "grid", placeItems: "center" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "10px", borderBottom: "1px solid #F3F5FB", paddingBottom: "14px", marginBottom: "16px" }}>
+                  <div style={{ width: "36px", height: "36px", borderRadius: "8px", background: "#EEEAFE", color: "#5B4BC4", display: "grid", placeItems: "center" }}>
                     <Icon name="fileText" size={20} />
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: "14px", color: "#1e293b" }}>{previewMaterial.title}</h3>
-                    <span style={{ fontSize: "11px", color: "#64748b" }}>Tài liệu đọc trực tuyến · Đã sẵn sàng tải về máy</span>
+                    <h3 style={{ margin: 0, fontSize: "14px", color: "#2E3452" }}>{previewMaterial.title}</h3>
+                    <span style={{ fontSize: "12px", color: "#667085" }}>Tài liệu đọc trực tuyến · Đã sẵn sàng tải về máy</span>
                   </div>
                 </div>
 
-                <div style={{ fontSize: "12.5px", color: "#334155", lineHeight: "1.65" }}>
+                <div style={{ fontSize: "13.5px", color: "#46516B", lineHeight: "1.65" }}>
                   <p><strong>Mục tiêu học phần:</strong> Tài liệu này cung cấp toàn bộ định dạng lý thuyết và ví dụ minh họa từng bước để sinh viên theo dõi song song với video giảng dạy.</p>
                   <p><strong>Nội dung tóm lược:</strong></p>
                   <ol style={{ paddingLeft: "20px" }}>
@@ -710,7 +715,7 @@ print("Kết quả:", result)`}</code>
                     <li>Các lỗi thường gặp và cách gỡ lỗi (debugging) hiệu quả.</li>
                     <li>Bài tập thực hành củng cố kèm lời giải chi tiết.</li>
                   </ol>
-                  <p style={{ color: "#64748b", fontSize: "11.5px", fontStyle: "italic", marginTop: "14px" }}>
+                  <p style={{ color: "#667085", fontSize: "12.5px", fontStyle: "italic", marginTop: "14px" }}>
                     * Sinh viên có thể tải toàn bộ tệp gốc bên dưới để xem offline trên máy tính hoặc in ấn tài liệu.
                   </p>
                 </div>
@@ -725,9 +730,9 @@ print("Kết quả:", result)`}</code>
                 style={{
                   padding: "8px 16px",
                   borderRadius: "8px",
-                  border: "1px solid #cbd5e1",
-                  background: "#f8fafc",
-                  fontSize: "12px",
+                  border: "1px solid #E4E7F1",
+                  background: "#F8F9FD",
+                  fontSize: "13px",
                   fontWeight: 600,
                   cursor: "pointer",
                 }}
@@ -744,10 +749,10 @@ print("Kết quả:", result)`}</code>
                 style={{
                   padding: "8px 18px",
                   borderRadius: "8px",
-                  background: "#4f46e5",
-                  color: "#ffffff",
+                  background: "#5B4BC4",
+                  color: "#FFFFFF",
                   border: "none",
-                  fontSize: "12px",
+                  fontSize: "13px",
                   fontWeight: 700,
                   display: "flex",
                   alignItems: "center",
