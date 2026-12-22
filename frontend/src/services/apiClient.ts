@@ -191,7 +191,11 @@ export const apiClient = {
   },
 
   requestPasswordReset(email: string): Promise<{ message: string }> {
-    return request("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) });
+    return request("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+      headers: typeof window === "undefined" ? undefined : { "X-EduMind-Frontend-Origin": window.location.origin },
+    });
   },
 
   completePasswordReset(token: string, password: string): Promise<{ changed: boolean }> {
@@ -203,7 +207,10 @@ export const apiClient = {
   },
 
   sendPasswordResetLink(id: string): Promise<{ sent: boolean; requestId: string }> {
-    return request(`/admin/password-reset-requests/${encodeURIComponent(id)}/send`, { method: "POST" });
+    return request(`/admin/password-reset-requests/${encodeURIComponent(id)}/send`, {
+      method: "POST",
+      headers: typeof window === "undefined" ? undefined : { "X-EduMind-Frontend-Origin": window.location.origin },
+    });
   },
 
   getMe(): Promise<User> {

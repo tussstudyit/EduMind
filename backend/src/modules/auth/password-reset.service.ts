@@ -58,7 +58,7 @@ export class PasswordResetService {
     return this.requests.find({ order: { requestedAt: 'DESC' }, take: 100 });
   }
 
-  async sendResetLink(requestId: string, actor: UserEntity) {
+  async sendResetLink(requestId: string, actor: UserEntity, frontendOriginInput?: string) {
     const request = await this.requests.findOneBy({ id: requestId });
     if (!request) throw new NotFoundException('Không tìm thấy yêu cầu khôi phục mật khẩu.');
     if (request.status === 'completed') throw new BadRequestException('Yêu cầu này đã được hoàn tất.');
@@ -80,7 +80,7 @@ export class PasswordResetService {
     }));
     // Re-validate stored origin too: requests created before this guard may
     // contain 0.0.0.0, which is a bind address and cannot be opened by users.
-    const frontendOrigin = this.resolveFrontendOrigin(request.frontendOrigin);
+    const frontendOrigin = this.resolveFrontendOrigin(frontendOriginInput, request.frontendOrigin);
     const resetLink = `${frontendOrigin}/reset-password?token=${encodeURIComponent(rawToken)}`;
 
     try {
@@ -150,25 +150,27 @@ export class PasswordResetService {
     return { changed: true };
   }
 
-  private resolveFrontendOrigin(candidate?: string | null): string {
-    const fallback = this.config.get<string>('FRONTEND_ORIGIN', 'http://localhost:3000').split(',')[0].trim().replace(/\/$/, '');
-    if (!candidate?.trim()) return fallback;
-
-    try {
-      const parsed = new URL(candidate.trim());
-      if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) {
-        return fallback;
+  private resolveFrontendOrigin(...candidates: Array<string | null | undefined>): string {
+    const configuredOrigins = this.config.get<string>('FRONTEND_ORIGIN', 'http://localhost:3000').split(',');
+    for (const candidate of [...candidates, ...configuredOrigins]) {
+      if (!candidate?.trim()) continue;
+      try {
+        const parsed = new URL(candidate.trim());
+        if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) {
+          continue;
+        }
+        const hostname = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+        const isIpv4Loopback = /^127(?:\.\d{1,3}){3}$/.test(hostname);
+        if (
+          hostname === '0.0.0.0' || hostname === '::' || hostname === '::0' ||
+          hostname === 'localhost' || hostname.endsWith('.localhost') ||
+          hostname === '::1' || isIpv4Loopback
+        ) continue;
+        return parsed.origin;
+      } catch {
+        // Try the next request origin, stored origin, or configured fallback.
       }
-      const hostname = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase();
-      const isIpv4Loopback = /^127(?:\.\d{1,3}){3}$/.test(hostname);
-      if (
-        hostname === '0.0.0.0' || hostname === '::' || hostname === '::0' ||
-        hostname === 'localhost' || hostname.endsWith('.localhost') ||
-        hostname === '::1' || isIpv4Loopback
-      ) return fallback;
-      return parsed.origin;
-    } catch {
-      return fallback;
     }
+    return 'http://localhost:3000';
   }
 }

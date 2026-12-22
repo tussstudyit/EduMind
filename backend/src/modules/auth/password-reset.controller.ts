@@ -32,7 +32,11 @@ export class PasswordResetController {
   @Post('admin/password-reset-requests/:id/send')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
-  sendResetLink(@Param('id') id: string, @CurrentUser() actor: UserEntity) {
-    return this.passwordResets.sendResetLink(id, actor);
+  sendResetLink(
+    @Param('id') id: string,
+    @CurrentUser() actor: UserEntity,
+    @Headers('x-edumind-frontend-origin') frontendOrigin?: string,
+  ) {
+    return this.passwordResets.sendResetLink(id, actor, frontendOrigin);
   }
 }
