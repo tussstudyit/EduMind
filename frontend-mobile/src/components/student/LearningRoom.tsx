@@ -393,7 +393,7 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
                           fontWeight: 700,
                         }}
                       >
-                        <Icon name={isVideoMat ? "play" : "eye"} size={11} /> {isVideoMat ? "Phát" : "Xem"}
+                         {isVideoMat ? "Phát" : "Xem"}
                       </button>
                       <button
                         onClick={() => void handleDownloadMaterial(m)}
@@ -450,7 +450,7 @@ export function LearningRoom({ initialCourseId, onAskAITutor, onBrowseClasses }:
                     cursor: "pointer",
                   }}
                 >
-                  <Icon name="sparkles" size={14} /> Hỏi AI Tutor bài này
+                   Hỏi AI Tutor bài này
                 </button>
 
                 <button
@@ -760,7 +760,7 @@ print("Kết quả:", result)`}</code>
                   cursor: "pointer",
                 }}
               >
-                <Icon name="download" size={14} /> Tải tệp về máy ({previewMaterial.fileSize})
+                 Tải tệp về máy ({previewMaterial.fileSize})
               </button>
             </div>
           </div>

@@ -123,7 +123,7 @@ export function RecommendationView({ onNavigate, onOpenCourse }: RecommendationV
             borderColor: "#5B4BC4",
           }}
         >
-          <Icon name="sparkles" size={13} />{" "}
+          {" "}
           {isGenerating ? "AI đang phân tích hồ sơ..." : "Phân tích & Sinh gợi ý AI mới"}
         </button>
       </div>
@@ -255,7 +255,7 @@ export function RecommendationView({ onNavigate, onOpenCourse }: RecommendationV
                 gap: "6px",
               }}
             >
-              <Icon name="refresh" size={14} />{" "}
+              {" "}
               {isGenerating ? "Đang phân tích..." : "Tạo lại gợi ý mới"}
             </button>
             {filterTab !== "all" && (
@@ -383,7 +383,7 @@ export function RecommendationView({ onNavigate, onOpenCourse }: RecommendationV
                     gap: "4px",
                   }}
                 >
-                  <Icon name="play" size={12} /> Xem ngay
+                   Xem ngay
                 </button>
 
                 <div style={{ display: "flex", gap: "6px" }}>

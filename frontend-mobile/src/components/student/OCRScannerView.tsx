@@ -493,14 +493,14 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
             className="quick-action"
             style={{ cursor: "pointer", background: "#5B4BC4", color: "#FFFFFF", borderColor: "#5B4BC4" }}
           >
-            <Icon name="upload" size={14} /> Tải ảnh lên
+             Tải ảnh lên
           </button>
           <button
             onClick={() => setIsWebcamOpen(true)}
             className="quick-action"
             style={{ cursor: "pointer", background: "#FFFFFF" }}
           >
-            <Icon name="camera" size={14} /> Mở Webcam chụp ảnh
+             Mở Webcam chụp ảnh
           </button>
         </div>
       </div>
@@ -743,7 +743,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                     gap: "4px",
                   }}
                 >
-                  <Icon name="refresh" size={13} /> Quét lại OCR
+                   Quét lại OCR
                 </button>
                 <button
                   disabled={selectedScan.status === "processing" || isProcessingOcr}
@@ -762,7 +762,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                     gap: "4px",
                   }}
                 >
-                  <Icon name="trash" size={13} /> Xóa
+                   Xóa
                 </button>
                 <button
                   disabled={selectedScan.status === "processing" || isProcessingOcr || isRecompilingAi}
@@ -830,7 +830,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                     boxShadow: "0 2px 6px rgba(91, 75, 196, 0.25)",
                   }}
                 >
-                  <Icon name="sparkles" size={14} /> Xác nhận gửi sang AI Tutor
+                   Xác nhận gửi sang AI Tutor
                 </button>
               </div>
             </div>
@@ -1177,7 +1177,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                 boxShadow: "0 2px 6px rgba(91, 75, 196, 0.3)",
               }}
             >
-              <Icon name="camera" size={15} /> Chụp ảnh & Nhận diện qua AI OCR
+               Chụp ảnh & Nhận diện qua AI OCR
             </button>
           </div>
         </div>

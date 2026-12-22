@@ -213,7 +213,7 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
                   gap: "4px",
                 }}
               >
-                <Icon name="play" size={11} /> Xem ngay
+                 Xem ngay
               </button>
 
               {!recommendations[0].isRead && (
@@ -327,9 +327,9 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
                   style={{ border: "none", cursor: "pointer" }}
                   onClick={() => (onOpenCourse ? onOpenCourse(activeCourse.id) : onNavigate("student_learn"))}
                 >
-                  <span className="play-icon"><Icon name="play" size={14} /></span>
+
                   Tiếp tục học ngay
-                  <Icon name="arrow" size={17} />
+
                 </button>
               </div>
               <div className="continue-art" aria-hidden="true">
@@ -363,7 +363,7 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
                 className="text-link"
                 style={{ background: "none", border: "none", cursor: "pointer" }}
               >
-                Tất cả lớp học <Icon name="arrow" size={15} />
+                Tất cả lớp học
               </button>
             </div>
 
@@ -462,7 +462,7 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
                 className="text-link"
                 style={{ background: "none", border: "none", cursor: "pointer" }}
               >
-                Vào học <Icon name="arrow" size={14} />
+                Vào học
               </button>
             </div>
 
@@ -541,7 +541,7 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
               className="tutor-button"
               style={{ width: "100%", border: "none", cursor: "pointer" }}
             >
-              Bắt đầu trò chuyện <Icon name="arrow" size={16} />
+              Bắt đầu trò chuyện
             </button>
             <div className="tutor-suggestions">
               <span>Gợi ý:</span>

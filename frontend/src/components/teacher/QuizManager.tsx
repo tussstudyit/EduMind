@@ -615,7 +615,7 @@ export function QuizManager() {
                     cursor: "pointer",
                   }}
                 >
-                  <Icon name="eye" size={13} /> Xem trước (SV)
+                   Xem trước (SV)
                 </button>
                 <button
                   onClick={() => handleTogglePublish(selectedQuiz)}
@@ -672,7 +672,7 @@ export function QuizManager() {
                     className="quick-action"
                     style={{ cursor: "pointer", background: "#EEEAFE", color: "#4338CA", borderColor: "#DED8FF" }}
                   >
-                    <Icon name="upload" size={14} /> Tự gõ / Upload file đề (Xem trước & Chấm tự động)
+                     Tự gõ / Upload file đề (Xem trước & Chấm tự động)
                   </button>
                   <button
                     type="button"

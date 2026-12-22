@@ -858,7 +858,7 @@ export function TeacherCourses() {
                       className="quick-action"
                       style={{ cursor: "pointer" }}
                     >
-                      <Icon name="plus" size={13} /> Tạo buổi học
+                       Tạo buổi học
                     </button>
                     <button
                       type="button"
@@ -904,7 +904,7 @@ export function TeacherCourses() {
                       onClick={() => setSelectedFolderLessonId(null)}
                       style={{ width: "100%", padding: "9px 10px", display: "flex", alignItems: "center", gap: "9px", border: 0, borderRadius: "7px", background: selectedFolderLessonId ? "transparent" : "#EEEAFE", color: selectedFolderLessonId ? "#667085" : "#4338CA", fontWeight: 700, fontSize: "12px", textAlign: "left", cursor: "pointer" }}
                     >
-                      <Icon name="folder" size={15} /> Tất cả buổi học
+                       Tất cả buổi học
                     </button>
                     <div style={{ display: "flex", flexDirection: "column", gap: "3px", marginTop: "4px" }}>
                       {lessons.map((lesson, index) => {
@@ -918,7 +918,7 @@ export function TeacherCourses() {
                               onClick={() => { setSelectedFolderLessonId(lesson.id); setFileSearch(""); }}
                               style={{ minWidth: 0, flex: 1, padding: "9px 10px", display: "flex", alignItems: "center", gap: "6px", border: 0, background: "transparent", color: active ? "#4338CA" : "#667085", fontSize: "11.5px", fontWeight: active ? 700 : 600, textAlign: "left", cursor: "pointer" }}
                             >
-                              <Icon name="folder" size={14} />
+
                               <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{lesson.title || `Buổi ${index + 1}`}</span>
                               <span
                                 style={{
@@ -1007,7 +1007,7 @@ export function TeacherCourses() {
                             const count = materials.filter((material) => material.lessonId === lesson.id).length;
                             return (
                               <button key={lesson.id} type="button" onClick={() => setSelectedFolderLessonId(lesson.id)} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "14px", borderRadius: "9px", border: "1px solid #E5E8F2", background: "#FFFFFF", textAlign: "left", cursor: "pointer" }}>
-                                <span style={{ width: "36px", height: "36px", display: "grid", placeItems: "center", borderRadius: "9px", background: "#F0F5FF", color: "#6559DD", flexShrink: 0 }}><Icon name="folder" size={20} /></span>
+
                                 <span style={{ minWidth: 0 }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "#2E3452", fontSize: "12px" }}>{lesson.title || `Buổi ${index + 1}`}</strong><span style={{ color: "#8E98AC", fontSize: "10px" }}>{count} tệp · {lesson.durationMinutes} phút</span></span>
                               </button>
                             );
@@ -1018,7 +1018,7 @@ export function TeacherCourses() {
                           <div style={{ display: "grid", placeItems: "center", width: "48px", height: "48px", margin: "0 auto 12px", borderRadius: "14px", background: "#F0F5FF", color: "#6559DD" }}><Icon name="folder" size={24} /></div>
                           <strong style={{ color: "#46516B", fontSize: "13px" }}>Chưa có buổi học nào</strong>
                           <p style={{ margin: "6px auto 14px", maxWidth: "320px", color: "#8E98AC", fontSize: "11.5px", lineHeight: 1.5 }}>Tạo các buổi học như Buổi 1, Buổi 2. Mỗi buổi là một thư mục chứa video và tài liệu của buổi đó.</p>
-                          <button type="button" onClick={handleOpenCreateLesson} className="quick-action" style={{ cursor: "pointer" }}><Icon name="plus" size={13} /> Tạo Buổi 1</button>
+                          <button type="button" onClick={handleOpenCreateLesson} className="quick-action" style={{ cursor: "pointer" }}> Tạo Buổi 1</button>
                         </div>
                       )
                     ) : (

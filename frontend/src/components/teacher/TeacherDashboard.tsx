@@ -67,7 +67,7 @@ export function TeacherDashboard({ onNavigate }: TeacherDashboardProps) {
             className="quick-action"
             style={{ cursor: "pointer", background: "#F8F9FD" }}
           >
-            <Icon name="award" size={14} /> Tạo đề kiểm tra
+             Tạo đề kiểm tra
           </button>
         </div>
       </div>
@@ -175,7 +175,7 @@ export function TeacherDashboard({ onNavigate }: TeacherDashboardProps) {
             className="text-link"
             style={{ background: "none", border: "none", cursor: "pointer" }}
           >
-            Quản lý chi tiết <Icon name="arrow" size={13} />
+            Quản lý chi tiết
           </button>
         </div>
 

@@ -94,14 +94,14 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
             className="quick-action"
             style={{ cursor: "pointer", border: "1px solid #DED8FF" }}
           >
-            <Icon name="users" size={14} /> Quản lý Người dùng
+             Quản lý Người dùng
           </button>
           <button
             onClick={() => onNavigate("admin_system")}
             className="quick-action"
             style={{ cursor: "pointer", background: "#5B4BC4", color: "#FFFFFF", borderColor: "#5B4BC4" }}
           >
-            <Icon name="settings" size={14} /> Cấu hình AI & Nhật ký
+             Cấu hình AI & Nhật ký
           </button>
         </div>
       </div>

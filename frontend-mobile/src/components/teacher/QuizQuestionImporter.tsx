@@ -770,7 +770,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                 opacity: isAiRunning ? 0.65 : 1,
               }}
             >
-              <Icon name="sparkles" size={14} />
+
               {isAiRunning ? "AI đang biên soạn đề..." : `Sinh ${aiCount} câu hỏi bằng AI`}
             </button>
           </div>
@@ -868,7 +868,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
                   opacity: isReadingFile || isAiRunning || !sourceText.trim() ? 0.55 : 1,
                 }}
               >
-                <Icon name="sparkles" size={14} />
+
                 {isAiRunning ? "AI đang xử lý..." : "AI Tách & Sinh câu hỏi từ văn bản"}
               </button>
             </div>

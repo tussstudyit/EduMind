@@ -491,7 +491,7 @@ export function AITutorView({
                 boxShadow: "0 2px 4px rgba(91, 75, 196, 0.2)",
               }}
             >
-              <Icon name="plus" size={14} /> Đoạn chat mới
+               Đoạn chat mới
             </button>
 
             {/* Tabs: Active vs Archived */}
@@ -897,7 +897,7 @@ export function AITutorView({
                 <div style={{ position: "absolute", zIndex: 20, bottom: "calc(100% + 8px)", left: compact ? "8px" : "20px", width: "min(320px, calc(100vw - 48px))", maxHeight: "min(360px, 55vh)", overflowY: "auto", padding: "8px", border: "1px solid #E5E8F2", borderRadius: "12px", background: "#FFFFFF", boxShadow: "0 12px 30px rgba(31, 35, 68, .16)" }}>
                   <div style={{ padding: "8px 10px 10px", color: "#667085", fontSize: "11px", fontWeight: 700 }}>CHỌN NGỮ CẢNH TRÒ CHUYỆN</div>
                   <button type="button" onClick={() => void handleChooseContext()} style={contextMenuItemStyle}>
-                    <Icon name="messageSquare" size={15} />
+
                     <span><strong>Hỏi đáp chung</strong><small style={contextMenuDescriptionStyle}>Các chức năng và nội dung chung trong EduMind</small></span>
                   </button>
                   <div style={{ margin: "6px 10px", borderTop: "1px solid #EEF0F6" }} />
@@ -913,7 +913,7 @@ export function AITutorView({
                     <div style={{ padding: "12px 10px", color: "#667085", fontSize: "12px" }}>Đang tải các lớp đã tham gia…</div>
                   ) : contextCourses.length ? contextCourses.map((course) => (
                     <button key={course.id} type="button" onClick={() => void handleChooseContext(course)} style={contextMenuItemStyle}>
-                      <Icon name="book" size={15} />
+
                       <span><strong>{course.title}</strong><small style={contextMenuDescriptionStyle}>{course.subjectName} · {course.teacherName}</small></span>
                     </button>
                   )) : (
@@ -985,7 +985,7 @@ export function AITutorView({
                     transition: "background 0.2s ease",
                   }}
                 >
-                  Gửi <Icon name="send" size={13} />
+                  Gửi
                 </button>
               )}
             </div>

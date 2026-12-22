@@ -259,10 +259,10 @@ export function LibraryView({ onBrowseClasses }: { onBrowseClasses: () => void }
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <button type="button" onClick={() => setIsUploadOpen(true)} style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 9, border: 0, background: "#5B4BC4", color: "#FFFFFF", fontWeight: 700, cursor: "pointer" }}>
-            <Icon name="upload" size={16} /> Tải tài liệu lên
+             Tải tài liệu lên
           </button>
           <button type="button" onClick={onBrowseClasses} style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", borderRadius: 9, border: "1px solid #DED8FF", background: "#EEEAFE", color: "#4338CA", fontWeight: 700, cursor: "pointer" }}>
-            <Icon name="users" size={16} /> Xem lớp học
+             Xem lớp học
           </button>
         </div>
       </header>
@@ -315,7 +315,7 @@ export function LibraryView({ onBrowseClasses }: { onBrowseClasses: () => void }
                     <div>{resource.sourceName}</div>
                     {resource.courseTitle && <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 190 }}>{resource.courseTitle}</div>}
                   </div>
-                  <button type="button" onClick={() => setSelectedResource(resource)} style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 11px", border: 0, borderRadius: 8, background: "#5B4BC4", color: "#FFFFFF", fontSize: 12, fontWeight: 700, cursor: "pointer" }}><Icon name="eye" size={13} /> Xem trước</button>
+                  <button type="button" onClick={() => setSelectedResource(resource)} style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 11px", border: 0, borderRadius: 8, background: "#5B4BC4", color: "#FFFFFF", fontSize: 12, fontWeight: 700, cursor: "pointer" }}> Xem trước</button>
                 </div>
               </article>
             );
@@ -562,7 +562,7 @@ function DocumentPreview({
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", flexShrink: 0, gap: 7 }}>
-          <button type="button" onClick={onToggleSaved} style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "9px 11px", border: "1px solid #E5E8F2", borderRadius: 9, background: isSaved ? "#fffbeb" : "#FFFFFF", color: isSaved ? "#b45309" : "#667085", fontSize: 13, fontWeight: 650, cursor: "pointer" }}><Icon name="star" size={15} /> {isSaved ? "Đã lưu" : "Lưu"}</button>
+          <button type="button" onClick={onToggleSaved} style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "9px 11px", border: "1px solid #E5E8F2", borderRadius: 9, background: isSaved ? "#fffbeb" : "#FFFFFF", color: isSaved ? "#b45309" : "#667085", fontSize: 13, fontWeight: 650, cursor: "pointer" }}> {isSaved ? "Đã lưu" : "Lưu"}</button>
           {resource.source === "external" ? (
             <a href={resource.url} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "9px 11px", borderRadius: 9, background: "#16a34a", color: "#FFFFFF", textDecoration: "none", fontSize: 13, fontWeight: 700 }}><Icon name="arrow" size={14} /> Mở nguồn</a>
           ) : (

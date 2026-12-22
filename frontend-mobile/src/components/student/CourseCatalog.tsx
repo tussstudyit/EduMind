@@ -333,7 +333,7 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
                   minHeight: "44px",
                 }}
               >
-                <Icon name="sparkles" size={14} /> Hỏi AI Đề xuất Khóa học & GV
+                 Hỏi AI Đề xuất Khóa học & GV
               </button>
             )}
             {onOpenView && (
@@ -357,7 +357,7 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
                   minHeight: "44px",
                 }}
               >
-                <Icon name="camera" size={14} /> Quét Camera & Upload Tài liệu AI
+                 Quét Camera & Upload Tài liệu AI
               </button>
             )}
           </div>
@@ -541,7 +541,7 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
               gap: "8px",
             }}
           >
-            <Icon name="search" size={15} />
+
             Khóa học & Học liệu gợi ý ({courses.length})
           </button>
 
@@ -561,7 +561,7 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
               gap: "8px",
             }}
           >
-            <Icon name="book" size={15} />
+
             Khóa học đã ghi danh ({enrolledCount})
           </button>
         </div>
