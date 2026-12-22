@@ -110,17 +110,6 @@ export function Topbar({ onNavigate, onOpenMobileMenu }: TopbarProps) {
           </a>
         </div>
 
-        <div className="topbar-context">
-          <span className="topbar-context-mark" aria-hidden="true" />
-          <span>
-            {role === "admin"
-              ? "Không gian quản trị"
-              : role === "teacher"
-              ? "Không gian giảng dạy"
-              : "Không gian học tập"}
-          </span>
-        </div>
-
         {/* Actions & Profile */}
         <div className="topbar-actions">
           <div style={{ position: "relative", order: 3 }}>

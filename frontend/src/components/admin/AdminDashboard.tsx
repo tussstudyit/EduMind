@@ -84,7 +84,6 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
       {/* Title Header */}
       <div className="welcome-row">
         <div>
-          <span className="welcome-kicker">TRUNG TÂM ĐIỀU HÀNH & BÁO CÁO HỆ THỐNG</span>
           <h1>Bảng Điều Khiển Quản Trị Viên</h1>
           <p>Giám sát toàn bộ hoạt động đào tạo, người dùng, hiệu năng thi cử và tình trạng dịch vụ AI.</p>
         </div>

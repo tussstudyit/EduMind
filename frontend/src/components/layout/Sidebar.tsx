@@ -85,15 +85,6 @@ export function Sidebar({ activeView, onSelectView }: SidebarProps) {
           </span>
         </a>
 
-        {/* Label section */}
-        <div className="sidebar-label">
-          {role === "admin"
-            ? "QUẢN TRỊ TOÀN TRƯỜNG"
-            : role === "teacher"
-            ? "KHÔNG GIAN GIẢNG DẠY"
-            : "KHÔNG GIAN HỌC TẬP"}
-        </div>
-
         {/* Nav List (Không dùng flex:1 hay overflowY:auto để giữ nguyên khoảng cách gap:4px và vạch active::before bên trái) */}
         <nav className="side-nav">
           {navItems.map((item) => {

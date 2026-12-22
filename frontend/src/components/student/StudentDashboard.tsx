@@ -111,7 +111,6 @@ export function StudentDashboard({ onNavigate, onOpenCourse }: StudentDashboardP
       {/* Welcome Row */}
       <section className="welcome-row">
         <div>
-          <span className="welcome-kicker">KHÔNG GIAN HỌC TẬP THÔNG MINH</span>
           <h1>
             Chào buổi sáng, {currentUser.name} <span aria-hidden="true">☀️</span>
           </h1>

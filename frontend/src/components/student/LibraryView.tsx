@@ -253,7 +253,6 @@ export function LibraryView({ onBrowseClasses }: { onBrowseClasses: () => void }
     <section style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       <header className="section-heading" style={{ margin: 0, alignItems: "center" }}>
         <div>
-          <span className="eyebrow">KHÔNG GIAN TÀI LIỆU CỦA BẠN</span>
           <h2 style={{ marginBottom: 5 }}>Thư viện học tập</h2>
           <p style={{ margin: 0, color: "#667085", fontSize: 14 }}>Tìm tài liệu trong lớp đã tham gia và nguồn học tập bên ngoài trường.</p>
         </div>

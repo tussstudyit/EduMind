@@ -50,7 +50,6 @@ export function TeacherDashboard({ onNavigate }: TeacherDashboardProps) {
       {/* Welcome Banner */}
       <div className="welcome-row">
         <div>
-          <span className="welcome-kicker">KHÔNG GIAN GIẢNG VIÊN</span>
           <h1>Chào {currentUser.name} 🎓</h1>
           <p>Quản lý giáo án, ngân hàng đề thi và theo dõi sát sao tiến độ học tập của từng sinh viên.</p>
         </div>
