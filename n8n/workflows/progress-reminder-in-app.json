@@ -1,0 +1,41 @@
+{
+  "id": "HyckcD3cJFZ1Ytt2",
+  "name": "EduMind - Teacher Study Progress Reminder (In-app)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "edumind-progress-reminder",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "wf4-webhook",
+      "name": "Progress Reminder Webhook (retired)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [260, 300],
+      "webhookId": "edumind-progress-reminder"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"ok\": true, \"delivery\": \"in_app_notification\" } }}",
+        "options": {}
+      },
+      "id": "wf4-response",
+      "name": "Acknowledge In-app Reminder",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [540, 300]
+    }
+  ],
+  "connections": {
+    "Progress Reminder Webhook (retired)": {
+      "main": [[{"node": "Acknowledge In-app Reminder", "type": "main", "index": 0}]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

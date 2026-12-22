@@ -19,10 +19,10 @@
                           "webhookPath":  "/webhook/edumind-grading-notify"
                       },
                       {
-                          "active":  true,
-                          "name":  "EduMind - Teacher Study Progress Reminder Email",
+                          "active":  false,
+                          "name":  "EduMind - Teacher Study Progress Reminder (In-app)",
                           "id":  "HyckcD3cJFZ1Ytt2",
-                          "webhookPath":  "/webhook/edumind-progress-reminder"
+                          "webhookPath":  null
                       },
                       {
                           "active":  true,

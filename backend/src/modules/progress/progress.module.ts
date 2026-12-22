@@ -9,14 +9,13 @@ import { SecurityModule } from '../../common/security.module';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { CourseEntity } from '../courses/course.entity';
-import { UserEntity } from '../users/user.entity';
 import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
     SecurityModule,
     NotificationsModule,
-    TypeOrmModule.forFeature([ProgressEntity, LessonEntity, EnrollmentEntity, CourseEntity, UserEntity]),
+    TypeOrmModule.forFeature([ProgressEntity, LessonEntity, EnrollmentEntity, CourseEntity]),
   ],
   controllers: [ProgressController],
   providers: [ProgressService, JwtAuthGuard, RolesGuard],

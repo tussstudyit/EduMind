@@ -19,6 +19,7 @@ import {
   saveCourseFile,
 } from "@/services/courseFileUploadService";
 import { useToast } from "@/context/ToastContext";
+import { apiClient } from "@/services/apiClient";
 import { Icon } from "@/components/ui/Icons";
 import { Modal } from "@/components/ui/Modal";
 import { CourseVideoPlayer, VideoPlayableItem } from "@/components/ui/CourseVideoPlayer";
@@ -61,6 +62,7 @@ export function TeacherCourses() {
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
+  const [remindingEnrollmentId, setRemindingEnrollmentId] = useState<string | null>(null);
   const [selectedFolderLessonId, setSelectedFolderLessonId] = useState<string | null>(null);
   const [fileSearch, setFileSearch] = useState("");
 
@@ -178,6 +180,21 @@ export function TeacherCourses() {
   }, [selectedCourse, currentUser.id]);
 
   // Course Actions
+  const handleRemindStudent = async (enrollment: Enrollment) => {
+    setRemindingEnrollmentId(enrollment.id);
+    try {
+      await apiClient.sendProgressReminder({
+        studentId: enrollment.studentId,
+        courseId: enrollment.courseId,
+      });
+      success("Đã gửi lời nhắc học tập", `${enrollment.studentName} sẽ thấy thông báo trong tài khoản sinh viên.`);
+    } catch (cause) {
+      error("Không gửi được lời nhắc", cause instanceof Error ? cause.message : "Vui lòng thử lại.");
+    } finally {
+      setRemindingEnrollmentId(null);
+    }
+  };
+
   const handleOpenCreateCourse = () => {
     setEditingCourse(null);
     setCourseFormTitle("");
@@ -1123,6 +1140,7 @@ export function TeacherCourses() {
                         <th style={{ padding: "10px 14px", fontWeight: 700 }}>Tiến độ (%)</th>
                         <th style={{ padding: "10px 14px", fontWeight: 700 }}>Truy cập lần cuối</th>
                         <th style={{ padding: "10px 14px", fontWeight: 700 }}>Trạng thái</th>
+                        <th style={{ padding: "10px 14px", fontWeight: 700, textAlign: "right" }}>Nhắc học</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1185,6 +1203,26 @@ export function TeacherCourses() {
                             >
                               {enr.status === "active" ? "ĐANG HỌC" : "ĐÃ HỦY"}
                             </span>
+                          </td>
+                          <td style={{ padding: "10px 14px", textAlign: "right" }}>
+                            <button
+                              type="button"
+                              disabled={enr.status !== "active" || enr.progressPercent >= 100 || remindingEnrollmentId === enr.id}
+                              onClick={() => void handleRemindStudent(enr)}
+                              style={{
+                                padding: "7px 11px",
+                                borderRadius: "7px",
+                                border: "1px solid #DED8FF",
+                                background: enr.status === "active" && enr.progressPercent < 100 ? "#EEEAFE" : "#F3F5FB",
+                                color: enr.status === "active" && enr.progressPercent < 100 ? "#4338CA" : "#8E98AC",
+                                fontSize: "12px",
+                                fontWeight: 700,
+                                cursor: enr.status !== "active" || enr.progressPercent >= 100 || remindingEnrollmentId === enr.id ? "not-allowed" : "pointer",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {remindingEnrollmentId === enr.id ? "Đang gửi..." : enr.progressPercent >= 100 ? "Đã hoàn thành" : "Nhắc tiến độ"}
+                            </button>
                           </td>
                         </tr>
                       ))}

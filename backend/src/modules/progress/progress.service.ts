@@ -1,5 +1,4 @@
-import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CourseEntity } from '../courses/course.entity';
@@ -8,19 +7,16 @@ import { LessonEntity } from '../lessons/lesson.entity';
 import { UserEntity } from '../users/user.entity';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CompleteLessonDto } from './dto/complete-lesson.dto';
+import { SendProgressReminderDto } from './dto/send-progress-reminder.dto';
 import { ProgressEntity } from './progress.entity';
 
 @Injectable()
 export class ProgressService {
-  private readonly logger = new Logger(ProgressService.name);
-
   constructor(
-    private readonly config: ConfigService,
     @InjectRepository(ProgressEntity) private readonly progress: Repository<ProgressEntity>,
     @InjectRepository(LessonEntity) private readonly lessons: Repository<LessonEntity>,
     @InjectRepository(EnrollmentEntity) private readonly enrollments: Repository<EnrollmentEntity>,
     @InjectRepository(CourseEntity) private readonly courses: Repository<CourseEntity>,
-    @InjectRepository(UserEntity) private readonly users: Repository<UserEntity>,
     private readonly notifications: NotificationsService,
   ) {}
 
@@ -124,68 +120,44 @@ export class ProgressService {
     return progress;
   }
 
-  async sendProgressReminderViaN8n(
+  async sendProgressNotification(
     teacher: UserEntity,
-    body: { studentId: string; courseId: string; customMessage?: string },
+    body: SendProgressReminderDto,
   ) {
     const course = await this.courses.findOneBy({ id: body.courseId });
     if (!course) throw new NotFoundException('Không tìm thấy khóa học.');
     if (teacher.role === 'teacher' && course.teacherId !== teacher.id) {
       throw new ForbiddenException('Bạn không phụ trách khóa học này.');
     }
-    const student = await this.users.findOneBy({ id: body.studentId });
-    if (!student) throw new NotFoundException('Không tìm thấy sinh viên.');
+    const enrollment = await this.enrollments.findOneBy({
+      studentId: body.studentId,
+      courseId: course.id,
+      status: 'active',
+    });
+    if (!enrollment) throw new NotFoundException('Sinh viên chưa ghi danh khóa học này.');
 
     const allLessons = await this.lessons.findBy({ courseId: course.id });
-    const prog = await this.progress.findOneBy({ studentId: student.id, courseId: course.id });
+    const prog = await this.progress.findOneBy({ studentId: body.studentId, courseId: course.id });
     const attendedLessons = prog?.completedLessonIds?.length ?? 0;
     const totalLessons = allLessons.length;
-    const percentCompleted = prog?.percentCompleted ?? 0;
-
-    const customMessage =
-      body.customMessage?.trim() ||
-      `Em đã tham gia ${attendedLessons}/${totalLessons} buổi học (${percentCompleted}%). Hãy vào Phòng học trực tuyến xem đầy đủ video bài giảng và làm bài kiểm tra của khóa "${course.title}" nhé!`;
-
-    const baseUrl = this.config.get<string>('N8N_BASE_URL', 'http://n8n:5678').replace(/\/$/, '');
-    let n8nSent = false;
-    try {
-      const res = await fetch(`${baseUrl}/webhook/edumind-progress-reminder`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          teacherId: teacher.id,
-          teacherName: teacher.name,
-          teacherEmail: teacher.email,
-          studentId: student.id,
-          studentName: student.name,
-          studentEmail: student.email,
-          courseId: course.id,
-          courseTitle: course.title,
-          attendedLessons,
-          totalLessons,
-          percentCompleted,
-          customMessage,
-        }),
-        signal: AbortSignal.timeout(10000),
-      });
-      n8nSent = res.ok;
-    } catch (err) {
-      this.logger.warn(`n8n progress reminder error: ${err instanceof Error ? err.message : err}`);
-    }
+    const percentCompleted = prog?.percentCompleted ?? enrollment.progressPercent ?? 0;
+    const customMessage = body.customMessage?.trim();
+    const message = [
+      `Giảng viên ${teacher.name} nhắc bạn tiếp tục khóa học “${course.title}”.`,
+      `Tiến độ hiện tại: ${percentCompleted}% (${attendedLessons}/${totalLessons} bài học).`,
+      customMessage || 'Hãy sắp xếp thời gian học và hoàn thành các bài còn lại nhé.',
+    ].join(' ');
 
     await this.notifications.create({
-      userId: student.id,
-      title: `📧 Nhắc nhở tiến độ học tập từ GV ${teacher.name} (${teacher.email})`,
-      message: customMessage,
-      type: 'warning',
+      userId: body.studentId,
+      title: 'Nhắc tiến độ học tập',
+      message,
+      type: 'info',
     });
 
     return {
       sent: true,
-      n8nSent,
-      teacherEmail: teacher.email,
-      studentEmail: student.email,
-      studentName: student.name,
+      studentName: enrollment.studentName,
       attendedLessons,
       totalLessons,
       percentCompleted,

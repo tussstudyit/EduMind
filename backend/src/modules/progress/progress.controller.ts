@@ -4,6 +4,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { CompleteLessonDto } from './dto/complete-lesson.dto';
+import { SendProgressReminderDto } from './dto/send-progress-reminder.dto';
 import { ProgressService } from './progress.service';
 import { UserEntity } from '../users/user.entity';
 
@@ -36,12 +37,12 @@ export class ProgressController {
     return this.progress.completeLesson(user, data);
   }
 
-  @Post('remind-n8n')
+  @Post('remind')
   @Roles('admin', 'teacher')
-  sendProgressReminderN8n(
+  sendProgressReminder(
     @CurrentUser() user: UserEntity,
-    @Body() body: { studentId: string; courseId: string; customMessage?: string },
+    @Body() body: SendProgressReminderDto,
   ) {
-    return this.progress.sendProgressReminderViaN8n(user, body);
+    return this.progress.sendProgressNotification(user, body);
   }
 }

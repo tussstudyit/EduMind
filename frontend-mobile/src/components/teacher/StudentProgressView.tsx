@@ -1,7 +1,7 @@
 // ============================================================================
-// EDUMIND AI - TEACHER STUDENT PROGRESS & EMAIL REMINDER VIEW (MODULE 5 & 8)
+// EDUMIND AI - TEACHER STUDENT PROGRESS & IN-APP REMINDER VIEW (MODULE 5 & 8)
 // Theo dõi tiến độ học viên tham gia số buổi học qua truy cập buổi xem video
-// Gửi email nhắc nhở học viên bằng địa chỉ email của giảng viên.
+// và gửi lời nhắc vào hộp thông báo trong tài khoản sinh viên.
 // ============================================================================
 
 "use client";
@@ -25,7 +25,7 @@ export function StudentProgressView() {
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [isBulkSending, setIsBulkSending] = useState(false);
 
-  // Modal gửi email nhắc học tùy chỉnh.
+  // Modal soạn lời nhắc tùy chỉnh trong thông báo nội bộ.
   const [reminderTarget, setReminderTarget] = useState<Enrollment | null>(null);
   const [customMessage, setCustomMessage] = useState("");
 
@@ -71,32 +71,29 @@ export function StudentProgressView() {
     const attended = getAttendedCount(enr, totalLessons);
     setReminderTarget(enr);
     setCustomMessage(
-      `Chào ${enr.studentName}, thầy/cô (${currentUser.name} - ${currentUser.email}) nhận thấy em mới hoàn thành ${attended}/${totalLessons} buổi học video (${enr.progressPercent}%) của khóa "${enr.courseTitle}". Em hãy sắp xếp thời gian vào xem video bài giảng và hoàn thành bài tập đúng hạn nhé!`,
+      `Chào ${enr.studentName}, em đã hoàn thành ${attended}/${totalLessons} bài học (${enr.progressPercent}%) của khóa “${enr.courseTitle}”. Em hãy sắp xếp thời gian học và hoàn thành các bài còn lại nhé!`,
     );
   };
 
   const handleSendSingleReminder = async (enr: Enrollment, messageText?: string) => {
     setSendingId(enr.id);
     try {
-      const res = await apiClient.sendProgressReminderN8n({
+      const res = await apiClient.sendProgressReminder({
         studentId: enr.studentId,
         courseId: enr.courseId,
         customMessage: messageText || undefined,
       });
-      success(
-        "Đã gửi email nhắc nhở thành công.",
-        `Đã gửi từ mail GV (${res.teacherEmail}) tới ${res.studentEmail} (${res.attendedLessons}/${res.totalLessons} buổi · ${res.percentCompleted}%).`,
-      );
+      success("Đã gửi thông báo nhắc học", `${res.studentName} sẽ thấy lời nhắc trong mục Thông báo.`);
       setReminderTarget(null);
     } catch (err) {
-      warning("Không gửi được nhắc nhở", err instanceof Error ? err.message : "Vui lòng thử lại.");
+      warning("Không gửi được thông báo", err instanceof Error ? err.message : "Vui lòng thử lại.");
     } finally {
       setSendingId(null);
     }
   };
 
   const handleBulkRemindLowProgress = async () => {
-    const targets = filteredEnrollments.filter((e) => (e.progressPercent || 0) < 80);
+    const targets = filteredEnrollments.filter((e) => e.status === "active" && (e.progressPercent || 0) < 80);
     if (targets.length === 0) {
       info("Tất cả học viên đều đạt tiến độ tốt (≥ 80%)!");
       return;
@@ -105,7 +102,7 @@ export function StudentProgressView() {
     let sentCount = 0;
     for (const enr of targets) {
       try {
-        await apiClient.sendProgressReminderN8n({
+        await apiClient.sendProgressReminder({
           studentId: enr.studentId,
           courseId: enr.courseId,
         });
@@ -116,8 +113,8 @@ export function StudentProgressView() {
     }
     setIsBulkSending(false);
     success(
-      `Đã gửi ${sentCount} email nhắc học!`,
-      `Toàn bộ email nhắc nhở đã được gửi bằng danh nghĩa email Giảng viên (${currentUser.email}).`,
+      `Đã gửi ${sentCount} thông báo nhắc học.`,
+      "Sinh viên sẽ nhận lời nhắc trong mục Thông báo của EduMind.",
     );
   };
 
@@ -126,8 +123,8 @@ export function StudentProgressView() {
       {/* Header */}
       <div className="section-heading" style={{ margin: 0 }}>
         <div>
-          <span className="eyebrow">THEO DÕI TIẾN ĐỘ VÀ NHẮC NHỞ HỌC VIÊN</span>
-          <h2>Tiến độ học viên và nhắc học tự động</h2>
+          <span className="eyebrow">TIẾN ĐỘ HỌC TẬP</span>
+          <h2>Tiến độ học viên và nhắc học</h2>
         </div>
         <button
           type="button"
@@ -145,11 +142,11 @@ export function StudentProgressView() {
             boxShadow: "0 2px 8px rgba(91, 75, 196, 0.25)",
           }}
         >
-          {isBulkSending ? "⏳ Đang gửi..." : "📨 Gửi nhắc học viên dưới 80% tiến độ"}
+          {isBulkSending ? "Đang gửi..." : "Nhắc học viên dưới 80% tiến độ"}
         </button>
       </div>
 
-      {/* Teacher Email Reminder Banner */}
+      {/* In-app notification reminder banner */}
       <div
         style={{
           padding: "12px 16px",
@@ -166,8 +163,7 @@ export function StudentProgressView() {
         }}
       >
         <div>
-          <strong>⚡ Nhắc nhở tiến độ học tập:</strong> Hệ thống thống kê số buổi học viên đã xem video và gửi email nhắc nhở. Phản hồi sẽ được gửi tới địa chỉ email giảng viên:{" "}
-          <strong style={{ color: "#4338CA" }}>{currentUser.email}</strong>.
+          <strong>Nhắc nhở tiến độ:</strong> Lời nhắc sẽ được gửi trực tiếp đến mục Thông báo trong tài khoản của sinh viên.
         </div>
         <span
           style={{
@@ -179,7 +175,7 @@ export function StudentProgressView() {
             fontWeight: 800,
           }}
         >
-          ● Đang hoạt động
+          Đang hoạt động
         </span>
       </div>
 
@@ -219,8 +215,7 @@ export function StudentProgressView() {
           ))}
         </select>
         <span style={{ fontSize: "12px", color: "#667085", marginLeft: "auto" }}>
-          Tổng số học viên: <strong>{filteredEnrollments.length}</strong> · Email Giảng viên gửi nhắc:{" "}
-          <strong>{currentUser.email}</strong>
+          Tổng số học viên: <strong>{filteredEnrollments.length}</strong>
         </span>
       </div>
 
@@ -241,7 +236,7 @@ export function StudentProgressView() {
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Số buổi đã xem Video</th>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Tiến độ hoàn thành</th>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Truy cập xem lần cuối</th>
-              <th style={{ padding: "12px 16px", fontWeight: 700, textAlign: "right" }}>Nhắc nhở học viên</th>
+              <th style={{ padding: "12px 16px", fontWeight: 700, textAlign: "right" }}>Nhắc học</th>
             </tr>
           </thead>
           <tbody>
@@ -338,7 +333,7 @@ export function StudentProgressView() {
                       <div style={{ display: "inline-flex", gap: "6px" }}>
                         <button
                           type="button"
-                          disabled={sendingId === enr.id}
+                          disabled={enr.status !== "active" || enr.progressPercent >= 100 || sendingId === enr.id}
                           onClick={() => void handleSendSingleReminder(enr)}
                           style={{
                             padding: "6px 10px",
@@ -348,10 +343,10 @@ export function StudentProgressView() {
                             color: "#4338CA",
                             fontSize: "12px",
                             fontWeight: 700,
-                            cursor: sendingId === enr.id ? "wait" : "pointer",
+                            cursor: enr.status !== "active" || enr.progressPercent >= 100 || sendingId === enr.id ? "not-allowed" : "pointer",
                           }}
                         >
-                          {sendingId === enr.id ? "⏳ Đang gửi..." : "📧 Nhắc nhanh"}
+                          {sendingId === enr.id ? "Đang gửi..." : enr.progressPercent >= 100 ? "Đã hoàn thành" : "Nhắc học"}
                         </button>
                         <button
                           type="button"
@@ -379,14 +374,14 @@ export function StudentProgressView() {
         </table>
       </div>
 
-      {/* Modal soạn email nhắc học bằng địa chỉ giảng viên */}
+      {/* Modal soạn lời nhắc gửi vào hộp thông báo trong ứng dụng */}
       <Modal
         isOpen={Boolean(reminderTarget)}
         onClose={() => setReminderTarget(null)}
-        title="Gửi email nhắc nhở tiến độ học tập"
+        title="Soạn lời nhắc học tập"
         subtitle={
           reminderTarget
-            ? `Gửi từ Email Giảng viên (${currentUser.email}) tới học viên ${reminderTarget.studentName} (${reminderTarget.studentEmail})`
+            ? `Gửi thông báo trong EduMind cho ${reminderTarget.studentName} về khóa ${reminderTarget.courseTitle}`
             : ""
         }
       >
@@ -411,14 +406,11 @@ export function StudentProgressView() {
                 {getAttendedCount(reminderTarget, getCourseTotalLessons(reminderTarget.courseId))} /{" "}
                 {getCourseTotalLessons(reminderTarget.courseId)} buổi ({reminderTarget.progressPercent}%)
               </div>
-              <div>
-                <strong>Email Giảng viên gửi (Reply-To):</strong> {currentUser.name} &lt;{currentUser.email}&gt;
-              </div>
             </div>
 
             <div>
               <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
-                Nội dung email nhắc học *
+                Nội dung lời nhắc *
               </label>
               <textarea
                 rows={4}
@@ -465,7 +457,7 @@ export function StudentProgressView() {
                   cursor: "pointer",
                 }}
               >
-                {sendingId === reminderTarget.id ? "⏳ Đang gửi..." : "📧 Gửi email nhắc học"}
+                {sendingId === reminderTarget.id ? "Đang gửi..." : "Gửi thông báo nhắc học"}
               </button>
             </div>
           </div>

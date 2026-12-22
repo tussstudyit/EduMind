@@ -17,6 +17,10 @@ The destination is the active user's registered email supplied by the backend. T
 
 The application does not email or expose a generated password. SMTP credentials remain stored encrypted by n8n. Keep the root `.env` private; it holds the webhook shared secret and n8n encryption key. If you change the webhook secret, update the n8n Header Auth credential to the same value and recreate the backend container.
 
+## Teacher study progress reminders
+
+Progress reminders are delivered as in-app notifications. A teacher uses **Nhắc tiến độ** in the course roster, and the backend verifies the course owner and active student enrollment before adding a notification to the student's EduMind inbox. This flow does not use email or n8n. The former email workflow is inactive; `workflows/progress-reminder-in-app.json` is a no-email retirement export for the existing workflow ID.
+
 `N8N_SECURE_COOKIE=false` is set for local HTTP development on `localhost`. Use HTTPS and secure cookies before exposing n8n on a public network.
 
 ## Text LLM inference

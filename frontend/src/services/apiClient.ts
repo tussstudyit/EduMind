@@ -473,21 +473,18 @@ export const apiClient = {
     });
   },
 
-  sendProgressReminderN8n(data: {
+  sendProgressReminder(data: {
     studentId: string;
     courseId: string;
     customMessage?: string;
   }): Promise<{
     sent: boolean;
-    n8nSent: boolean;
-    teacherEmail: string;
-    studentEmail: string;
     studentName: string;
     attendedLessons: number;
     totalLessons: number;
     percentCompleted: number;
   }> {
-    return request("/progress/remind-n8n", {
+    return request("/progress/remind", {
       method: "POST",
       body: JSON.stringify(data),
     });
