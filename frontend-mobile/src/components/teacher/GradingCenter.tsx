@@ -189,7 +189,7 @@ export function GradingCenter({ initialAttemptId }: { initialAttemptId?: string 
               gap: "8px",
             }}
           >
-            <span>✍️ Chấm bài Tự luận</span>
+            <span>Chấm bài Tự luận</span>
             <span
               style={{
                 padding: "1px 7px",
@@ -221,7 +221,7 @@ export function GradingCenter({ initialAttemptId }: { initialAttemptId?: string 
               gap: "8px",
             }}
           >
-            <span>📋 Lịch sử làm bài Trắc nghiệm</span>
+            <span>Lịch sử làm bài Trắc nghiệm</span>
             <span
               style={{
                 padding: "1px 7px",
