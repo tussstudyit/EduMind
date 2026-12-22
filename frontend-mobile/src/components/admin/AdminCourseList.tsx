@@ -192,7 +192,7 @@ export function AdminCourseList() {
               QUẢN LÝ BÁO CÁO TỪ HỌC VIÊN
             </span>
             <h2 style={{ fontSize: "15px", color: "#2E3452" }}>
-              🚨 Báo cáo vi phạm khóa học từ Sinh viên ({reports.length} báo cáo · {pendingReportsCount} chờ xử lý)
+              🚨 Báo cáo vi phạm khóa học từ Sinh viên ({pendingReportsCount} chờ xử lý)
             </h2>
           </div>
           <span

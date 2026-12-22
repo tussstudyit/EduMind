@@ -70,6 +70,23 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
     }
   };
 
+  const handleOpenNotificationLink = async (item: Notification, view: string) => {
+    if (!onNavigate) return;
+    if (!item.isRead) {
+      try {
+        await apiClient.markNotificationRead(item.id);
+        setNotifications((current) => current.map((notification) =>
+          notification.id === item.id ? { ...notification, isRead: true } : notification,
+        ));
+        onUnreadCountChange?.(notifications.filter((notification) => !notification.isRead && notification.id !== item.id).length);
+      } catch (cause) {
+        error("Không đánh dấu được thông báo", cause instanceof Error ? cause.message : "Vui lòng thử lại.");
+      }
+    }
+    onNavigate(view);
+    onClose();
+  };
+
   const handleMarkAllAsRead = async () => {
     try {
       await apiClient.markAllNotificationsRead();
@@ -212,15 +229,23 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
                   <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 10px", marginTop: "6px" }}>
                     {item.link === "admin_users" && onNavigate && (
                       <button
-                        onClick={() => { onNavigate("admin_users"); onClose(); }}
+                        onClick={() => void handleOpenNotificationLink(item, "admin_users")}
                         style={actionLinkStyle}
                       >
                         Xem yêu cầu
                       </button>
                     )}
+                    {item.link === "admin_courses" && onNavigate && (
+                      <button
+                        onClick={() => void handleOpenNotificationLink(item, "admin_courses")}
+                        style={actionLinkStyle}
+                      >
+                        Xử lý báo cáo
+                      </button>
+                    )}
                     {item.link?.startsWith("admin_ai_corpus:") && onNavigate && (
                       <button
-                        onClick={() => { onNavigate(item.link!); onClose(); }}
+                        onClick={() => void handleOpenNotificationLink(item, item.link!)}
                         style={actionLinkStyle}
                       >
                         Mở tài liệu để duyệt

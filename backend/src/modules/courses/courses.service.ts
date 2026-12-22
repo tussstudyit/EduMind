@@ -227,6 +227,8 @@ export class CoursesService extends BaseCrudService<CourseEntity> {
       qb.andWhere('rep.reporterId = :reporterId', { reporterId: user.id });
     } else if (user.role === 'teacher') {
       qb.andWhere('rep.teacherId = :teacherId', { teacherId: user.id });
+    } else if (user.role === 'admin') {
+      qb.andWhere('rep.status = :status', { status: 'pending' });
     }
     return qb.orderBy('rep.createdAt', 'DESC').getMany();
   }
