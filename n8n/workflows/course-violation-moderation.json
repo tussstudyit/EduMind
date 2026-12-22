@@ -1,5 +1,7 @@
 {
+  "id": "3HASCEVukXQbRRJb",
   "name": "EduMind - Course Violation Report & Admin Moderation",
+  "active": true,
   "nodes": [
     {
       "id": "wf2-webhook",
@@ -12,52 +14,56 @@
       },
       "webhookId": "edumind-course-report",
       "type": "n8n-nodes-base.webhook",
-      "position": [
-        260,
-        300
-      ],
+      "position": [240, 300],
       "typeVersion": 2.1
     },
     {
+      "id": "wf2-format-email",
+      "name": "Format Course Report Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 300],
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst payload = input.body && typeof input.body === 'object' ? input.body : input;\nconst clean = (value) => String(value ?? '').trim();\nconst escapeHtml = (value) => clean(value).replace(/[&<>\"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[character]));\nconst eventType = clean(payload.eventType);\nconst isNewReport = eventType === 'student_reported_violation';\nconst eventLabels = { admin_temporarily_locked: 'Khóa học đã được tạm khóa', admin_permanently_locked: 'Khóa học đã bị khóa vĩnh viễn', admin_unlock: 'Khóa học đã được mở lại', admin_dismissed: 'Báo cáo đã được xem xét và đóng' };\nconst statusLabels = { hidden: 'Tạm khóa', archived: 'Đã khóa vĩnh viễn', published: 'Đang hoạt động', draft: 'Bản nháp' };\nconst courseTitle = clean(payload.courseTitle) || 'Khóa học';\nconst reportReason = clean(payload.reportReason || payload.reason) || 'Sinh viên không cung cấp lý do.';\nconst reportDetails = clean(payload.reportDetails || payload.details);\nconst adminDecision = clean(payload.adminDecision);\nconst reporterName = clean(payload.reporterName);\nconst teacherName = clean(payload.teacherName);\nconst adminName = clean(payload.adminName);\nconst status = statusLabels[payload.courseStatus] || 'Đang được cập nhật';\nconst eventTitle = isNewReport ? 'Báo cáo khóa học cần xem xét' : (eventLabels[eventType] || 'Cập nhật kết quả báo cáo');\nconst greeting = isNewReport ? 'Xin chào Quản trị viên,' : `Xin chào ${reporterName || 'bạn'},`;\nconst recipientName = isNewReport ? 'Quản trị viên' : (reporterName || 'bạn');\nconst reasonHtml = escapeHtml(reportReason).replace(/\\r?\\n/g, '<br>');\nconst detailsHtml = reportDetails ? `<div style='margin-top:16px;padding:14px 16px;border:1px solid #e8eaf3;border-radius:10px;background:#f8f9fd'><div style='font-size:12px;color:#667085;font-weight:700;text-transform:uppercase;letter-spacing:.4px'>Chi tiết sinh viên bổ sung</div><div style='margin-top:7px;color:#27304c;line-height:1.65;white-space:normal'>${escapeHtml(reportDetails).replace(/\\r?\\n/g, '<br>')}</div></div>` : '';\nconst decisionHtml = !isNewReport ? `<div style='margin-top:16px;padding:14px 16px;border-left:4px solid #5b4bc4;border-radius:8px;background:#f4f1ff'><div style='font-size:12px;color:#5142ad;font-weight:700;text-transform:uppercase;letter-spacing:.4px'>Quyết định của Quản trị viên</div><div style='margin-top:7px;color:#252843;line-height:1.65'>${escapeHtml(adminDecision || eventTitle)}</div>${adminName ? `<div style='margin-top:8px;color:#667085;font-size:12px'>Người xử lý: ${escapeHtml(adminName)}</div>` : ''}</div>` : '';\nconst dateValue = clean(payload.resolvedAt || payload.reportedAt);\nconst dateLabel = dateValue ? new Date(dateValue).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '';\nconst emailSubject = `${isNewReport ? '[EduMind AI] Báo cáo cần xem xét: ' : '[EduMind AI] Kết quả xử lý báo cáo: '}${courseTitle}`;\nconst emailText = [greeting, '', isNewReport ? 'EduMind đã tiếp nhận báo cáo vi phạm khóa học mới.' : `Quản trị viên đã cập nhật kết quả xử lý báo cáo về khóa học “${courseTitle}”.`, '', `Khóa học: ${courseTitle}`, reporterName ? `Sinh viên báo cáo: ${reporterName}` : '', teacherName ? `Giảng viên phụ trách: ${teacherName}` : '', '', 'LÝ DO SINH VIÊN BÁO CÁO', reportReason, reportDetails ? `\\nCHI TIẾT SINH VIÊN BỔ SUNG\\n${reportDetails}` : '', !isNewReport ? `\\nQUYẾT ĐỊNH CỦA QUẢN TRỊ VIÊN\\n${adminDecision || eventTitle}` : '', !isNewReport ? `\\nTRẠNG THÁI KHÓA HỌC\\n${status}` : '\\nTrạng thái báo cáo: Chờ Quản trị viên xem xét', dateLabel ? `\\nThời gian cập nhật: ${dateLabel}` : '', '', isNewReport ? 'Vui lòng mở EduMind để xem xét và xử lý báo cáo này.' : 'Bạn có thể xem lại thông tin khóa học trong EduMind. Nếu cần trao đổi thêm, vui lòng liên hệ bộ phận hỗ trợ.', '', 'Thông báo tự động từ EduMind AI.'].filter(Boolean).join('\\n');\nconst html = `<!doctype html><html lang='vi'><body style='margin:0;padding:24px;background:#f4f5fa;font-family:Arial,Helvetica,sans-serif;color:#252843'><div style='max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e5e8f2;border-radius:16px;overflow:hidden'><div style='padding:24px 28px;background:linear-gradient(120deg,#4f46b8,#7569e8);color:#ffffff'><div style='font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;opacity:.85'>EduMind AI · Kiểm duyệt khóa học</div><h1 style='margin:10px 0 0;font-size:23px;line-height:1.35'>${escapeHtml(eventTitle)}</h1></div><div style='padding:26px 28px'><p style='margin:0 0 12px;font-size:15px'>${escapeHtml(greeting)}</p><p style='margin:0;color:#667085;line-height:1.65'>${isNewReport ? 'Hệ thống đã ghi nhận báo cáo dưới đây và chuyển đến Quản trị viên xem xét.' : 'Quản trị viên đã xem xét báo cáo của bạn. Kết quả và nội dung báo cáo được tổng hợp bên dưới.'}</p><div style='margin-top:20px;padding:15px 17px;border:1px solid #e5e8f2;border-radius:10px;background:#fafaff'><div style='font-size:12px;color:#667085;font-weight:700;text-transform:uppercase;letter-spacing:.4px'>Khóa học</div><div style='margin-top:5px;font-size:18px;font-weight:700;color:#252843'>${escapeHtml(courseTitle)}</div>${reporterName ? `<div style='margin-top:10px;color:#667085;font-size:13px'>Sinh viên báo cáo: <strong style='color:#343a59'>${escapeHtml(reporterName)}</strong></div>` : ''}${teacherName ? `<div style='margin-top:5px;color:#667085;font-size:13px'>Giảng viên phụ trách: <strong style='color:#343a59'>${escapeHtml(teacherName)}</strong></div>` : ''}</div><div style='margin-top:16px;padding:14px 16px;border:1px solid #f4d58a;border-radius:10px;background:#fffaf0'><div style='font-size:12px;color:#946200;font-weight:700;text-transform:uppercase;letter-spacing:.4px'>Lý do sinh viên báo cáo</div><div style='margin-top:7px;color:#3b3440;line-height:1.65'>${reasonHtml}</div></div>${detailsHtml}${decisionHtml}<div style='display:flex;gap:10px;margin-top:16px'><div style='flex:1;padding:13px 15px;border-radius:9px;background:#f8f9fd;border:1px solid #e8eaf3'><div style='font-size:11px;color:#667085;font-weight:700;text-transform:uppercase'>Trạng thái khóa học</div><div style='margin-top:5px;font-size:14px;color:#343a59;font-weight:700'>${escapeHtml(status)}</div></div>${dateLabel ? `<div style='flex:1;padding:13px 15px;border-radius:9px;background:#f8f9fd;border:1px solid #e8eaf3'><div style='font-size:11px;color:#667085;font-weight:700;text-transform:uppercase'>Thời gian</div><div style='margin-top:5px;font-size:13px;color:#343a59;font-weight:600'>${escapeHtml(dateLabel)}</div></div>` : ''}</div><p style='margin:20px 0 0;padding:14px 16px;border-radius:9px;background:#f4f1ff;color:#5142ad;line-height:1.6;font-size:13px'>${isNewReport ? 'Báo cáo đang chờ Quản trị viên xem xét trong EduMind.' : 'Bạn có thể xem lại thông tin khóa học trong EduMind. Nếu cần trao đổi thêm, vui lòng liên hệ bộ phận hỗ trợ.'}</p></div><div style='padding:16px 28px;border-top:1px solid #eef0f6;color:#8e98ac;font-size:11px;line-height:1.5'>Email tự động từ EduMind AI. Vui lòng không trả lời trực tiếp email này.</div></div></body></html>`;\nreturn [{ json: { ...payload, notifyEmail: payload.notifyEmail || payload.reporterEmail || 'edumind1905@gmail.com', emailSubject, emailText, emailHtml: html } }];"
+      }
+    },
+    {
       "id": "wf2-email",
-      "name": "Send Moderation Email",
+      "name": "Send Detailed Moderation Email",
       "type": "n8n-nodes-base.emailSend",
       "continueOnFail": true,
       "typeVersion": 2.1,
       "parameters": {
-        "subject": "={{ '[EduMind AI] Cập nhật về khóa học: ' + ($json.body.courseTitle || '') }}",
-        "toEmail": "={{ $json.body.notifyEmail || 'edumind1905@gmail.com' }}",
+        "fromEmail": "EduMind AI Moderation <edumind1905@gmail.com>",
+        "toEmail": "={{ $json.notifyEmail || 'edumind1905@gmail.com' }}",
+        "subject": "={{ $json.emailSubject }}",
         "emailFormat": "both",
-        "text": "={{ 'Thông báo về khóa học\\n\\nKhóa học: ' + ($json.body.courseTitle || '') + '\\nCập nhật: ' + ({student_reported_violation: 'Đã tiếp nhận báo cáo vi phạm', admin_temporarily_locked: 'Quản trị viên đã tạm khóa khóa học', admin_permanently_locked: 'Quản trị viên đã khóa vĩnh viễn khóa học', admin_unlock: 'Quản trị viên đã mở khóa khóa học', admin_dismissed: 'Quản trị viên đã kết luận khóa học không vi phạm'}[$json.body.eventType] || 'Có cập nhật mới về khóa học') + '\\nLý do / ghi chú: ' + ($json.body.reason || 'Không có ghi chú bổ sung.') + '\\nTrạng thái hiện tại: ' + ({hidden: 'Tạm khóa', archived: 'Đã khóa vĩnh viễn', published: 'Đang hoạt động', draft: 'Bản nháp'}[$json.body.courseStatus] || 'Đang được cập nhật') }}",
-        "html": "={{ '<p><b>Thông báo về khóa học</b></p><p>Khóa học: <b>' + ($json.body.courseTitle || '') + '</b></p><p>Cập nhật: <b>' + ({student_reported_violation: 'Đã tiếp nhận báo cáo vi phạm', admin_temporarily_locked: 'Quản trị viên đã tạm khóa khóa học', admin_permanently_locked: 'Quản trị viên đã khóa vĩnh viễn khóa học', admin_unlock: 'Quản trị viên đã mở khóa khóa học', admin_dismissed: 'Quản trị viên đã kết luận khóa học không vi phạm'}[$json.body.eventType] || 'Có cập nhật mới về khóa học') + '</b></p><p>Lý do / ghi chú: ' + ($json.body.reason || 'Không có ghi chú bổ sung.') + '</p><p>Trạng thái hiện tại: <b>' + ({hidden: 'Tạm khóa', archived: 'Đã khóa vĩnh viễn', published: 'Đang hoạt động', draft: 'Bản nháp'}[$json.body.courseStatus] || 'Đang được cập nhật') + '</b></p>' }}",
-        "fromEmail": "EduMind AI <edumind1905@gmail.com>",
+        "text": "={{ $json.emailText }}",
+        "html": "={{ $json.emailHtml }}",
         "options": {
           "appendAttribution": false
         }
       },
-      "position": [
-        540,
-        300
-      ],
+      "credentials": {
+        "smtp": {
+          "id": "mCZlsDVLq301icRU",
+          "name": "SMTP account"
+        }
+      },
+      "position": [760, 300],
       "webhookId": "7e2c4841-1485-420b-80f5-2b3f0feb7e2e"
     }
   ],
   "connections": {
     "Course Report Webhook": {
-      "main": [
-        [
-          {
-            "node": "Send Moderation Email",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{"node": "Format Course Report Email", "type": "main", "index": 0}]]
+    },
+    "Format Course Report Email": {
+      "main": [[{"node": "Send Detailed Moderation Email", "type": "main", "index": 0}]]
     }
   },
-  "active": false,
   "settings": {
-    "executionOrder": "v1"
-  },
-  "versionId": "06159ee3-b245-4ca1-9738-d657d907da90"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
 }

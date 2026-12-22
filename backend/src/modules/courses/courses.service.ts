@@ -249,8 +249,8 @@ export class CoursesService extends BaseCrudService<CourseEntity> {
       reporterId: user.id,
       reporterName: user.name,
       reporterEmail: user.email,
-      reason: body.reason.trim(),
-      details: body.details?.trim() || '',
+      reportReason: body.reason.trim(),
+      reportDetails: body.details?.trim() || '',
       courseStatus: course.status,
       notifyEmail: adminEmail,
     });
@@ -328,8 +328,15 @@ export class CoursesService extends BaseCrudService<CourseEntity> {
       reportId: report.id,
       courseId: report.courseId,
       courseTitle: report.courseTitle,
+      teacherName: report.teacherName,
+      reporterName: report.reporterName,
+      reporterEmail: report.reporterEmail,
+      reportReason: report.reason,
+      reportDetails: report.details,
+      adminName: admin.name,
+      adminDecision: report.adminActionNote,
+      resolvedAt: report.resolvedAt?.toISOString() ?? new Date().toISOString(),
       courseStatus: nextCourseStatus,
-      reason: `${report.reason} — Quyết định của Admin: ${report.adminActionNote}`,
       notifyEmail: report.reporterEmail || 'edumind1905@gmail.com',
     });
     report.n8nSynced = n8nSynced;
