@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { createId } from '../../common/create-id';
 import { UserEntity } from '../users/user.entity';
 import { CreateNotificationDto } from './dto/create-notification.dto';
@@ -16,6 +16,18 @@ export class NotificationsService {
   async create(data: CreateNotificationDto) {
     if (!(await this.users.findOneBy({ id: data.userId }))) throw new NotFoundException('Người nhận thông báo không tồn tại.');
     return this.notifications.save(this.notifications.create({ ...data, id: createId('ntf'), type: data.type ?? 'info', isRead: false, link: data.link ?? null }));
+  }
+  async markCourseReportNotificationsRead(reportId: string, legacyMessage: string) {
+    const pending = await this.notifications.find({
+      where: [
+        { link: `admin_course_report:${reportId}`, isRead: false },
+        { title: 'Báo cáo vi phạm khóa học', message: legacyMessage, isRead: false },
+      ],
+      select: { id: true },
+    });
+    if (pending.length > 0) {
+      await this.notifications.update({ id: In(pending.map((item) => item.id)) }, { isRead: true });
+    }
   }
   private async own(user: UserEntity, id: string) {
     const item = await this.notifications.findOneBy({ id });

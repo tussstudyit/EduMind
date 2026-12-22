@@ -12,6 +12,26 @@ import { Icon } from "@/components/ui/Icons";
 import { apiClient } from "@/services/apiClient";
 import { useToast } from "@/context/ToastContext";
 
+function getNotificationDestination(item: Notification): { view: string; label: string } | null {
+  const title = item.title.toLocaleLowerCase("vi-VN");
+  if (item.link === "admin_users" || title.includes("khôi phục mật khẩu")) {
+    return { view: "admin_users", label: "Xem yêu cầu" };
+  }
+  if (item.link === "admin_courses" || item.link?.startsWith("admin_course_report:") || title.includes("báo cáo vi phạm khóa học")) {
+    return { view: "admin_courses", label: "Xử lý báo cáo" };
+  }
+  if (item.link?.startsWith("admin_ai_corpus:")) {
+    return { view: item.link, label: "Mở tài liệu để duyệt" };
+  }
+  if (item.link === "admin_ai_corpus" || title.includes("tài liệu mới chờ duyệt")) {
+    return { view: "admin_ai_corpus", label: "Mở kho tài liệu" };
+  }
+  if (item.link === "teacher_grading" || title.includes("cần chấm")) {
+    return { view: "teacher_grading", label: "Mở bài cần chấm" };
+  }
+  return null;
+}
+
 interface NotificationDrawerProps {
   isOpen: boolean;
   onClose: () => void;
@@ -61,7 +81,8 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
     }
   }, [isOpen, currentUser.id, isAuthenticated]);
 
-  const handleMarkAsRead = async (id: string) => {
+  const handleMarkAsRead = async (id: string, event?: React.MouseEvent) => {
+    event?.stopPropagation();
     try {
       await apiClient.markNotificationRead(id);
       await loadNotifications(true);
@@ -196,9 +217,24 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
               Bạn không có thông báo nào.
             </div>
           ) : (
-            notifications.map((item) => (
+            notifications.map((item) => {
+              const destination = getNotificationDestination(item);
+              const openDestination = () => {
+                if (destination) void handleOpenNotificationLink(item, destination.view);
+              };
+              return (
               <div
                 key={item.id}
+                role={destination ? "link" : undefined}
+                tabIndex={destination ? 0 : undefined}
+                aria-label={destination ? `${destination.label}: ${item.title}` : undefined}
+                onClick={destination ? openDestination : undefined}
+                onKeyDown={destination ? (event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    openDestination();
+                  }
+                } : undefined}
                 style={{
                   padding: "10px 12px",
                   borderRadius: "8px",
@@ -208,6 +244,7 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
                   gap: "10px",
                   position: "relative",
                   transition: "background 0.15s ease",
+                  cursor: destination ? "pointer" : "default",
                 }}
               >
                 <div style={{ marginTop: "2px" }}>
@@ -227,40 +264,27 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
                     {item.message}
                   </p>
                   <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 10px", marginTop: "6px" }}>
-                    {item.link === "admin_users" && onNavigate && (
+                    {destination && onNavigate && (
                       <button
-                        onClick={() => void handleOpenNotificationLink(item, "admin_users")}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openDestination();
+                        }}
                         style={actionLinkStyle}
                       >
-                        Xem yêu cầu
+                        {destination.label}
                       </button>
                     )}
-                    {item.link === "admin_courses" && onNavigate && (
+                    {!item.isRead && !destination && (
                       <button
-                        onClick={() => void handleOpenNotificationLink(item, "admin_courses")}
-                        style={actionLinkStyle}
-                      >
-                        Xử lý báo cáo
-                      </button>
-                    )}
-                    {item.link?.startsWith("admin_ai_corpus:") && onNavigate && (
-                      <button
-                        onClick={() => void handleOpenNotificationLink(item, item.link!)}
-                        style={actionLinkStyle}
-                      >
-                        Mở tài liệu để duyệt
-                      </button>
-                    )}
-                    {!item.isRead && (
-                      <button
-                        onClick={() => handleMarkAsRead(item.id)}
+                        onClick={(event) => void handleMarkAsRead(item.id, event)}
                         style={actionLinkStyle}
                       >
                         Đánh dấu đã đọc
                       </button>
                     )}
                     <button
-                      onClick={() => handleDelete(item.id)}
+                      onClick={(event) => handleDelete(item.id, event)}
                         style={{ ...actionLinkStyle, color: "#8E98AC", fontWeight: 500 }}
                     >
                       Xóa
@@ -268,7 +292,8 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
                   </div>
                 </div>
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

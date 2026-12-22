@@ -281,7 +281,7 @@ export class CoursesService extends BaseCrudService<CourseEntity> {
           title: 'Báo cáo vi phạm khóa học',
           message: `Sinh viên ${user.name} đã báo cáo khóa học "${course.title}": ${report.reason}.`,
           type: 'warning',
-          link: 'admin_courses',
+          link: `admin_course_report:${report.id}`,
         }),
       ),
     );
@@ -334,6 +334,10 @@ export class CoursesService extends BaseCrudService<CourseEntity> {
     });
     report.n8nSynced = n8nSynced;
     const saved = await this.reports.save(report);
+    await this.notifications.markCourseReportNotificationsRead(
+      report.id,
+      `Sinh viên ${report.reporterName} đã báo cáo khóa học "${report.courseTitle}": ${report.reason}.`,
+    );
 
     // Gửi thông báo cho Sinh viên báo cáo và Giảng viên phụ trách
     await this.notifications.create({
