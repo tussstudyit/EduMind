@@ -175,6 +175,7 @@ export class SubmissionsService {
           ? `${user.name} đã nộp bài "${attempt.quizTitle}" và đang chờ giảng viên chấm điểm.`
           : `${user.name} đã nộp bài "${attempt.quizTitle}" — Hệ thống chấm tự động: ${attempt.totalScore}/${attempt.maxScore}đ.`,
         type: 'info',
+        link: hasEssay ? `teacher_grading:${saved.id}` : 'teacher_grading',
       });
     }
     if (!hasEssay) {
@@ -233,6 +234,7 @@ export class SubmissionsService {
       title: 'Bài kiểm tra đã được chấm điểm',
       message: `Giảng viên ${user.name} đã chấm bài "${attempt.quizTitle}". Điểm của bạn: ${attempt.totalScore}/${attempt.maxScore}đ.`,
       type: 'success',
+      link: 'student_quiz',
     });
     void this.triggerN8nGradingWebhook({
       attemptId: saved.id,

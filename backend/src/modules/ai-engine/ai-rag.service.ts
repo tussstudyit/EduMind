@@ -132,7 +132,9 @@ export class AiRagService {
     corpusContext: string;
     matchedDatasetPair: AiDatasetEntryEntity | null;
     activeFineTunedModel: AiModelVersionEntity | null;
+    sources: string[];
   }> {
+    const sources: string[] = [];
     const stopWords = new Set([
       'ban', 'cho', 'cua', 'giup', 'hay', 'la', 'mot', 'nao', 'nay', 'noi', 'dung', 'the',
       'trong', 'voi', 'cac', 'nhung', 'khi', 'sau', 'truoc', 'nhu', 'sao', 'gi', 've', 'va',
@@ -207,6 +209,7 @@ export class AiRagService {
           .map((material) => `- [Tài liệu đính kèm: ${material.title}]${material.description ? ` ${material.description}` : ''}`)
           .join('\n');
         courseContext = `KHÓA HỌC ĐƯỢC CHỌN: ${course.title} (${course.subjectName}, cấp độ ${course.level}).\nCÁC ĐOẠN BÀI GIẢNG LIÊN QUAN NHẤT:\n${lessonSummaries || 'Chưa có bài giảng đã xuất bản.'}${relatedMaterials ? `\nTÀI LIỆU ĐÍNH KÈM:\n${relatedMaterials}` : ''}`;
+        sources.push(`Khóa học: ${course.title}`);
       }
     } else if (keywords.length > 0) {
       const allLessons = await this.lessons.find({ where: { isPublished: true }, take: 50 });
@@ -239,6 +242,7 @@ export class AiRagService {
           topLessons
             .map((item) => `- ${item.lesson.title}: ${item.chunk}`)
             .join('\n');
+        sources.push(`Bài giảng: ${topLessons[0].lesson.title}`);
       }
     }
 
@@ -301,6 +305,8 @@ export class AiRagService {
                     `- [${c.doc.subject} — ${c.doc.title} · Đoạn #${c.chunkIdx}]:\n  ${c.text}`,
                 )
                 .join('\n\n');
+            const uniqueDocLabels = [...new Set(scoredChunks.map((c) => `Kho học liệu: ${c.doc.subject}`))];
+            sources.push(...uniqueDocLabels.slice(0, 2));
           }
         }
       } catch {
@@ -340,6 +346,9 @@ export class AiRagService {
             matchedDatasetPair = item;
           }
         }
+        if (matchedDatasetPair) {
+          sources.push(`Dữ liệu gán nhãn: ${matchedDatasetPair.subject}`);
+        }
       } catch {
         // Ignore if table not initialized yet
       }
@@ -350,6 +359,7 @@ export class AiRagService {
       corpusContext,
       matchedDatasetPair,
       activeFineTunedModel,
+      sources: [...new Set(sources)],
     };
   }
 

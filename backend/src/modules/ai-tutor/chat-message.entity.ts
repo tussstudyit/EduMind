@@ -18,6 +18,12 @@ export class ChatMessageEntity {
   @Column({ type: 'jsonb', nullable: true })
   suggestions: string[] | null;
 
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  modelUsed: string | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  sources: string[] | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 }

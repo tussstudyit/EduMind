@@ -1,6 +1,6 @@
 // ============================================================================
 // EDUMIND AI - AUTH & RBAC CONTEXT
-// Quản lý thông tin phiên làm việc, chuyển đổi vai trò (Dev Role Switcher)
+// Quản lý thông tin phiên làm việc và phân quyền RBAC
 // ============================================================================
 
 "use client";
@@ -17,8 +17,6 @@ interface AuthContextType {
   isAuthLoading: boolean;
   establishSession: (user: User, accessToken: string) => void;
   signOut: () => void;
-  switchRole: (newRole: UserRole) => void;
-  switchUser: (userId: string) => void;
   updateCurrentUserProfile: (data: Partial<User>) => void;
   can: (permission: Permission) => boolean;
   refreshUsers: () => void;
@@ -65,11 +63,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setMounted(true);
-    if (isDevelopment) {
-      storageService.removeDeletedTestAccount();
-      const users = storageService.getUsers();
-      const found = users.find((u) => u.id === localStorage.getItem(CURRENT_USER_KEY));
-      if (found) setCurrentUser(found);
+    if (typeof window !== "undefined") {
+      localStorage.removeItem(CURRENT_USER_KEY);
     }
     if (!apiClient.getAccessToken()) {
       setIsAuthLoading(false);
@@ -94,43 +89,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = () => {
     apiClient.clearAccessToken();
+    if (typeof window !== "undefined") localStorage.removeItem(CURRENT_USER_KEY);
     setIsAuthenticated(false);
-    setCurrentUser(isDevelopment ? (storageService.getUsers().find((user) => user.id === "student-02") || anonymousUser) : anonymousUser);
-  };
-
-  const switchRole = (newRole: UserRole) => {
-    if (!isDevelopment) return;
-    const users = storageService.getUsers();
-    let target = users.find((u) => u.role === newRole && u.status === "active");
-
-    if (!target) {
-      if (newRole === "admin") target = users.find((u) => u.id === "admin-01");
-      else if (newRole === "teacher") target = users.find((u) => u.id === "teacher-01");
-      else target = users.find((u) => u.id === "student-02");
-    }
-
-    if (target) {
-      setCurrentUser(target);
-      if (typeof window !== "undefined") {
-        localStorage.setItem(CURRENT_USER_KEY, target.id);
-      }
-      storageService.addSystemLog(
-        "DEV_ROLE_SWITCHED",
-        `Chuyển nhanh phiên làm việc sang vai trò [${newRole.toUpperCase()}]: ${target.name}`
-      );
-    }
-  };
-
-  const switchUser = (userId: string) => {
-    if (!isDevelopment) return;
-    const users = storageService.getUsers();
-    const target = users.find((u) => u.id === userId);
-    if (target) {
-      setCurrentUser(target);
-      if (typeof window !== "undefined") {
-        localStorage.setItem(CURRENT_USER_KEY, target.id);
-      }
-    }
+    setCurrentUser(anonymousUser);
   };
 
   const updateCurrentUserProfile = (data: Partial<User>) => {
@@ -194,8 +155,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAuthLoading,
         establishSession,
         signOut,
-        switchRole,
-        switchUser,
         updateCurrentUserProfile,
         can,
         refreshUsers,

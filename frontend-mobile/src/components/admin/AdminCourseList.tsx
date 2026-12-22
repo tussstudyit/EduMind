@@ -15,7 +15,7 @@ import { Modal } from "@/components/ui/Modal";
 import { CourseVideoPlayer } from "@/components/ui/CourseVideoPlayer";
 import { cleanCourseVideoTitle, parseVideoSource } from "@/services/courseFileUploadService";
 
-export function AdminCourseList() {
+export function AdminCourseList({ initialReportId }: { initialReportId?: string } = {}) {
   const { success, info, error } = useToast();
   const [courses, setCourses] = useState<Course[]>([]);
   const [reports, setReports] = useState<CourseReport[]>([]);
@@ -33,6 +33,7 @@ export function AdminCourseList() {
   const [isLoadingMaterials, setIsLoadingMaterials] = useState(false);
   const [previewMaterial, setPreviewMaterial] = useState<Material | null>(null);
   const [adminNoteByReport, setAdminNoteByReport] = useState<Record<string, string>>({});
+  const [focusedReportId, setFocusedReportId] = useState<string | null>(null);
 
   const loadCoursesAndReports = async () => {
     setIsLoading(true);
@@ -53,6 +54,16 @@ export function AdminCourseList() {
   useEffect(() => {
     void loadCoursesAndReports();
   }, []);
+
+  useEffect(() => {
+    if (!initialReportId || isLoading) return;
+    const reportElement = document.getElementById(`course-report-${initialReportId}`);
+    if (!reportElement) return;
+    reportElement.scrollIntoView({ behavior: "smooth", block: "center" });
+    setFocusedReportId(initialReportId);
+    const timeout = window.setTimeout(() => setFocusedReportId(null), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [initialReportId, isLoading, reports.length]);
 
   const handleChangeStatus = async (course: Course, newStatus: CourseStatus) => {
     try {
@@ -219,11 +230,13 @@ export function AdminCourseList() {
             {reports.map((rep) => (
               <div
                 key={rep.id}
+                id={`course-report-${rep.id}`}
                 style={{
                   padding: "12px 14px",
                   borderRadius: "10px",
-                  background: "#FFFFFF",
-                  border: rep.status === "pending" ? "1.5px solid #fbbf24" : "1px solid #E5E8F2",
+                  background: focusedReportId === rep.id ? "#F7F4FC" : "#FFFFFF",
+                  border: focusedReportId === rep.id ? "2px solid #6559DD" : rep.status === "pending" ? "1.5px solid #fbbf24" : "1px solid #E5E8F2",
+                  scrollMarginTop: "24px",
                   display: "flex",
                   flexDirection: "column",
                   gap: "8px",

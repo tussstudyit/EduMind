@@ -47,6 +47,15 @@ export default function Home() {
   const [tutorConversationId, setTutorConversationId] = useState<string | undefined>(undefined);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState<boolean>(false);
 
+  const navigateFromNotification = (viewId: string) => {
+    if (viewId.startsWith("student_learn:")) {
+      setSelectedCourseId(viewId.slice("student_learn:".length));
+      setActiveView("student_learn");
+      return;
+    }
+    setActiveView(viewId);
+  };
+
   // Chuyển về màn hình chính tương ứng khi đổi vai trò.
   useEffect(() => {
     if (role === "admin") {
@@ -67,6 +76,9 @@ export default function Home() {
 
     if (role === "admin" && activeView.startsWith("admin_ai_corpus:")) {
       return <SystemConfigView initialTab="corpus" initialDocumentId={activeView.slice("admin_ai_corpus:".length)} />;
+    }
+    if (role === "admin" && activeView.startsWith("admin_course_report:")) {
+      return <AdminCourseList initialReportId={activeView.slice("admin_course_report:".length)} />;
     }
 
     if (role === "admin") {
@@ -89,6 +101,9 @@ export default function Home() {
     }
 
     if (role === "teacher") {
+      if (activeView.startsWith("teacher_grading:")) {
+        return <GradingCenter initialAttemptId={activeView.slice("teacher_grading:".length)} />;
+      }
       switch (activeView) {
         case "teacher_dashboard":
           return <TeacherDashboard onNavigate={setActiveView} />;
@@ -206,7 +221,7 @@ export default function Home() {
     <div className="app-shell" id="top">
       {/* Sidebar điều hướng riêng của FE Desktop */}
       <Sidebar
-        activeView={activeView.startsWith("admin_ai_corpus") ? "admin_system" : activeView}
+        activeView={activeView.startsWith("admin_ai_corpus") ? "admin_system" : activeView.startsWith("admin_course_report:") ? "admin_courses" : activeView.startsWith("teacher_grading:") ? "teacher_grading" : activeView.startsWith("student_learn:") ? "student_learn" : activeView}
         onSelectView={(viewId) => {
           setActiveView(viewId);
           setIsMobileDrawerOpen(false);
@@ -220,7 +235,7 @@ export default function Home() {
       <div className="app-main">
         <Topbar
           onNavigate={(viewId) => {
-            setActiveView(viewId);
+            navigateFromNotification(viewId);
             setIsMobileDrawerOpen(false);
           }}
           onOpenMobileMenu={() => setIsMobileDrawerOpen(true)}

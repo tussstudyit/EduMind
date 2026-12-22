@@ -352,6 +352,7 @@ export class CoursesService extends BaseCrudService<CourseEntity> {
       title: 'Phản hồi báo cáo khóa học từ Admin',
       message: `Báo cáo khóa học "${report.courseTitle}" đã được xử lý: ${report.adminActionNote}`,
       type: 'info',
+      link: `student_learn:${report.courseId}`,
     });
 
     if (report.teacherId) {
@@ -365,6 +366,7 @@ export class CoursesService extends BaseCrudService<CourseEntity> {
             : 'ℹ️ Cập nhật trạng thái kiểm duyệt khóa học',
         message: `Khóa học "${report.courseTitle}": ${report.adminActionNote} (Bởi ${admin.name}).`,
         type: body.action.includes('locked') ? 'warning' : 'info',
+        link: 'teacher_courses',
       });
     }
 
@@ -472,6 +474,7 @@ export class CoursesService extends BaseCrudService<CourseEntity> {
       title: `⭐ Đánh giá mới (${rating} sao) từ ${user.name}`,
       message: `${user.name} đã đánh giá ${rating}/5⭐: "${existing.comment || 'Không có lời nhắn'}". Điểm đánh giá trung bình hiện tại: ${aggregated.summary.averageRating}/5.0⭐.`,
       type: 'success',
+      link: 'teacher_courses',
     });
 
     return {

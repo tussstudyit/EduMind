@@ -38,6 +38,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
   const [isReadingFile, setIsReadingFile] = useState(false);
   const [isAiRunning, setIsAiRunning] = useState(false);
   const [message, setMessage] = useState("");
+  const [previewFilter, setPreviewFilter] = useState<"all" | "multiple_choice" | "essay">("all");
   const [activeAiModel, setActiveAiModel] = useState("gemini-3.8-flash (GEMINI)");
 
   // Web Camera & Vision OCR States for Teacher Exam Scanning
@@ -59,6 +60,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
     setSourceText("");
     setDrafts([]);
     setMessage("");
+    setPreviewFilter("all");
     setIsReadingFile(false);
     setIsAiRunning(false);
 
@@ -418,6 +420,54 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
     updateDraft(index, { options: filtered, correctOptionLabel: nextCorrect });
   };
 
+  const handleConvertAllEssayToMcq = () => {
+    const labels = ["A", "B", "C", "D", "E", "F"];
+    let converted = 0;
+    setDrafts((items) =>
+      items.map((item) => {
+        if (item.type !== "essay") return item;
+        converted++;
+        if (item.options && item.options.length >= 2) {
+          return {
+            ...item,
+            type: "multiple_choice",
+            correctOptionLabel: item.correctOptionLabel || item.options[0].label,
+          };
+        }
+        const lines = item.content
+          .split("\n")
+          .map((l) => l.trim())
+          .filter(Boolean);
+        if (lines.length >= 5) {
+          const optLines = lines.slice(-4);
+          const stem = lines.slice(0, -4).join("\n");
+          return {
+            ...item,
+            content: stem,
+            type: "multiple_choice",
+            options: optLines.map((txt, idx) => ({ label: labels[idx], text: txt })),
+            correctOptionLabel: "A",
+          };
+        }
+        return {
+          ...item,
+          type: "multiple_choice",
+          options: [
+            { label: "A", text: "Phương án A" },
+            { label: "B", text: "Phương án B" },
+            { label: "C", text: "Phương án C" },
+            { label: "D", text: "Phương án D" },
+          ],
+          correctOptionLabel: "A",
+        };
+      }),
+    );
+    setPreviewFilter("all");
+    if (converted > 0) {
+      setMessage(`✅ Đã chuyển ${converted} câu Tự luận sang Trắc nghiệm để đề thi được chấm tự động 100%. Hãy kiểm tra lại đáp án đúng trước khi phát hành!`);
+    }
+  };
+
   const handleImport = (publishImmediately = false) => {
     if (!drafts.length) return;
     onImport(drafts, publishImmediately);
@@ -425,6 +475,11 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
   };
 
   const totalPreviewPoints = drafts.reduce((sum, d) => sum + (Number(d.points) || 0), 0);
+  const mcDraftCount = drafts.filter((d) => d.type === "multiple_choice").length;
+  const essayDraftCount = drafts.filter((d) => d.type === "essay").length;
+  const visibleDraftEntries = drafts
+    .map((draft, index) => ({ draft, index }))
+    .filter(({ draft }) => previewFilter === "all" || draft.type === previewFilter);
 
   return (
     <Modal
@@ -889,7 +944,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
           >
             <div>
               <div style={{ fontSize: 13, fontWeight: 800, color: "#4338CA" }}>
-                👁️ BẢN XEM TRƯỚC CÂU HỎI & ĐÁP ÁN ({drafts.length} câu — Tổng: {totalPreviewPoints.toFixed(1)} điểm)
+                👁️ BẢN XEM TRƯỚC CÂU HỎI & ĐÁP ÁN ({drafts.length} câu — Trắc nghiệm: {mcDraftCount} · Tự luận: {essayDraftCount} — Tổng: {totalPreviewPoints.toFixed(1)} điểm)
               </div>
               <div style={{ fontSize: 11.5, color: "#8B5CF6", marginTop: 2 }}>
                 Tích chọn nút tròn (●) ở phương án đúng, sửa trực tiếp nội dung câu hỏi/đáp án nếu sai trước khi phát hành.
@@ -965,6 +1020,62 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
             </div>
           </div>
 
+          {/* Cảnh báo khi đề trắc nghiệm bị lọt câu Tự luận */}
+          {essayDraftCount > 0 && mcDraftCount > 0 && (
+            <div
+              style={{
+                marginTop: 10,
+                padding: "10px 14px",
+                borderRadius: 10,
+                background: "#FFFBEB",
+                border: "1.5px solid #F59E0B",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: 10,
+              }}
+            >
+              <div style={{ fontSize: 12.5, color: "#92400E", lineHeight: 1.45 }}>
+                <strong>⚠️ Lưu ý chấm tự động:</strong> Đang có <strong>{essayDraftCount} câu ở dạng Tự luận</strong>. Nếu giữ nguyên, khi học viên nộp bài cả đề sẽ chuyển sang <strong>Chờ chấm tự luận</strong> thay vì tự động ra điểm.
+              </div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  onClick={() => setPreviewFilter((prev) => (prev === "essay" ? "all" : "essay"))}
+                  style={{
+                    padding: "6px 10px",
+                    borderRadius: 6,
+                    border: "1px solid #D97706",
+                    background: previewFilter === "essay" ? "#D97706" : "#FFFFFF",
+                    color: previewFilter === "essay" ? "#FFFFFF" : "#B45309",
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  {previewFilter === "essay" ? "Hiện tất cả câu" : `Lọc xem ${essayDraftCount} câu Tự luận`}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConvertAllEssayToMcq}
+                  style={{
+                    padding: "6px 12px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#059669",
+                    color: "#FFFFFF",
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Chuyển tất cả sang Trắc nghiệm
+                </button>
+              </div>
+            </div>
+          )}
+
           <div
             style={{
               display: "flex",
@@ -976,7 +1087,7 @@ export function QuizQuestionImporter({ isOpen, onClose, onImport }: QuizQuestion
               paddingRight: 4,
             }}
           >
-            {drafts.map((draft, index) => (
+            {visibleDraftEntries.map(({ draft, index }) => (
               <article
                 key={index}
                 style={{

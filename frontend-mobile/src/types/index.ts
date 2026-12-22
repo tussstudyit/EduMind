@@ -293,6 +293,8 @@ export interface ChatMessage {
   content: string;
   timestamp: string;
   suggestions?: string[];
+  modelUsed?: string | null;
+  sources?: string[] | null;
 }
 
 // ----------------------------------------------------------------------------

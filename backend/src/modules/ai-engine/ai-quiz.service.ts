@@ -109,15 +109,13 @@ Trả về KẾT QUẢ DUY NHẤT dưới dạng mảng JSON hợp lệ (không 
     const config = await runtime.getActiveConfig();
     const mode = params.mode || 'improve';
 
-    // Nếu giáo viên dán văn bản tự do (chưa có cấu trúc Câu 1 / A. B. C. D.) và yêu cầu AI tách & sinh câu hỏi
+    // Nếu giáo viên tải file / dán văn bản và yêu cầu AI tách & sinh câu hỏi từ văn bản
     if (mode === 'unstructured_to_quiz' || (!params.questions?.length && params.rawText)) {
-      return this.generateQuizQuestions({
-        topic: params.instruction || 'Chuyển hóa tài liệu thành câu hỏi kiểm tra',
-        sourceText: params.rawText || '',
-        questionCount: 5,
-        difficulty: 'intermediate',
-        questionType: 'multiple_choice',
-      }, runtime);
+      return this.extractExamQuestionsFromRawText(
+        params.rawText || '',
+        params.instruction || 'Tách các câu hỏi bài thi từ văn bản',
+        runtime,
+      );
     }
 
     const inputQuestions = params.questions || [];
@@ -201,6 +199,95 @@ Trả về mảng JSON đúng cấu trúc:
     };
   }
 
+  private stripAdministrativeNoise(rawText: string): string {
+    const noisePatterns = [
+      /^(?:TRƯỜNG|ĐẠI\s*HỌC|HỌC\s*VIỆN|KHOA|BỘ\s*MÔN|BỘ\s*GIÁO\s*DỤC|SỞ\s*GIÁO\s*DỤC|UBND)\b/i,
+      /^(?:VKU[_\-\s]|NĂM\s*HỌC|HỌC\s*KỲ|MÔN\s*(?:THI|HỌC)|HỌC\s*PHẦN|THỜI\s*GIAN\s*LÀM\s*BÀI|MÃ\s*ĐỀ|NGÀY\s*THI)\b/i,
+      /^(?:Họ\s*và\s*tên|MSSV|Mã\s*sinh\s*viên|Lớp|Phòng\s*thi|Chữ\s*ký|Số\s*báo\s*danh)\s*[:._\-]/i,
+      /^(?:Thí\s*sinh\s*(?:trả\s*lời|chỉ\s*chọn|không\s*được)|Đề\s*gồm\s*có|\(?Trang\s*\d+)/i,
+      /^(?:HẾT|---+|===+|THE\s*END)$/i,
+    ];
+    return rawText
+      .replace(/\r\n?/g, '\n')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0 && !noisePatterns.some((re) => re.test(l)))
+      .join('\n');
+  }
+
+  private isNonExamMetaQuestion(content: string): boolean {
+    return /(?:mã\s*đề\s*thi|thời\s*gian\s*làm\s*bài|đề\s*gồm\s*có\s*bao\s*nhiêu\s*trang|tên\s*trường\s*tổ\s*chức|tên\s*tệp\s*tài\s*liệu|họ\s*và\s*tên\s*thí\s*sinh)/i.test(
+      content,
+    );
+  }
+
+  private async extractExamQuestionsFromRawText(
+    rawText: string,
+    instruction: string,
+    runtime: AiQuizRuntime,
+  ): Promise<{ questions: GeneratedQuestionDraft[]; modelUsed: string }> {
+    const config = await runtime.getActiveConfig();
+    const cleanedSource = this.stripAdministrativeNoise(rawText).slice(0, 9000);
+
+    const prompt = `Bạn là chuyên gia khảo thí. Hãy đọc văn bản đề thi dưới đây và CHỈ TÁCH / CHUẨN HÓA các câu hỏi thực sự thuộc bài thi/kiểm tra.
+
+QUY TẮC BẮT BUỘC:
+1. CHỈ lấy những câu hỏi học thuật liên quan trực tiếp đến nội dung bài thi.
+2. TUYỆT ĐỐI BỎ QUA và KHÔNG tạo câu hỏi từ: tên file, tên trường/khoa, mã đề, thời gian làm bài, số trang, hướng dẫn làm bài, mục lục, chú thích hành chính hoặc thông tin ngoài bài thi.
+3. KHÔNG nhầm tên riêng viết tắt (như "C. Mác", "A. Smith", "D. Ricardo", "V.I. Lênin", "Ph. Ăngghen") thành nhãn phương án A., B., C., D.!
+4. Mỗi câu trắc nghiệm chỉ có đúng 1 phương án cho mỗi chữ cái A, B, C, D (tối đa 4 phương án A, B, C, D, KHÔNG lặp chữ cái).
+5. Giữ đúng tinh thần và nội dung các câu hỏi có sẵn trong văn bản (tối đa 20 câu hỏi), xác định đáp án đúng nhất ("correctOptionLabel") và viết giải thích ngắn gọn bằng tiếng Việt.
+
+Ngữ cảnh bổ sung: ${instruction}
+
+VĂN BẢN ĐỀ THI:
+${cleanedSource}
+
+Trả về DUY NHẤT một mảng JSON hợp lệ (không thêm lời dẫn) theo schema:
+[
+  {
+    "content": "Nội dung câu hỏi bài thi?",
+    "type": "multiple_choice",
+    "points": 1,
+    "options": [
+      { "label": "A", "text": "Phương án A" },
+      { "label": "B", "text": "Phương án B" },
+      { "label": "C", "text": "Phương án C" },
+      { "label": "D", "text": "Phương án D" }
+    ],
+    "correctOptionLabel": "A",
+    "explanation": "Giải thích ngắn gọn vì sao đáp án này đúng."
+  }
+]`;
+
+    const llmResult = await runtime.invokeTextModel({
+      prompt,
+      systemInstruction:
+        'Bạn là công cụ tách và chuẩn hóa đề thi học thuật của EduMind AI. Chỉ trích xuất câu hỏi thuộc bài thi, bỏ qua mọi thông tin hành chính/rác, trả về đúng JSON.',
+      temperature: 0.15,
+      maxTokens: 3500,
+    });
+
+    if (llmResult) {
+      const parsed = this.tryParseQuestionJson(llmResult.text, 10);
+      if (parsed.length > 0) {
+        return { questions: parsed, modelUsed: llmResult.modelUsed };
+      }
+    }
+
+    // Fallback nếu LLM không trả JSON hợp lệ
+    return this.generateQuizQuestions(
+      {
+        topic: instruction,
+        sourceText: cleanedSource,
+        questionCount: 5,
+        difficulty: 'intermediate',
+        questionType: 'multiple_choice',
+      },
+      runtime,
+    );
+  }
+
   private tryParseQuestionJson(rawText: string, expectedCount: number): GeneratedQuestionDraft[] {
     try {
       const cleaned = rawText
@@ -214,22 +301,53 @@ Trả về mảng JSON đúng cấu trúc:
       const arr = JSON.parse(cleaned.slice(startIdx, endIdx + 1));
       if (!Array.isArray(arr)) return [];
 
-      const defaultPoints = Number((10 / Math.max(arr.length || expectedCount, 1)).toFixed(2));
-      return arr
-        .filter((item) => item && typeof item.content === 'string' && item.content.trim())
-        .map((item) => ({
-          content: String(item.content).trim(),
-          type: item.type === 'essay' ? 'essay' : 'multiple_choice',
-          points: Number(item.points) > 0 ? Number(item.points) : defaultPoints,
-          options: Array.isArray(item.options)
-            ? item.options.map((o: { label?: string; text?: string }, i: number) => ({
-                label: String(o?.label || String.fromCharCode(65 + i)).toUpperCase(),
-                text: String(o?.text || `Phương án ${String.fromCharCode(65 + i)}`).trim(),
+      const validItems = arr.filter(
+        (item) =>
+          item &&
+          typeof item.content === 'string' &&
+          item.content.trim().length >= 8 &&
+          !this.isNonExamMetaQuestion(item.content),
+      );
+      const defaultPoints = Number((10 / Math.max(validItems.length || expectedCount, 1)).toFixed(2));
+
+      return validItems.map((item) => {
+        const seenLabels = new Set<string>();
+        const dedupedOptions = Array.isArray(item.options)
+          ? item.options
+              .map((o: { label?: string; text?: string }, i: number) => ({
+                label: String(o?.label || String.fromCharCode(65 + i))
+                  .trim()
+                  .toUpperCase()
+                  .slice(0, 1),
+                text: String(o?.text || '').trim(),
               }))
-            : [],
-          correctOptionLabel: item.correctOptionLabel ? String(item.correctOptionLabel).toUpperCase() : 'A',
+              .filter((o: { label: string; text: string }) => {
+                if (!o.text || !/^[A-F]$/.test(o.label) || seenLabels.has(o.label)) return false;
+                seenLabels.add(o.label);
+                return true;
+              })
+          : [];
+
+        const isMcq = item.type !== 'essay' && dedupedOptions.length >= 2;
+        const requestedCorrect = item.correctOptionLabel
+          ? String(item.correctOptionLabel).trim().toUpperCase().slice(0, 1)
+          : null;
+        const resolvedCorrect =
+          isMcq
+            ? dedupedOptions.some((o: { label: string }) => o.label === requestedCorrect)
+              ? requestedCorrect
+              : dedupedOptions[0]?.label || 'A'
+            : null;
+
+        return {
+          content: String(item.content).trim(),
+          type: isMcq ? 'multiple_choice' : 'essay',
+          points: Number(item.points) > 0 ? Number(item.points) : defaultPoints,
+          options: isMcq ? dedupedOptions : [],
+          correctOptionLabel: resolvedCorrect,
           explanation: String(item.explanation || '').trim(),
-        }));
+        };
+      });
     } catch {
       return [];
     }

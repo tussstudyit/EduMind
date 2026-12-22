@@ -14,10 +14,13 @@ import { useToast } from "@/context/ToastContext";
 
 function getNotificationDestination(item: Notification): { view: string; label: string } | null {
   const title = item.title.toLocaleLowerCase("vi-VN");
+  if (item.link?.startsWith("admin_course_report:")) {
+    return { view: item.link, label: "Mở báo cáo để xử lý" };
+  }
   if (item.link === "admin_users" || title.includes("khôi phục mật khẩu")) {
     return { view: "admin_users", label: "Xem yêu cầu" };
   }
-  if (item.link === "admin_courses" || item.link?.startsWith("admin_course_report:") || title.includes("báo cáo vi phạm khóa học")) {
+  if (item.link === "admin_courses" || title.includes("báo cáo vi phạm khóa học")) {
     return { view: "admin_courses", label: "Xử lý báo cáo" };
   }
   if (item.link?.startsWith("admin_ai_corpus:")) {
@@ -26,8 +29,23 @@ function getNotificationDestination(item: Notification): { view: string; label: 
   if (item.link === "admin_ai_corpus" || title.includes("tài liệu mới chờ duyệt")) {
     return { view: "admin_ai_corpus", label: "Mở kho tài liệu" };
   }
-  if (item.link === "teacher_grading" || title.includes("cần chấm")) {
+  if (item.link?.startsWith("teacher_grading:")) {
+    return { view: item.link, label: "Mở bài nộp để chấm" };
+  }
+  if (item.link === "teacher_grading" || title.includes("cần chấm") || title.includes("hoàn thành bài trắc nghiệm")) {
     return { view: "teacher_grading", label: "Mở bài cần chấm" };
+  }
+  if (item.link?.startsWith("student_learn:")) {
+    return { view: item.link, label: "Mở khóa học" };
+  }
+  if (item.link === "student_quiz" || title.includes("bài kiểm tra đã được chấm điểm")) {
+    return { view: "student_quiz", label: "Xem bài đã chấm" };
+  }
+  if (item.link === "teacher_courses" || title.includes("khóa học của bạn") || title.includes("đánh giá mới")) {
+    return { view: "teacher_courses", label: "Mở trang khóa học" };
+  }
+  if (title.includes("nhắc tiến độ học tập") || title.includes("phản hồi báo cáo khóa học")) {
+    return { view: "student_courses", label: "Mở khóa học" };
   }
   return null;
 }

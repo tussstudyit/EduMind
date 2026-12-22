@@ -252,7 +252,11 @@ export class AssessmentsService {
     const quiz = await this.getQuiz(quizId);
     const questions = await this.questions.findBy({ quizId });
     quiz.questionCount = questions.length;
-    quiz.maxScore = questions.reduce((sum, q) => sum + Number(q.points), 0).toFixed(2);
+    const sumPoints = questions.reduce((sum, q) => sum + Number(q.points), 0);
+    // Giữ nguyên thang điểm cấu hình của giảng viên (VD: 10.00) để không bị lệch do làm tròn lẻ khi đề có nhiều câu
+    if (Number(quiz.maxScore) <= 0) {
+      quiz.maxScore = (sumPoints > 0 ? sumPoints : 10).toFixed(2);
+    }
     await this.quizzes.save(quiz);
   }
 }

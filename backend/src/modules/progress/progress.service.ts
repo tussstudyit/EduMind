@@ -153,6 +153,7 @@ export class ProgressService {
       title: 'Nhắc tiến độ học tập',
       message,
       type: 'info',
+      link: `student_learn:${course.id}`,
     });
 
     return {
