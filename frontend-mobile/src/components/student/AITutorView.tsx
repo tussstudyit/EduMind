@@ -746,7 +746,7 @@ export function AITutorView({
                     <Icon name="x" size={15} />
                   </button>}
                   {!compact && <div className="ai-tutor-history-note" style={{ fontSize: "11.5px", color: "#667085", background: "#F8F9FD", padding: "4px 8px", borderRadius: "6px", border: "1px solid #E5E8F2" }}>
-                  🔒 Tin nhắn đã gửi được bảo lưu nguyên trạng lịch sử
+                  Tin nhắn đã gửi được bảo lưu nguyên trạng lịch sử
                   </div>}
               </div>
             </div>
