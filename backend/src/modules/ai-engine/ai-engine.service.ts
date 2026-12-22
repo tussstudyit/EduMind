@@ -360,6 +360,15 @@ export class AiEngineService {
         : this.buildCatalogAndTeacherRankingContext(params.userMessage),
     ]);
 
+    if (contextMode === 'course_only' && !rag.courseContext) {
+      return {
+        content: 'Chưa tìm thấy nội dung phù hợp trong bài giảng của khóa học này. Hãy thử hỏi về một chủ đề có trong bài học.',
+        suggestions: [],
+        modelUsed: config.modelName || 'edumind-tutor',
+        providerUsed: config.provider || 'edumind',
+      };
+    }
+
     const needsWebFallback =
       contextMode !== 'course_only' &&
       !asksAboutCatalog &&
@@ -446,7 +455,7 @@ export class AiEngineService {
       return {
         content: rag.courseContext
           ? `Dựa trên nội dung khóa học và kiến thức tổng quát:\n\n${synthesized}`
-          : `Khóa học chưa có bài giảng văn bản để đối chiếu. Theo kiến thức tổng quát:\n\n${synthesized}`,
+          : `Chưa tìm thấy bài giảng liên quan để đối chiếu. Theo kiến thức tổng quát:\n\n${synthesized}`,
         suggestions: this.buildDynamicSuggestions(params.userMessage),
         modelUsed: config.modelName || 'edumind-tutor',
         providerUsed: config.provider || 'edumind',
@@ -512,6 +521,17 @@ export class AiEngineService {
         ? Promise.resolve('')
         : this.ragService.buildCatalogAndTeacherRankingContext(),
     ]);
+
+    if (contextMode === 'course_only' && !rag.courseContext) {
+      const content = 'Chưa tìm thấy nội dung phù hợp trong bài giảng của khóa học này. Hãy thử hỏi về một chủ đề có trong bài học.';
+      onDelta(content);
+      return {
+        content,
+        suggestions: [],
+        modelUsed: config.modelName || 'edumind-tutor',
+        providerUsed: config.provider || 'edumind',
+      };
+    }
 
     const needsWebFallback =
       contextMode !== 'course_only' &&

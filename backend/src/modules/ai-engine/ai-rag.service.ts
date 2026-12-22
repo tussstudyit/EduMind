@@ -124,6 +124,15 @@ export class AiRagService {
     return score;
   }
 
+  /** Prevent a single generic word from attaching an unrelated source to a reply. */
+  private hasEnoughQueryOverlap(normalizedText: string, keywords: string[]): boolean {
+    if (keywords.length === 0) return false;
+    const textWords = new Set(normalizedText.split(/\s+/).filter(Boolean));
+    const matchedKeywords = keywords.filter((keyword) => textWords.has(keyword)).length;
+    const requiredMatches = keywords.length === 1 ? 1 : Math.max(2, Math.ceil(keywords.length * 0.5));
+    return matchedKeywords >= requiredMatches;
+  }
+
   /**
    * Truy xuất ngữ cảnh học tập nâng cao (Chunking + BM25/TF-IDF + Bigram không phân biệt dấu)
    */
@@ -194,22 +203,24 @@ export class AiRagService {
           }))
           .sort((a, b) => b.score - a.score || a.lesson.order - b.lesson.order);
 
-        const topChunks = ranked.some((r) => r.score > 0)
-          ? ranked.filter((r) => r.score > 0).slice(0, 4)
-          : ranked.slice(0, 3);
+        const topChunks = ranked
+          .filter((r) => r.score > 0 && this.hasEnoughQueryOverlap(r.norm, keywords))
+          .slice(0, 4);
         const selectedLessonIds = new Set(topChunks.map((c) => c.lesson.id));
-        const lessonSummaries = topChunks
-          .map(
-            (c) =>
-              `- [Nguồn: Bài ${c.lesson.order} — ${c.lesson.title} (Đoạn #${c.chunkIdx}); điểm ${c.score.toFixed(1)}]\n  Nội dung: ${c.text || 'Giảng viên chưa nhập nội dung văn bản cho bài này.'}`,
-          )
-          .join('\n');
-        const relatedMaterials = courseMaterials
-          .filter((material) => selectedLessonIds.has(material.lessonId))
-          .map((material) => `- [Tài liệu đính kèm: ${material.title}]${material.description ? ` ${material.description}` : ''}`)
-          .join('\n');
-        courseContext = `KHÓA HỌC ĐƯỢC CHỌN: ${course.title} (${course.subjectName}, cấp độ ${course.level}).\nCÁC ĐOẠN BÀI GIẢNG LIÊN QUAN NHẤT:\n${lessonSummaries || 'Chưa có bài giảng đã xuất bản.'}${relatedMaterials ? `\nTÀI LIỆU ĐÍNH KÈM:\n${relatedMaterials}` : ''}`;
-        sources.push(`Khóa học: ${course.title}`);
+        if (topChunks.length > 0) {
+          const lessonSummaries = topChunks
+            .map(
+              (c) =>
+                `- [Nguồn: Bài ${c.lesson.order} — ${c.lesson.title} (Đoạn #${c.chunkIdx}); điểm ${c.score.toFixed(1)}]\n  Nội dung: ${c.text || 'Giảng viên chưa nhập nội dung văn bản cho bài này.'}`,
+            )
+            .join('\n');
+          const relatedMaterials = courseMaterials
+            .filter((material) => selectedLessonIds.has(material.lessonId))
+            .map((material) => `- [Tài liệu đính kèm: ${material.title}]${material.description ? ` ${material.description}` : ''}`)
+            .join('\n');
+          courseContext = `KHÓA HỌC ĐƯỢC CHỌN: ${course.title} (${course.subjectName}, cấp độ ${course.level}).\nCÁC ĐOẠN BÀI GIẢNG LIÊN QUAN NHẤT:\n${lessonSummaries}${relatedMaterials ? `\nTÀI LIỆU ĐÍNH KÈM:\n${relatedMaterials}` : ''}`;
+          sources.push(`Khóa học: ${course.title}`);
+        }
       }
     } else if (keywords.length > 0) {
       const allLessons = await this.lessons.find({ where: { isPublished: true }, take: 50 });
@@ -232,7 +243,10 @@ export class AiRagService {
             bigrams,
             idfMap,
           );
-          if (score > 1.5) candidates.push({ lesson, chunk, score });
+          const normalizedChunk = this.normalizeForRag(`${lesson.title} ${chunk}`);
+          if (score > 1.5 && this.hasEnoughQueryOverlap(normalizedChunk, keywords)) {
+            candidates.push({ lesson, chunk, score });
+          }
         }
       }
       const topLessons = candidates.sort((a, b) => b.score - a.score).slice(0, 3);
@@ -292,7 +306,7 @@ export class AiRagService {
                 this.scoreRagText(c.norm, keywords, bigrams, idfMap) +
                 this.scoreRagText(c.headerNorm, keywords, bigrams, idfMap) * 0.6,
             }))
-            .filter((c) => c.score >= 2.2)
+            .filter((c) => c.score >= 2.2 && this.hasEnoughQueryOverlap(`${c.norm} ${c.headerNorm}`, keywords))
             .sort((a, b) => b.score - a.score)
             .slice(0, 4);
 
@@ -337,6 +351,7 @@ export class AiRagService {
             bestScore = 100;
             break;
           }
+          if (!this.hasEnoughQueryOverlap(promptNorm, keywords)) continue;
           const hitCount = keywords.filter((kw) => promptNorm.includes(kw)).length;
           const bigramHits = bigrams.filter((bg) => promptNorm.includes(bg)).length;
           const ratio = keywords.length > 0 ? hitCount / keywords.length : 0;
