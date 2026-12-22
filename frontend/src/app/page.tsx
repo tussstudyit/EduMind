@@ -210,6 +210,16 @@ export default function Home() {
       <div className="app-main">
         <Topbar
           onNavigate={setActiveView}
+          onOpenCourse={(cId) => {
+            setSelectedCourseId(cId);
+            setActiveView("student_learn");
+          }}
+          onAskAITutor={(prompt) => {
+            setTutorPrompt(prompt);
+            setTutorCourseId(undefined);
+            setTutorConversationId(undefined);
+            setActiveView("student_tutor");
+          }}
         />
         <main className="dashboard-content">
           {renderActiveView()}

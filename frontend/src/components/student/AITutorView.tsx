@@ -797,6 +797,38 @@ export function AITutorView({
                       }}
                     >
                       {renderMessageContent(msg.content)}
+                      {!isUser && msg.sources && msg.sources.length > 0 && (
+                        <div
+                          style={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            gap: "6px",
+                            marginTop: "10px",
+                            paddingTop: "8px",
+                            borderTop: "1px solid #EEF1F8",
+                            fontSize: "11px",
+                          }}
+                        >
+                          {msg.sources.map((src, sIdx) => (
+                            <span
+                              key={`${msg.id}-src-${sIdx}`}
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "4px",
+                                padding: "2px 8px",
+                                borderRadius: "999px",
+                                background: "#F5F3FF",
+                                color: "#4F46E5",
+                                border: "1px solid #E0E7FF",
+                                fontWeight: 600,
+                              }}
+                            >
+                              {src}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
                   </div>

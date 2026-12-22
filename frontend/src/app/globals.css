@@ -115,6 +115,12 @@ button { color: inherit; }
 .topbar { position: sticky; top: 0; z-index: 10; display: flex; height: 72px; align-items: center; justify-content: space-between; gap: 24px; padding: 0 34px; border-bottom: 1px solid #E5E8F2; background: #FFFFFFed; backdrop-filter: blur(14px); }
 .topbar-context { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 14px; font-weight: 650; letter-spacing: .01em; }
 .topbar-context-mark { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); }
+.topbar-search-wrap { position: relative; flex: 0 1 380px; width: 100%; }
+.topbar-search { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px 0 13px; border: 1px solid #E5E8F2; border-radius: 10px; background: #F8F9FD; color: #8E98AC; transition: border-color .16s ease, background .16s ease, box-shadow .16s ease; }
+.topbar-search:focus-within { border-color: #5B4BC4; background: #FFFFFF; box-shadow: 0 0 0 3px rgba(91, 75, 196, .12); }
+.topbar-search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: #252843; font-size: 13px; }
+.topbar-search input::placeholder { color: #8E98AC; }
+.topbar-kbd { padding: 2px 6px; border: 1px solid #E5E8F2; border-radius: 6px; background: #FFFFFF; color: #8E98AC; font-size: 10px; font-weight: 700; white-space: nowrap; }
 .topbar-actions { display: flex; align-items: center; gap: 18px; }
 .icon-button { position: relative; display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 8px; background: transparent; color: #7b8492; cursor: pointer; }
 .icon-button:hover { background: #F7F4FC; color: var(--purple); }

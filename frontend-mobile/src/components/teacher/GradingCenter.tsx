@@ -18,7 +18,9 @@ export function GradingCenter() {
   const { success, error } = useToast();
 
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
-  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [quizHasEssayMap, setQuizHasEssayMap] = useState<Record<string, boolean>>({});
+  const [activeTab, setActiveTab] = useState<"essay" | "mcq">("mcq");
+  const [essayFilterStatus, setEssayFilterStatus] = useState<"all" | "submitted" | "graded">("all");
   const [selectedAttempt, setSelectedAttempt] = useState<QuizAttempt | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -35,7 +37,32 @@ export function GradingCenter() {
   const loadAttempts = async () => {
     setIsLoading(true);
     try {
-      setAttempts(await apiClient.getAttempts());
+      const list = await apiClient.getAttempts();
+      setAttempts(list);
+
+      const uniqueQuizIds = Array.from(new Set(list.map((a) => a.quizId).filter(Boolean)));
+      const entries = await Promise.all(
+        uniqueQuizIds.map(async (qId) => {
+          try {
+            const qList = await apiClient.getQuestions(qId, false);
+            return [qId, qList.some((q) => q.type === "essay")] as const;
+          } catch {
+            return [qId, false] as const;
+          }
+        }),
+      );
+      const nextMap = Object.fromEntries(entries);
+      setQuizHasEssayMap(nextMap);
+
+      const pendingEssayCount = list.filter(
+        (a) =>
+          a.status === "submitted" ||
+          nextMap[a.quizId] ||
+          a.answers.some((ans) => Boolean(ans.essayAnswer?.trim() || ans.attachmentName)),
+      ).length;
+      if (pendingEssayCount > 0) {
+        setActiveTab("essay");
+      }
     } catch (err) {
       error("Không tải được danh sách bài nộp", err instanceof Error ? err.message : "Vui lòng thử lại.");
     } finally {
@@ -83,9 +110,14 @@ export function GradingCenter() {
       scoreAwarded: Number(essayScores[q.id] ?? 0),
       teacherFeedback: essayFeedbacks[q.id] || "",
     }));
+    const mergedNotes =
+      essayQuestions
+        .map((q) => (essayFeedbacks[q.id] || "").trim())
+        .filter(Boolean)
+        .join(" | ") || generalNotes;
 
     try {
-      const updated = await apiClient.gradeAttempt(selectedAttempt.id, gradesPayload, generalNotes);
+      const updated = await apiClient.gradeAttempt(selectedAttempt.id, gradesPayload, mergedNotes);
       success(
         "Đã chấm điểm & gửi kết quả về Sinh viên!",
         `Bài làm của ${updated.studentName} đã được cập nhật: ${updated.totalScore}/${updated.maxScore} điểm.`,
@@ -97,10 +129,18 @@ export function GradingCenter() {
     }
   };
 
-  const filtered = attempts.filter((a) => {
-    if (filterStatus === "all") return true;
-    return a.status === filterStatus;
-  });
+  const isEssayAttempt = (a: QuizAttempt) =>
+    Boolean(quizHasEssayMap[a.quizId]) ||
+    a.status === "submitted" ||
+    a.answers.some((ans) => Boolean(ans.essayAnswer?.trim() || ans.attachmentName));
+
+  const essayAttempts = attempts.filter(isEssayAttempt);
+  const mcqAttempts = attempts.filter((a) => !isEssayAttempt(a));
+
+  const filtered =
+    activeTab === "essay"
+      ? essayAttempts.filter((a) => (essayFilterStatus === "all" ? true : a.status === essayFilterStatus))
+      : mcqAttempts;
 
   const liveTotalPreview = questions.reduce((sum, q) => {
     if (q.type === "essay") {
@@ -120,36 +160,108 @@ export function GradingCenter() {
         </div>
       </div>
 
-      {/* Filter Tabs */}
-      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-        {[
-          { id: "all", label: `Tất cả bài làm (${attempts.length})` },
-          {
-            id: "submitted",
-            label: `Cần chấm tự luận (${attempts.filter((a) => a.status === "submitted").length})`,
-          },
-          {
-            id: "graded",
-            label: `Đã chấm xong (${attempts.filter((a) => a.status === "graded").length})`,
-          },
-        ].map((tab) => (
+      {/* 2 Main Tabs: Tự luận (xem & chấm điểm) vs Lịch sử làm bài Trắc nghiệm */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", borderBottom: "1px solid #E5E8F2", paddingBottom: "10px" }}>
           <button
-            key={tab.id}
-            onClick={() => setFilterStatus(tab.id)}
+            type="button"
+            onClick={() => setActiveTab("essay")}
             style={{
-              padding: "6px 14px",
-              borderRadius: "6px",
-              fontSize: "12px",
+              padding: "9px 16px",
+              borderRadius: "8px",
+              fontSize: "13px",
               fontWeight: 700,
               cursor: "pointer",
-              border: filterStatus === tab.id ? "1px solid #5B4BC4" : "1px solid #E5E8F2",
-              background: filterStatus === tab.id ? "#EEEAFE" : "#FFFFFF",
-              color: filterStatus === tab.id ? "#4338CA" : "#667085",
+              border: activeTab === "essay" ? "1.5px solid #5B4BC4" : "1px solid #E5E8F2",
+              background: activeTab === "essay" ? "#5B4BC4" : "#FFFFFF",
+              color: activeTab === "essay" ? "#FFFFFF" : "#46516B",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "8px",
             }}
           >
-            {tab.label}
+            <span>✍️ Chấm bài Tự luận</span>
+            <span
+              style={{
+                padding: "1px 7px",
+                borderRadius: "999px",
+                fontSize: "11px",
+                fontWeight: 800,
+                background: activeTab === "essay" ? "rgba(255,255,255,0.22)" : "#F3F5FB",
+                color: activeTab === "essay" ? "#FFFFFF" : "#5B4BC4",
+              }}
+            >
+              {essayAttempts.length}
+            </span>
           </button>
-        ))}
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("mcq")}
+            style={{
+              padding: "9px 16px",
+              borderRadius: "8px",
+              fontSize: "13px",
+              fontWeight: 700,
+              cursor: "pointer",
+              border: activeTab === "mcq" ? "1.5px solid #5B4BC4" : "1px solid #E5E8F2",
+              background: activeTab === "mcq" ? "#5B4BC4" : "#FFFFFF",
+              color: activeTab === "mcq" ? "#FFFFFF" : "#46516B",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
+            <span>📋 Lịch sử làm bài Trắc nghiệm</span>
+            <span
+              style={{
+                padding: "1px 7px",
+                borderRadius: "999px",
+                fontSize: "11px",
+                fontWeight: 800,
+                background: activeTab === "mcq" ? "rgba(255,255,255,0.22)" : "#F3F5FB",
+                color: activeTab === "mcq" ? "#FFFFFF" : "#5B4BC4",
+              }}
+            >
+              {mcqAttempts.length}
+            </span>
+          </button>
+        </div>
+
+        {/* Sub-filter chỉ hiển thị trong tab Chấm bài Tự luận */}
+        {activeTab === "essay" && (
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            {[
+              { id: "all" as const, label: `Tất cả bài tự luận (${essayAttempts.length})` },
+              {
+                id: "submitted" as const,
+                label: `Chờ chấm (${essayAttempts.filter((a) => a.status === "submitted").length})`,
+              },
+              {
+                id: "graded" as const,
+                label: `Đã chấm xong (${essayAttempts.filter((a) => a.status === "graded").length})`,
+              },
+            ].map((sub) => (
+              <button
+                key={sub.id}
+                type="button"
+                onClick={() => setEssayFilterStatus(sub.id)}
+                style={{
+                  padding: "5px 12px",
+                  borderRadius: "6px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  border: essayFilterStatus === sub.id ? "1px solid #5B4BC4" : "1px solid #E5E8F2",
+                  background: essayFilterStatus === sub.id ? "#EEEAFE" : "#FFFFFF",
+                  color: essayFilterStatus === sub.id ? "#4338CA" : "#667085",
+                }}
+              >
+                {sub.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Table of submissions */}
@@ -166,7 +278,9 @@ export function GradingCenter() {
             <tr style={{ background: "#F8F9FD", borderBottom: "1px solid #E5E8F2", color: "#667085" }}>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Học viên</th>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Bài kiểm tra</th>
-              <th style={{ padding: "12px 16px", fontWeight: 700 }}>Tệp bài làm</th>
+              <th style={{ padding: "12px 16px", fontWeight: 700 }}>
+                {activeTab === "essay" ? "Tệp bài làm" : "Số câu đúng"}
+              </th>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Thời gian nộp</th>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Trạng thái</th>
               <th style={{ padding: "12px 16px", fontWeight: 700 }}>Tổng điểm</th>
@@ -183,12 +297,15 @@ export function GradingCenter() {
             ) : filtered.length === 0 ? (
               <tr>
                 <td colSpan={7} style={{ padding: "30px", textAlign: "center", color: "#8E98AC" }}>
-                  Chưa có bài làm nào của học viên trong mục này.
+                  {activeTab === "essay"
+                    ? "Chưa có bài làm tự luận nào cần chấm."
+                    : "Chưa có lịch sử làm bài trắc nghiệm nào của học viên."}
                 </td>
               </tr>
             ) : (
               filtered.map((att) => {
                 const uploadedFilesCount = att.answers.filter((a) => a.attachmentName).length;
+                const correctMcqCount = att.answers.filter((a) => a.isCorrect).length;
                 return (
                   <tr key={att.id} style={{ borderBottom: "1px solid #F3F5FB" }}>
                     <td style={{ padding: "12px 16px" }}>
@@ -216,21 +333,36 @@ export function GradingCenter() {
                     </td>
                     <td style={{ padding: "12px 16px", color: "#46516B", fontWeight: 600 }}>{att.quizTitle}</td>
                     <td style={{ padding: "12px 16px" }}>
-                      {uploadedFilesCount > 0 ? (
+                      {activeTab === "essay" ? (
+                        uploadedFilesCount > 0 ? (
+                          <span
+                            style={{
+                              padding: "3px 8px",
+                              borderRadius: "6px",
+                              background: "#EEEAFE",
+                              color: "#4338CA",
+                              fontSize: "11.5px",
+                              fontWeight: 700,
+                            }}
+                          >
+                            📎 {uploadedFilesCount} file đính kèm
+                          </span>
+                        ) : (
+                          <span style={{ color: "#8E98AC", fontSize: "12px" }}>Trực tiếp trên web</span>
+                        )
+                      ) : (
                         <span
                           style={{
                             padding: "3px 8px",
                             borderRadius: "6px",
-                            background: "#EEEAFE",
-                            color: "#4338CA",
-                            fontSize: "11.5px",
+                            background: "#F0FDF4",
+                            color: "#047857",
+                            fontSize: "12px",
                             fontWeight: 700,
                           }}
                         >
-                          📎 {uploadedFilesCount} file đính kèm
+                          {correctMcqCount} / {att.answers.length} câu đúng
                         </span>
-                      ) : (
-                        <span style={{ color: "#8E98AC", fontSize: "12px" }}>Trực tiếp trên web</span>
                       )}
                     </td>
                     <td style={{ padding: "12px 16px", color: "#667085" }}>
@@ -257,7 +389,9 @@ export function GradingCenter() {
                               : "#667085",
                         }}
                       >
-                        {att.status === "graded"
+                        {activeTab === "mcq"
+                          ? "Chấm tự động"
+                          : att.status === "graded"
                           ? "Đã chấm & Gửi SV"
                           : att.status === "submitted"
                           ? "Chờ chấm tự luận"
@@ -282,7 +416,11 @@ export function GradingCenter() {
                           cursor: "pointer",
                         }}
                       >
-                        {att.status === "submitted" ? "👁️ Xem bài & Chấm điểm" : "Xem / Sửa điểm"}
+                        {activeTab === "mcq"
+                          ? "👁️ Xem chi tiết"
+                          : att.status === "submitted"
+                          ? "👁️ Xem bài & Chấm điểm"
+                          : "Xem / Sửa điểm"}
                       </button>
                     </td>
                   </tr>
@@ -543,7 +681,7 @@ export function GradingCenter() {
 
                     {/* Essay score input by teacher */}
                     {q.type === "essay" && (
-                      <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: "10px", marginTop: "4px" }} data-mobile-stack="true">
+                      <div style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: "10px", marginTop: "4px" }}>
                         <div>
                           <label style={{ display: "block", fontSize: "12px", fontWeight: 800, color: "#4338CA", marginBottom: "4px" }}>
                             Chấm điểm (0 – {q.points}đ):
@@ -596,20 +734,6 @@ export function GradingCenter() {
                   </div>
                 );
               })}
-            </div>
-
-            {/* General notes */}
-            <div>
-              <label style={{ display: "block", fontSize: "12.5px", fontWeight: 700, color: "#46516B", marginBottom: "4px" }}>
-                Lời phê tổng kết của Giảng viên (Gửi kèm thông báo điểm về cho Sinh viên):
-              </label>
-              <textarea
-                rows={2}
-                value={generalNotes}
-                onChange={(e) => setGeneralNotes(e.target.value)}
-                placeholder="Nhận xét tổng thể bài làm của sinh viên..."
-                style={{ width: "100%", padding: "8px 12px", borderRadius: "8px", border: "1px solid #E4E7F1", fontSize: "13px" }}
-              />
             </div>
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>

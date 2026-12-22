@@ -5,23 +5,54 @@
 
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { Icon } from "@/components/ui/Icons";
 import { NotificationDrawer } from "./NotificationDrawer";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { apiClient } from "@/services/apiClient";
+import { courseDataService } from "@/services/courseDataService";
+import { Course } from "@/types";
 
 interface TopbarProps {
   onNavigate?: (view: string) => void;
+  onOpenCourse?: (courseId: string) => void;
+  onAskAITutor?: (prompt: string) => void;
 }
 
-export function Topbar({ onNavigate }: TopbarProps) {
+export function Topbar({ onNavigate, onOpenCourse, onAskAITutor }: TopbarProps) {
   const { currentUser, role, isAuthenticated, signOut } = useAuth();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchableCourses, setSearchableCourses] = useState<Course[]>([]);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        setIsSearchOpen(true);
+      } else if (e.key === "Escape") {
+        setIsSearchOpen(false);
+        searchInputRef.current?.blur();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (!isSearchOpen || searchableCourses.length > 0) return;
+    courseDataService
+      .getCourses()
+      .then((list) => setSearchableCourses(list))
+      .catch(() => {});
+  }, [isSearchOpen, searchableCourses.length]);
 
   useEffect(() => {
     let isMounted = true;
@@ -68,15 +99,129 @@ export function Topbar({ onNavigate }: TopbarProps) {
   return (
     <>
       <header className="topbar">
-        <div className="topbar-context">
-          <span className="topbar-context-mark" aria-hidden="true" />
-          <span>
-            {role === "admin"
-              ? "Không gian quản trị"
-              : role === "teacher"
-              ? "Không gian giảng dạy"
-              : "Không gian học tập"}
-          </span>
+        {/* Global Search (Left side, matching report layout) */}
+        <div className="topbar-search-wrap">
+          <div className="topbar-search">
+            <Icon name="search" size={15} />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={searchQuery}
+              onFocus={() => setIsSearchOpen(true)}
+              onBlur={() => setTimeout(() => setIsSearchOpen(false), 180)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setIsSearchOpen(true);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && searchQuery.trim()) {
+                  if (role === "student" && onAskAITutor) {
+                    onAskAITutor(searchQuery.trim());
+                    setSearchQuery("");
+                    setIsSearchOpen(false);
+                  } else {
+                    onNavigate?.(role === "admin" ? "admin_courses" : role === "teacher" ? "teacher_courses" : "student_courses");
+                    setIsSearchOpen(false);
+                  }
+                }
+              }}
+              placeholder="Tìm khóa học, bài học, tài liệu..."
+              aria-label="Tìm kiếm nhanh"
+            />
+            <span className="topbar-kbd">Ctrl K</span>
+          </div>
+
+          {isSearchOpen && (
+            <div
+              style={{
+                position: "absolute",
+                top: "calc(100% + 8px)",
+                left: 0,
+                width: "100%",
+                minWidth: "320px",
+                maxHeight: "360px",
+                overflowY: "auto",
+                padding: "8px",
+                borderRadius: "12px",
+                border: "1px solid #E5E8F2",
+                background: "#FFFFFF",
+                boxShadow: "0 14px 32px rgba(15, 23, 42, 0.12)",
+                zIndex: 50,
+              }}
+            >
+              {searchQuery.trim() && role === "student" && onAskAITutor && (
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    onAskAITutor(searchQuery.trim());
+                    setSearchQuery("");
+                    setIsSearchOpen(false);
+                  }}
+                  style={{
+                    ...accountMenuItemStyle,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    background: "#EEEAFE",
+                    color: "#5B4BC4",
+                    fontWeight: 700,
+                    marginBottom: "6px",
+                  }}
+                >
+                  <Icon name="sparkles" size={15} />
+                  <span>Hỏi AI Tutor: &ldquo;{searchQuery.trim()}&rdquo;</span>
+                </button>
+              )}
+
+              <div style={{ padding: "4px 8px", fontSize: "11px", fontWeight: 700, color: "#8E98AC" }}>
+                KHÓA HỌC & MÔN HỌC
+              </div>
+              {searchableCourses
+                .filter((c) => {
+                  const q = searchQuery.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    c.title.toLowerCase().includes(q) ||
+                    (c.subjectName || "").toLowerCase().includes(q) ||
+                    (c.teacherName || "").toLowerCase().includes(q)
+                  );
+                })
+                .slice(0, 5)
+                .map((course) => (
+                  <button
+                    key={course.id}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      if (role === "student" && onOpenCourse) {
+                        onOpenCourse(course.id);
+                      } else {
+                        onNavigate?.(role === "admin" ? "admin_courses" : role === "teacher" ? "teacher_courses" : "student_courses");
+                      }
+                      setSearchQuery("");
+                      setIsSearchOpen(false);
+                    }}
+                    style={{
+                      ...accountMenuItemStyle,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "2px",
+                    }}
+                  >
+                    <strong style={{ fontSize: "13px", color: "#252843" }}>{course.title}</strong>
+                    <span style={{ fontSize: "11px", color: "#667085" }}>
+                      {course.subjectName} · {course.teacherName}
+                    </span>
+                  </button>
+                ))}
+              {searchableCourses.length === 0 && (
+                <div style={{ padding: "8px", fontSize: "12px", color: "#8E98AC" }}>
+                  Chưa có khóa học nào.
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Actions & Profile */}

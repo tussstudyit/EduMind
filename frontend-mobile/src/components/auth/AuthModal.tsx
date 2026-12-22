@@ -1,6 +1,6 @@
 // ============================================================================
 // EDUMIND AI - AUTH MODAL (LOGIN, REGISTER, FORGOT PASSWORD)
-// Module 1: Đăng nhập, Đăng ký, Quên mật khẩu & Chuyển đổi tài khoản nhanh
+// Module 1: Đăng nhập, Đăng ký, Quên mật khẩu
 // ============================================================================
 
 "use client";
@@ -23,7 +23,7 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalProps) {
-  const { switchRole, establishSession } = useAuth();
+  const { establishSession } = useAuth();
   const { success, error, info } = useToast();
 
   const [tab, setTab] = useState<"login" | "register" | "forgot">(defaultTab);
@@ -66,17 +66,6 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
     ? "#d97706"
     : "#dc2626";
   const showPasswordStrength = isRegPassFocused || Boolean(regPass);
-
-  // Quick switch credentials
-  const handleQuickLogin = (role: UserRole) => {
-    if (process.env.NODE_ENV !== "development") return;
-    switchRole(role);
-    success(
-      "Đăng nhập thành công!",
-      `Đã đăng nhập với tài khoản mẫu ${role.toUpperCase()}.`
-    );
-    onClose();
-  };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -253,63 +242,6 @@ export function AuthModal({ isOpen, onClose, defaultTab = "login" }: AuthModalPr
           >
             Đăng nhập
           </button>
-
-          {/* Quick Login Test Accounts */}
-          {process.env.NODE_ENV === "development" && <div style={{ marginTop: "12px", paddingTop: "12px", borderTop: "1px dashed #E5E8F2" }}>
-            <span style={{ fontSize: "11px", fontWeight: 700, color: "#8E98AC", display: "block", marginBottom: "6px" }}>
-              ⚡ ĐĂNG NHẬP NHANH VỚI TÀI KHOẢN MẪU:
-            </span>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "6px" }} data-mobile-stack="true">
-              <button
-                type="button"
-                onClick={() => handleQuickLogin("student")}
-                style={{
-                  padding: "6px 4px",
-                  borderRadius: "6px",
-                  background: "#ecfdf5",
-                  border: "1px solid #a7f3d0",
-                  color: "#065f46",
-                  fontSize: "11.5px",
-                  fontWeight: 650,
-                  cursor: "pointer",
-                }}
-              >
-                🎒 Học viên
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickLogin("teacher")}
-                style={{
-                  padding: "6px 4px",
-                  borderRadius: "6px",
-                  background: "#F0F5FF",
-                  border: "1px solid #DDEBFA",
-                  color: "#4338CA",
-                  fontSize: "11.5px",
-                  fontWeight: 650,
-                  cursor: "pointer",
-                }}
-              >
-                🎓 Giảng viên
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickLogin("admin")}
-                style={{
-                  padding: "6px 4px",
-                  borderRadius: "6px",
-                  background: "#fef2f2",
-                  border: "1px solid #fecaca",
-                  color: "#991b1b",
-                  fontSize: "11.5px",
-                  fontWeight: 650,
-                  cursor: "pointer",
-                }}
-              >
-                👑 Quản trị
-              </button>
-            </div>
-          </div>}
         </form>
       )}
 

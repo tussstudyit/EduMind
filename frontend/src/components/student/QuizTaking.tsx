@@ -40,6 +40,8 @@ export function QuizTaking() {
   } | null>(null);
   const [lastDraftSavedAt, setLastDraftSavedAt] = useState<string | null>(null);
   const [isSubmitConfirmOpen, setIsSubmitConfirmOpen] = useState(false);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [isReviewMode, setIsReviewMode] = useState(false);
 
   // Countdown timer
   const [timeLeft, setTimeLeft] = useState<number>(15 * 60);
@@ -83,6 +85,8 @@ export function QuizTaking() {
 
       setActiveQuiz(quiz);
       setAttempt(att);
+      setCurrentQuestionIndex(0);
+      setIsReviewMode(false);
       setTimeLeft(Math.max(1, quiz.timeLimitMinutes) * 60);
 
       const opts: Record<string, string> = {};
@@ -383,6 +387,7 @@ export function QuizTaking() {
   // Active Quiz Exam View
   const isLocked = attempt?.status === "submitted" || attempt?.status === "graded";
   const mcQuestions = questions.filter((q) => q.type === "multiple_choice");
+  const isPureEssayQuiz = questions.length > 0 && mcQuestions.length === 0;
   const correctMcCount = mcQuestions.filter((q) => {
     const ans = attempt?.answers.find((a) => a.questionId === q.id);
     return ans?.isCorrect || (ans?.scoreAwarded !== undefined && Number(ans.scoreAwarded) > 0);
@@ -517,19 +522,19 @@ export function QuizTaking() {
                 Lưu nháp
               </button>
               <button
-                onClick={handleOpenSubmitConfirm}
+                onClick={() => (isPureEssayQuiz || isReviewMode ? handleOpenSubmitConfirm() : setIsReviewMode(true))}
                 style={{
                   padding: "7px 18px",
                   borderRadius: "8px",
                   border: "none",
-                  background: "#5B4BC4",
+                  background: isPureEssayQuiz ? "#10B981" : "#5B4BC4",
                   color: "#FFFFFF",
                   fontSize: "12.5px",
                   fontWeight: 700,
                   cursor: "pointer",
                 }}
               >
-                Nộp bài thi
+                {isPureEssayQuiz ? "Nộp bài tự luận" : isReviewMode ? "Nộp bài thi" : "Xem tổng quan & Nộp bài"}
               </button>
             </div>
           )}
@@ -612,146 +617,223 @@ export function QuizTaking() {
         </div>
       )}
 
-      {/* Quick answer sheet for navigating the assessment */}
-      <div
-        style={{
-          padding: "14px 18px",
-          borderRadius: "12px",
-          background: "#FFFFFF",
-          border: "1px solid #DED8FF",
-          display: "flex",
-          flexDirection: "column",
-          gap: "10px",
-          boxShadow: "0 2px 10px rgba(91, 75, 196, 0.04)",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span
-              style={{
-                padding: "2px 8px",
-                borderRadius: "6px",
-                background: "#5B4BC4",
-                color: "#FFFFFF",
-                fontSize: "11px",
-                fontWeight: 800,
-              }}
-            >
-              PHIẾU TRẢ LỜI
-            </span>
-            <strong style={{ fontSize: "13.5px", color: "#2E3452" }}>
-              Phiếu Trả lời Nhanh (Đã hoàn thành:{" "}
-              {
-                questions.filter((q) =>
-                  q.type === "multiple_choice"
-                    ? Boolean(selectedOptions[q.id])
-                    : Boolean(essayTexts[q.id]?.trim() || essayAttachments[q.id]),
-                ).length
-              }
-              /{questions.length} câu)
-            </strong>
-          </div>
-          <span style={{ fontSize: "12px", color: "#667085" }}>
-            Chọn số câu để di chuyển nhanh hoặc chọn trực tiếp đáp án A/B/C/D.
-          </span>
-        </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(185px, 1fr))", gap: "8px" }}>
-          {questions.map((q, idx) => {
-            const chosenOptId = selectedOptions[q.id];
-            const hasEssay = Boolean(essayTexts[q.id]?.trim() || essayAttachments[q.id]);
-            const isAnswered = q.type === "multiple_choice" ? Boolean(chosenOptId) : hasEssay;
-
-            return (
-              <div
-                key={`answer-sheet-${q.id}`}
+      {/* Màn hình Tổng quan toàn bộ câu hỏi trước khi nộp bài (Chỉ dùng cho đề có Trắc nghiệm) */}
+      {!isLocked && !isPureEssayQuiz && isReviewMode && (
+        <div
+          style={{
+            padding: "22px 24px",
+            borderRadius: "14px",
+            background: "#FFFFFF",
+            border: "1px solid #DED8FF",
+            display: "flex",
+            flexDirection: "column",
+            gap: "18px",
+            boxShadow: "0 4px 16px rgba(91, 75, 196, 0.06)",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+            <div>
+              <span
                 style={{
-                  padding: "7px 10px",
-                  borderRadius: "8px",
-                  border: isAnswered ? "1.5px solid #5B4BC4" : "1px solid #E5E8F2",
-                  background: isAnswered ? "#F7F4FC" : "#F8F9FD",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "6px",
+                  display: "inline-block",
+                  padding: "3px 9px",
+                  borderRadius: "6px",
+                  background: "#5B4BC4",
+                  color: "#FFFFFF",
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  marginBottom: "6px",
                 }}
               >
+                TỔNG QUAN BÀI THI TRƯỚC KHI NỘP
+              </span>
+              <h3 style={{ margin: 0, fontSize: "17px", color: "#252843" }}>
+                Danh sách toàn bộ {questions.length} câu hỏi
+              </h3>
+              <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#667085" }}>
+                Bấm vào bất kỳ câu hỏi nào để quay lại kiểm tra hoặc bổ sung đáp án trước khi nộp bài.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+              <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12.5px", fontWeight: 700, color: "#047857" }}>
+                <span style={{ width: "16px", height: "16px", borderRadius: "5px", background: "#10B981", display: "inline-block" }} />
+                Đã làm:{" "}
+                {
+                  questions.filter((q) =>
+                    q.type === "multiple_choice"
+                      ? Boolean(selectedOptions[q.id])
+                      : Boolean(essayTexts[q.id]?.trim() || essayAttachments[q.id]),
+                  ).length
+                }
+              </div>
+              <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12.5px", fontWeight: 700, color: "#475569" }}>
+                <span style={{ width: "16px", height: "16px", borderRadius: "5px", background: "#FFFFFF", border: "1.5px solid #CBD5E1", display: "inline-block" }} />
+                Chưa làm:{" "}
+                {
+                  questions.filter((q) =>
+                    q.type === "multiple_choice"
+                      ? !selectedOptions[q.id]
+                      : !(essayTexts[q.id]?.trim() || essayAttachments[q.id]),
+                  ).length
+                }
+              </div>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(96px, 1fr))",
+              gap: "10px",
+              maxHeight: "480px",
+              overflowY: "auto",
+              padding: "4px 2px",
+            }}
+          >
+            {questions.map((q, idx) => {
+              const chosenOptId = selectedOptions[q.id];
+              const chosenIdx = (q.options || []).findIndex((o) => o.id === chosenOptId);
+              const chosenLabel = chosenIdx >= 0 ? String.fromCharCode(65 + chosenIdx) : null;
+              const hasEssay = Boolean(essayTexts[q.id]?.trim() || essayAttachments[q.id]);
+              const isAnswered = q.type === "multiple_choice" ? Boolean(chosenOptId) : hasEssay;
+
+              return (
                 <button
+                  key={`review-tile-${q.id}`}
                   type="button"
                   onClick={() => {
-                    const el = document.getElementById(`quiz-q-${q.id}`);
-                    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    setCurrentQuestionIndex(idx);
+                    setIsReviewMode(false);
                   }}
                   style={{
-                    border: "none",
-                    background: "none",
-                    padding: 0,
-                    fontSize: "12.5px",
-                    fontWeight: 800,
-                    color: isAnswered ? "#4338CA" : "#667085",
+                    padding: "10px 8px",
+                    borderRadius: "10px",
+                    border: isAnswered ? "1.5px solid #059669" : "1.5px solid #CBD5E1",
+                    background: isAnswered ? "#10B981" : "#FFFFFF",
+                    color: isAnswered ? "#FFFFFF" : "#334155",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "3px",
                     cursor: "pointer",
+                    boxShadow: isAnswered ? "0 3px 10px rgba(16, 185, 129, 0.22)" : "none",
+                    transition: "transform 0.14s ease",
                   }}
                 >
-                  Câu {idx + 1}
-                </button>
-
-                {q.type === "multiple_choice" ? (
-                  <div style={{ display: "flex", gap: "4px" }}>
-                    {(q.options || []).slice(0, 4).map((opt, optIdx) => {
-                      const label = String.fromCharCode(65 + optIdx);
-                      const isPicked = chosenOptId === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          disabled={isLocked}
-                          onClick={() => {
-                            if (!isLocked) {
-                              setSelectedOptions((prev) => ({ ...prev, [q.id]: opt.id }));
-                            }
-                          }}
-                          style={{
-                            width: "24px",
-                            height: "24px",
-                            borderRadius: "50%",
-                            border: isPicked ? "1.5px solid #5B4BC4" : "1px solid #E4E7F1",
-                            background: isPicked ? "#5B4BC4" : "#FFFFFF",
-                            color: isPicked ? "#FFFFFF" : "#667085",
-                            fontSize: "11.5px",
-                            fontWeight: 800,
-                            cursor: isLocked ? "default" : "pointer",
-                            display: "grid",
-                            placeItems: "center",
-                          }}
-                        >
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <span
-                    style={{
-                      padding: "2px 7px",
-                      borderRadius: "99px",
-                      fontSize: "11px",
-                      fontWeight: 700,
-                      background: hasEssay ? "#dcfce7" : "#F3F5FB",
-                      color: hasEssay ? "#166534" : "#667085",
-                    }}
-                  >
-                    {essayAttachments[q.id] ? "📎 Đã up file" : hasEssay ? "✓ Đã làm TL" : "Tự luận"}
+                  <strong style={{ fontSize: "13px" }}>Câu {idx + 1}</strong>
+                  <span style={{ fontSize: "11px", fontWeight: 700, opacity: isAnswered ? 0.95 : 0.7 }}>
+                    {isAnswered ? (chosenLabel ? `Chọn ${chosenLabel}` : "Đã làm") : "Chưa làm"}
                   </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+                </button>
+              );
+            })}
+          </div>
 
-      {/* Questions List */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "12px",
+              paddingTop: "14px",
+              borderTop: "1px solid #EEF1F8",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setIsReviewMode(false)}
+              style={{
+                padding: "10px 18px",
+                borderRadius: "10px",
+                border: "1px solid #CBD5E1",
+                background: "#FFFFFF",
+                color: "#334155",
+                fontSize: "13.5px",
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              ← Quay lại làm tiếp
+            </button>
+
+            <button
+              type="button"
+              onClick={handleOpenSubmitConfirm}
+              style={{
+                padding: "11px 26px",
+                borderRadius: "10px",
+                border: "none",
+                background: "#10B981",
+                color: "#FFFFFF",
+                fontSize: "14px",
+                fontWeight: 800,
+                cursor: "pointer",
+                boxShadow: "0 6px 16px rgba(16, 185, 129, 0.28)",
+              }}
+            >
+              ✓ Nộp bài thi
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Chế độ hiển thị câu hỏi:
+          - Đề thuần Tự luận (isPureEssayQuiz): hiển thị trực tiếp đề bài & khu vực nộp file bài làm (không chia câu/không có nút Tiếp theo)
+          - Đề Trắc nghiệm đang làm (!isLocked && !isReviewMode): CHỈ hiển thị 1 câu hỏi tại một thời điểm + nút Quay lại / Tiếp theo + bảng số câu
+          - Đã nộp/chấm (isLocked): hiển thị toàn bộ bài làm kèm kết quả và nhận xét giảng viên */}
+      {(isLocked || isPureEssayQuiz || !isReviewMode) && (
       <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-        {questions.map((q, idx) => {
+        {!isLocked && !isPureEssayQuiz && questions.length > 0 && (
+          <div
+            style={{
+              padding: "12px 16px",
+              borderRadius: "10px",
+              background: "#FFFFFF",
+              border: "1px solid #E5E8F2",
+              display: "flex",
+              flexDirection: "column",
+              gap: "8px",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "13px" }}>
+              <strong style={{ color: "#252843" }}>
+                Câu {Math.min(currentQuestionIndex + 1, questions.length)} / {questions.length}
+              </strong>
+              <span style={{ color: "#059669", fontWeight: 700 }}>
+                Đã trả lời:{" "}
+                {
+                  questions.filter((q) =>
+                    q.type === "multiple_choice"
+                      ? Boolean(selectedOptions[q.id])
+                      : Boolean(essayTexts[q.id]?.trim() || essayAttachments[q.id]),
+                  ).length
+                }
+                /{questions.length} câu
+              </span>
+            </div>
+            <div style={{ height: "6px", borderRadius: "999px", background: "#EEF1F8", overflow: "hidden" }}>
+              <div
+                style={{
+                  width: `${Math.round(((currentQuestionIndex + 1) / Math.max(questions.length, 1)) * 100)}%`,
+                  height: "100%",
+                  borderRadius: "999px",
+                  background: "linear-gradient(90deg, #5B4BC4, #7C3AED)",
+                  transition: "width 0.2s ease",
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {(isLocked || isPureEssayQuiz
+          ? questions.map((q, idx) => ({ q, idx }))
+          : questions[currentQuestionIndex]
+          ? [{ q: questions[currentQuestionIndex], idx: currentQuestionIndex }]
+          : []
+        ).map(({ q, idx }) => {
           const ans = attempt?.answers.find((a) => a.questionId === q.id);
           const teacherEssayPromptFile = q.type === "essay" ? q.options?.find((o) => o.attachmentName) : undefined;
           const studentEssayUploadedFile = essayAttachments[q.id];
@@ -772,7 +854,11 @@ export function QuizTaking() {
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                 <span style={{ fontSize: "12px", fontWeight: 800, color: "#6559DD" }}>
-                  CÂU HỎI {idx + 1} ({q.type === "multiple_choice" ? "TRẮC NGHIỆM - CHẤM TỰ ĐỘNG" : "TỰ LUẬN - NỘP BÀI CHO GIẢNG VIÊN"}) · {q.points} ĐIỂM
+                  {isPureEssayQuiz
+                    ? questions.length === 1
+                      ? `ĐỀ BÀI TỰ LUẬN (NỘP BÀI CHO GIẢNG VIÊN) · ${q.points} ĐIỂM`
+                      : `PHẦN TỰ LUẬN ${idx + 1} · ${q.points} ĐIỂM`
+                    : `CÂU HỎI ${idx + 1} (${q.type === "multiple_choice" ? "TRẮC NGHIỆM - CHẤM TỰ ĐỘNG" : "TỰ LUẬN - NỘP BÀI CHO GIẢNG VIÊN"}) · ${q.points} ĐIỂM`}
                 </span>
                 {isLocked && ans?.scoreAwarded !== undefined && (
                   <span
@@ -1105,7 +1191,204 @@ export function QuizTaking() {
             </div>
           );
         })}
+
+        {/* Thanh điều hướng Quay lại / Tiếp theo dưới câu hỏi hiện tại (chỉ dùng cho đề có Trắc nghiệm) */}
+        {!isLocked && !isPureEssayQuiz && questions.length > 0 && (
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "12px",
+              padding: "14px 18px",
+              borderRadius: "12px",
+              background: "#FFFFFF",
+              border: "1px solid #E5E8F2",
+            }}
+          >
+            <button
+              type="button"
+              disabled={currentQuestionIndex === 0}
+              onClick={() => setCurrentQuestionIndex((prev) => Math.max(0, prev - 1))}
+              style={{
+                padding: "10px 20px",
+                borderRadius: "10px",
+                border: "1px solid #CBD5E1",
+                background: currentQuestionIndex === 0 ? "#F8FAFC" : "#FFFFFF",
+                color: currentQuestionIndex === 0 ? "#94A3B8" : "#334155",
+                fontSize: "13.5px",
+                fontWeight: 700,
+                cursor: currentQuestionIndex === 0 ? "not-allowed" : "pointer",
+              }}
+            >
+              ← Quay lại
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (currentQuestionIndex < questions.length - 1) {
+                  setCurrentQuestionIndex((prev) => prev + 1);
+                } else {
+                  setIsReviewMode(true);
+                }
+              }}
+              style={{
+                padding: "10px 24px",
+                borderRadius: "10px",
+                border: "none",
+                background: currentQuestionIndex < questions.length - 1 ? "#5B4BC4" : "#10B981",
+                color: "#FFFFFF",
+                fontSize: "13.5px",
+                fontWeight: 700,
+                cursor: "pointer",
+                boxShadow:
+                  currentQuestionIndex < questions.length - 1
+                    ? "0 4px 12px rgba(91, 75, 196, 0.24)"
+                    : "0 4px 12px rgba(16, 185, 129, 0.26)",
+              }}
+            >
+              {currentQuestionIndex < questions.length - 1 ? "Tiếp theo →" : "Hoàn thành & Xem tổng quan →"}
+            </button>
+          </div>
+        )}
+
+        {/* Bảng số câu hỏi bên dưới để học viên nhảy linh hoạt tới bất kỳ câu nào (chỉ dùng cho đề có Trắc nghiệm) */}
+        {!isLocked && !isPureEssayQuiz && questions.length > 0 && (
+          <div
+            style={{
+              padding: "16px 18px",
+              borderRadius: "12px",
+              background: "#FFFFFF",
+              border: "1px solid #E5E8F2",
+              display: "flex",
+              flexDirection: "column",
+              gap: "12px",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+              <strong style={{ fontSize: "13.5px", color: "#252843" }}>
+                Danh sách câu hỏi ({questions.length} câu)
+              </strong>
+              <div style={{ display: "flex", alignItems: "center", gap: "12px", fontSize: "12px", fontWeight: 600, color: "#64748B", flexWrap: "wrap" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                  <span style={{ width: "12px", height: "12px", borderRadius: "4px", background: "#5B4BC4", display: "inline-block" }} />
+                  Đang làm
+                </span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                  <span style={{ width: "12px", height: "12px", borderRadius: "4px", background: "#10B981", display: "inline-block" }} />
+                  Đã trả lời
+                </span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                  <span style={{ width: "12px", height: "12px", borderRadius: "4px", background: "#FFFFFF", border: "1.5px solid #CBD5E1", display: "inline-block" }} />
+                  Chưa làm
+                </span>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(46px, 1fr))",
+                gap: "8px",
+                maxHeight: "240px",
+                overflowY: "auto",
+                padding: "2px",
+              }}
+            >
+              {questions.map((q, idx) => {
+                const isCurrent = idx === currentQuestionIndex;
+                const isAnswered =
+                  q.type === "multiple_choice"
+                    ? Boolean(selectedOptions[q.id])
+                    : Boolean(essayTexts[q.id]?.trim() || essayAttachments[q.id]);
+
+                return (
+                  <button
+                    key={`nav-q-${q.id}`}
+                    type="button"
+                    onClick={() => setCurrentQuestionIndex(idx)}
+                    title={`Chuyển tới Câu ${idx + 1}${isAnswered ? " (Đã làm)" : " (Chưa làm)"}`}
+                    style={{
+                      height: "36px",
+                      borderRadius: "8px",
+                      border: isCurrent
+                        ? "2px solid #5B4BC4"
+                        : isAnswered
+                        ? "1.5px solid #059669"
+                        : "1px solid #CBD5E1",
+                      background: isCurrent
+                        ? "#5B4BC4"
+                        : isAnswered
+                        ? "#10B981"
+                        : "#FFFFFF",
+                      color: isCurrent || isAnswered ? "#FFFFFF" : "#334155",
+                      fontSize: "12.5px",
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      boxShadow: isCurrent ? "0 0 0 2px rgba(91, 75, 196, 0.22)" : "none",
+                      transition: "transform 0.12s ease",
+                    }}
+                  >
+                    {idx + 1}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Thanh nút nộp bài dành riêng cho chế độ Tự luận */}
+        {!isLocked && isPureEssayQuiz && (
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "flex-end",
+              alignItems: "center",
+              gap: "10px",
+              padding: "14px 18px",
+              borderRadius: "12px",
+              background: "#FFFFFF",
+              border: "1px solid #E5E8F2",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => void handleSaveDraft()}
+              style={{
+                padding: "10px 18px",
+                borderRadius: "10px",
+                border: "1px solid #CBD5E1",
+                background: "#FFFFFF",
+                color: "#334155",
+                fontSize: "13.5px",
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              Lưu nháp
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenSubmitConfirm}
+              style={{
+                padding: "10px 26px",
+                borderRadius: "10px",
+                border: "none",
+                background: "#10B981",
+                color: "#FFFFFF",
+                fontSize: "14px",
+                fontWeight: 800,
+                cursor: "pointer",
+                boxShadow: "0 6px 16px rgba(16, 185, 129, 0.28)",
+              }}
+            >
+              ✓ Nộp bài tự luận
+            </button>
+          </div>
+        )}
       </div>
+      )}
 
       {/* Modal Xem trực tiếp file Đề bài / Bài làm tự luận trên Web */}
       <Modal
@@ -1218,34 +1501,61 @@ export function QuizTaking() {
             <div>
               <strong>Lưu ý quan trọng:</strong>
               <div style={{ marginTop: "2px", lineHeight: "1.4" }}>
-                Sau khi bấm <strong>Xác nhận nộp bài</strong>, hệ thống sẽ <strong>tự động chấm điểm phần trắc nghiệm</strong> theo cài đặt của giảng viên và <strong>gửi bài làm / tệp đính kèm tự luận</strong> tới giảng viên để chấm điểm.
+                {isPureEssayQuiz ? (
+                  <>
+                    Sau khi bấm <strong>Xác nhận nộp bài</strong>, hệ thống sẽ <strong>gửi bài làm và tệp đính kèm tự luận</strong> tới giảng viên để chấm điểm.
+                  </>
+                ) : questions.every((q) => q.type === "multiple_choice") ? (
+                  <>
+                    Sau khi bấm <strong>Xác nhận nộp bài</strong>, hệ thống sẽ <strong>tự động chấm điểm bài trắc nghiệm</strong> theo cài đặt của giảng viên và hiển thị kết quả ngay.
+                  </>
+                ) : (
+                  <>
+                    Sau khi bấm <strong>Xác nhận nộp bài</strong>, hệ thống sẽ <strong>tự động chấm điểm phần trắc nghiệm</strong> theo cài đặt của giảng viên và <strong>gửi bài làm / tệp đính kèm tự luận</strong> tới giảng viên để chấm điểm.
+                  </>
+                )}
               </div>
             </div>
           </div>
 
           <div style={{ background: "#F8F9FD", padding: "14px", borderRadius: "8px", border: "1px solid #E5E8F2" }}>
             <span style={{ fontSize: "12px", fontWeight: 700, color: "#667085", display: "block", marginBottom: "8px" }}>
-              TIẾN ĐỘ LÀM BÀI CỦA BẠN:
+              {isPureEssayQuiz ? "THÔNG TIN BÀI NỘP TỰ LUẬN:" : "TIẾN ĐỘ LÀM BÀI CỦA BẠN:"}
             </span>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "13px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#46516B" }}>Câu hỏi trắc nghiệm đã chọn:</span>
-                <strong style={{ color: "#5B4BC4" }}>
-                  {questions.filter((q) => q.type === "multiple_choice" && selectedOptions[q.id]).length} /{" "}
-                  {questions.filter((q) => q.type === "multiple_choice").length} câu
-                </strong>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#46516B" }}>Câu hỏi tự luận đã làm / tải file:</span>
-                <strong style={{ color: "#5B4BC4" }}>
-                  {
-                    questions.filter(
-                      (q) => q.type === "essay" && (essayTexts[q.id]?.trim() || essayAttachments[q.id]?.attachmentName),
-                    ).length
-                  }{" "}
-                  / {questions.filter((q) => q.type === "essay").length} câu
-                </strong>
-              </div>
+              {mcQuestions.length > 0 && (
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span style={{ color: "#46516B" }}>Số câu trắc nghiệm đã chọn:</span>
+                  <strong style={{ color: "#5B4BC4" }}>
+                    {mcQuestions.filter((q) => selectedOptions[q.id]).length} / {mcQuestions.length} câu
+                  </strong>
+                </div>
+              )}
+              {questions.some((q) => q.type === "essay") && (
+                <>
+                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                    <span style={{ color: "#46516B" }}>Số tệp bài làm đã tải lên:</span>
+                    <strong style={{ color: "#5B4BC4" }}>
+                      {
+                        questions.filter(
+                          (q) => q.type === "essay" && Boolean(essayAttachments[q.id]?.attachmentName),
+                        ).length
+                      }{" "}
+                      tệp
+                    </strong>
+                  </div>
+                  {isPureEssayQuiz && (
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span style={{ color: "#46516B" }}>Nội dung bài viết trực tiếp:</span>
+                      <strong style={{ color: "#059669" }}>
+                        {questions.some((q) => q.type === "essay" && essayTexts[q.id]?.trim())
+                          ? "Đã nhập nội dung"
+                          : "Chưa nhập"}
+                      </strong>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           </div>
 

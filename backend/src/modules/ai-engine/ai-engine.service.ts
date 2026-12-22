@@ -17,6 +17,7 @@ export interface TutorReplyResult {
   suggestions: string[];
   modelUsed: string;
   providerUsed: string;
+  sources?: string[];
 }
 
 @Injectable()
@@ -367,6 +368,12 @@ export class AiEngineService {
       !rag.courseContext;
 
     const webContext = needsWebFallback ? await this.webSearchService.searchWebContext(params.userMessage) : '';
+    const replySources = [
+      ...(rag.sources || []),
+      ...(catalogRankingContext ? ['Danh mục khóa học & Giảng viên'] : []),
+      ...(webContext ? ['Tra cứu Wikipedia / Web'] : []),
+    ];
+    if (replySources.length === 0) replySources.push('Kiến thức tổng quát');
 
     const historyTranscript = params.history
       .slice(-6)
@@ -419,6 +426,7 @@ export class AiEngineService {
         suggestions: this.buildDynamicSuggestions(params.userMessage),
         modelUsed: llmResult.modelUsed,
         providerUsed: llmResult.providerUsed,
+        sources: replySources,
       };
     }
 
@@ -514,6 +522,12 @@ export class AiEngineService {
     const webContext = needsWebFallback
       ? await this.webSearchService.searchWebContext(params.userMessage)
       : '';
+    const streamSources = [
+      ...(rag.sources || []),
+      ...(catalogRankingContext ? ['Danh mục khóa học & Giảng viên'] : []),
+      ...(webContext ? ['Tra cứu Wikipedia / Web'] : []),
+    ];
+    if (streamSources.length === 0) streamSources.push('Kiến thức tổng quát');
 
     const historyTranscript = params.history
       .slice(-6)
@@ -636,6 +650,7 @@ export class AiEngineService {
             suggestions: this.buildDynamicSuggestions(params.userMessage),
             modelUsed: model,
             providerUsed: 'ollama',
+            sources: streamSources,
           };
         }
       }

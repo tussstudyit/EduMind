@@ -162,6 +162,8 @@ export class AiTutorService {
         sender: 'assistant',
         content: aiReply.content,
         suggestions: aiReply.suggestions,
+        modelUsed: aiReply.modelUsed || null,
+        sources: aiReply.sources?.length ? aiReply.sources : null,
       }),
     );
 
@@ -230,6 +232,8 @@ export class AiTutorService {
         sender: 'assistant',
         content: aiReply.content,
         suggestions: aiReply.suggestions,
+        modelUsed: aiReply.modelUsed || null,
+        sources: aiReply.sources?.length ? aiReply.sources : null,
       }),
     );
 
