@@ -78,10 +78,17 @@ export class PasswordResetService {
     const resetToken = await this.tokens.save(this.tokens.create({
       id: createId('prt'), tokenHash, userId: user.id, requestId: request.id, expiresAt: expiry, usedAt: null,
     }));
-    // Re-validate stored origin too: requests created before this guard may
-    // contain 0.0.0.0, which is a bind address and cannot be opened by users.
-    const frontendOrigin = this.resolveFrontendOrigin(frontendOriginInput, request.frontendOrigin);
-    const resetLink = `${frontendOrigin}/reset-password?token=${encodeURIComponent(rawToken)}`;
+    // Prefer the address currently used by the admin. If the admin is on
+    // localhost, use the configured LAN address before an older stored origin.
+    const frontendOrigin = this.resolveFrontendOrigin(
+      frontendOriginInput,
+      this.config.get<string>('FRONTEND_ORIGIN'),
+      request.frontendOrigin,
+    );
+    const resetUrl = new URL(frontendOrigin);
+    // Reset page is served by the desktop frontend and is responsive on mobile.
+    resetUrl.port = '3000';
+    const resetLink = `${resetUrl.origin}/reset-password?token=${encodeURIComponent(rawToken)}`;
 
     try {
       const response = await fetch(webhookUrl, {
