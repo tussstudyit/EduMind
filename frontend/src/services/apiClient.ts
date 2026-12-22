@@ -1202,9 +1202,10 @@ export const apiClient = {
     });
   },
 
-  reprocessOcrScan(scanId: string): Promise<OCRScan> {
+  reprocessOcrScan(scanId: string, recognizedText?: string): Promise<OCRScan> {
     return request(`/ocr/scans/${encodeURIComponent(scanId)}/reprocess`, {
       method: "POST",
+      body: JSON.stringify(recognizedText === undefined ? {} : { recognizedText }),
     });
   },
 

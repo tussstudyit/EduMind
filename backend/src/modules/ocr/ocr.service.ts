@@ -39,7 +39,7 @@ export class OcrService {
       imageUrl: data.imageUrl,
       recognizedText: ocrResult.recognizedText,
       correctedText: ocrResult.correctedText,
-      status: 'completed',
+      status: ocrResult.recognizedText.trim() ? 'completed' : 'failed',
       sentToAI: false,
       notes: data.notes ? `${data.notes} · ${ocrResult.notes}` : ocrResult.notes,
     });
@@ -47,15 +47,16 @@ export class OcrService {
     return this.scans.save(scan);
   }
 
-  async reprocess(user: UserEntity, id: string) {
+  async reprocess(user: UserEntity, id: string, hintText?: string) {
     const scan = await this.own(user, id);
     const ocrResult = await this.aiEngine.performOcr({
       imageUrl: scan.imageUrl,
       fileName: scan.fileName,
+      hintText,
     });
     scan.recognizedText = ocrResult.recognizedText;
     scan.correctedText = ocrResult.correctedText;
-    scan.status = 'completed';
+    scan.status = ocrResult.recognizedText.trim() ? 'completed' : 'failed';
     scan.notes = ocrResult.notes;
     return this.scans.save(scan);
   }

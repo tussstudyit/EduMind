@@ -7,6 +7,7 @@ import { UserEntity } from '../users/user.entity';
 import { CreateScanDto } from './dto/create-scan.dto';
 import { UpdateScanStatusDto } from './dto/update-scan-status.dto';
 import { UpdateScanTextDto } from './dto/update-scan-text.dto';
+import { ReprocessScanDto } from './dto/reprocess-scan.dto';
 import { OcrService } from './ocr.service';
 
 @Controller('ocr')
@@ -27,8 +28,8 @@ export class OcrController {
 
   @Post('scans/:id/reprocess')
   @Roles('student', 'teacher', 'admin')
-  reprocess(@CurrentUser() user: UserEntity, @Param('id') id: string) {
-    return this.ocr.reprocess(user, id);
+  reprocess(@CurrentUser() user: UserEntity, @Param('id') id: string, @Body() body: ReprocessScanDto) {
+    return this.ocr.reprocess(user, id, body?.recognizedText);
   }
 
   @Patch('scans/:id/status')

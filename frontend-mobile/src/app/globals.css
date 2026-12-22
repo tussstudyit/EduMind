@@ -621,6 +621,31 @@ button { color: inherit; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
 
+.ocr-main-layout,
+.ocr-editor-columns,
+.ocr-main-layout > *,
+.ocr-editor-columns > * { min-width: 0; }
+.ocr-editor-columns textarea {
+  width: 100%;
+  max-width: 100%;
+  min-height: 360px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
+.ocr-image-preview { height: 360px; }
+.ocr-editor-columns label { line-height: 1.45; }
+
+@media (max-width: 900px) {
+  .ocr-main-layout,
+  .ocr-editor-columns { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+@media (max-width: 767px) {
+  .ocr-editor-columns textarea { min-height: 280px !important; }
+  .ocr-image-preview { height: min(58vw, 320px) !important; }
+}
+
 @keyframes modalZoom {
   from {
     opacity: 0;

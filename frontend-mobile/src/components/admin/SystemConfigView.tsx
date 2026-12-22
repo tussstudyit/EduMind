@@ -41,12 +41,13 @@ const MODEL_OPTIONS: Record<AIProviderType, { value: string; label: string }[]> 
     { value: "claude-3-5-haiku-latest", label: "claude-3-5-haiku-latest (Tốc độ cao)" },
   ],
   ollama: [
+    { value: "qwen2.5:3b", label: "qwen2.5:3b (Đã cài trên máy này)" },
     { value: "qwen2.5:7b", label: "qwen2.5:7b (Mạnh & Tiếng Việt chuẩn - Đã cài)" },
-    { value: "qwen2.5-coder:3b", label: "qwen2.5-coder:3b (Chuyên Lập trình - Đã cài)" },
-    { value: "deepseek-r1:1.5b", label: "deepseek-r1:1.5b (Suy luận nhanh - Đã cài)" },
-    { value: "qwen2.5-coder:7b", label: "qwen2.5-coder:7b (Chạy cục bộ)" },
-    { value: "llama3.2:8b", label: "llama3.2:8b (Chạy cục bộ)" },
-    { value: "deepseek-r1:8b", label: "deepseek-r1:8b (Mô hình suy luận)" },
+    { value: "qwen2.5-coder:3b", label: "qwen2.5-coder:3b (Chuyên lập trình - Cần tải)" },
+    { value: "deepseek-r1:1.5b", label: "deepseek-r1:1.5b (Suy luận nhanh - Cần tải)" },
+    { value: "qwen2.5-coder:7b", label: "qwen2.5-coder:7b (Cần tải)" },
+    { value: "llama3.2:8b", label: "llama3.2:8b (Cần tải)" },
+    { value: "deepseek-r1:8b", label: "deepseek-r1:8b (Cần tải)" },
   ],
   "edumind-tuned": [
     { value: "edumind-tuned-gemini-3.8-v1", label: "edumind-tuned-gemini-3.8-v1 (Model Fine-tune nội bộ)" },
@@ -797,7 +798,7 @@ export function SystemConfigView({
                     background: "#FFFFFF",
                   }}
                 >
-                  <option value="ollama-vision">Ollama Vision cục bộ (qwen2.5vl:3b — Đọc chữ Việt, LaTeX & Code offline)</option>
+                  <option value="ollama-vision">Ollama Vision (qwen2.5vl:3b — cần tải model)</option>
                   <option value="gemini-multimodal">Gemini Multimodal Vision (Nhận diện chữ Việt, công thức Toán LaTeX & Code)</option>
                   <option value="google-vision">Cloud Vision / OpenAI Vision OCR API</option>
                   <option value="tesseract">Tesseract / Local Canvas OCR Engine</option>

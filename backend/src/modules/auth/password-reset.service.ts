@@ -28,7 +28,7 @@ export class PasswordResetService {
     private readonly audit: AuditService,
   ) {}
 
-  async requestReset(emailInput: string) {
+  async requestReset(emailInput: string, frontendOriginInput?: string) {
     const email = emailInput.trim().toLowerCase();
     const user = await this.users.findByEmail(email);
     if (!user || user.status !== 'active') return { message: GENERIC_REQUEST_MESSAGE };
@@ -39,6 +39,7 @@ export class PasswordResetService {
 
     const request = await this.requests.save(this.requests.create({
       id: createId('prq'), userId: user.id, email: user.email, name: user.name,
+      frontendOrigin: this.resolveFrontendOrigin(frontendOriginInput),
       status: 'pending', sentAt: null, completedAt: null,
     }));
     const admins = await this.usersRepository.findBy({ role: 'admin', status: 'active' });
@@ -77,7 +78,9 @@ export class PasswordResetService {
     const resetToken = await this.tokens.save(this.tokens.create({
       id: createId('prt'), tokenHash, userId: user.id, requestId: request.id, expiresAt: expiry, usedAt: null,
     }));
-    const frontendOrigin = this.config.get<string>('FRONTEND_ORIGIN', 'http://localhost:3000').replace(/\/$/, '');
+    // Re-validate stored origin too: requests created before this guard may
+    // contain 0.0.0.0, which is a bind address and cannot be opened by users.
+    const frontendOrigin = this.resolveFrontendOrigin(request.frontendOrigin);
     const resetLink = `${frontendOrigin}/reset-password?token=${encodeURIComponent(rawToken)}`;
 
     try {
@@ -145,5 +148,27 @@ export class PasswordResetService {
     });
     await this.audit.write('auth.password_reset_completed', 'Người dùng hoàn tất đặt lại mật khẩu.', user);
     return { changed: true };
+  }
+
+  private resolveFrontendOrigin(candidate?: string | null): string {
+    const fallback = this.config.get<string>('FRONTEND_ORIGIN', 'http://localhost:3000').split(',')[0].trim().replace(/\/$/, '');
+    if (!candidate?.trim()) return fallback;
+
+    try {
+      const parsed = new URL(candidate.trim());
+      if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) {
+        return fallback;
+      }
+      const hostname = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+      const isIpv4Loopback = /^127(?:\.\d{1,3}){3}$/.test(hostname);
+      if (
+        hostname === '0.0.0.0' || hostname === '::' || hostname === '::0' ||
+        hostname === 'localhost' || hostname.endsWith('.localhost') ||
+        hostname === '::1' || isIpv4Loopback
+      ) return fallback;
+      return parsed.origin;
+    } catch {
+      return fallback;
+    }
   }
 }

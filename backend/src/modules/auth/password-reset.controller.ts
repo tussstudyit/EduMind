@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, Post, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -13,8 +13,8 @@ export class PasswordResetController {
   constructor(private readonly passwordResets: PasswordResetService) {}
 
   @Post('auth/forgot-password')
-  requestReset(@Body() body: ForgotPasswordDto) {
-    return this.passwordResets.requestReset(body.email);
+  requestReset(@Body() body: ForgotPasswordDto, @Headers('x-edumind-frontend-origin') frontendOrigin?: string) {
+    return this.passwordResets.requestReset(body.email, frontendOrigin);
   }
 
   @Post('auth/reset-password')

@@ -15,6 +15,21 @@ import { useToast } from "@/context/ToastContext";
 import { Icon } from "@/components/ui/Icons";
 import { Modal } from "@/components/ui/Modal";
 
+const recognizeImageWithTesseract = async (imageUrl: string) => {
+  const { createWorker } = await import("tesseract.js");
+  const worker = await createWorker("vie+eng");
+  try {
+    await worker.setParameters({ preserve_interword_spaces: "1" });
+    const result = await worker.recognize(imageUrl);
+    return result.data.text.trim();
+  } finally {
+    await worker.terminate();
+  }
+};
+
+const isOcrFailurePlaceholder = (text: string) =>
+  /chưa thể tự động đọc nội dung ảnh|mô hình vision ocr quá thời gian xử lý|không nhận được văn bản ocr/i.test(text);
+
 interface OCRScannerViewProps {
   onOpenAITutor: (conversationId: string) => void;
 }
@@ -167,17 +182,31 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
     );
 
     try {
+      let recognizedText = clientHintText;
+      if (activeOcrEngine === "tesseract" && !recognizedText?.trim()) {
+        try {
+          recognizedText = await recognizeImageWithTesseract(imageUrl);
+        } catch (error) {
+          console.error("Tesseract OCR failed", error);
+          recognizedText = "";
+        }
+      }
+
       const processedScan = await apiClient.uploadOcrScan({
         fileName,
         imageUrl,
-        recognizedText: clientHintText,
+        recognizedText,
       });
 
       setSelectedScan(processedScan);
       setCorrectedText(processedScan.correctedText || processedScan.recognizedText);
       const remoteList = await apiClient.getOcrScans();
       setScans(remoteList);
-      success("Nhận diện OCR hoàn tất!", processedScan.notes || `Đã trích xuất nội dung từ [${fileName}].`);
+      if (processedScan.status === "completed" && (processedScan.correctedText || processedScan.recognizedText).trim()) {
+        success("Nhận diện OCR hoàn tất!", processedScan.notes || `Đã trích xuất nội dung từ [${fileName}].`);
+      } else {
+        warning("Chưa nhận diện được nội dung", processedScan.notes || "Hãy chụp lại ảnh rõ nét và đủ sáng.");
+      }
     } catch (error) {
       setScans((prev) => prev.filter((scan) => scan.id !== tempScan.id));
       setSelectedScan(null);
@@ -193,11 +222,18 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
     setIsProcessingOcr(true);
     info("Đang chạy lại nhận diện OCR...", `Sử dụng engine ${activeOcrEngine} hiện hành.`);
     try {
-      const updated = await apiClient.reprocessOcrScan(selectedScan.id);
+      const recognizedText = activeOcrEngine === "tesseract"
+        ? await recognizeImageWithTesseract(selectedScan.imageUrl)
+        : undefined;
+      const updated = await apiClient.reprocessOcrScan(selectedScan.id, recognizedText);
       setSelectedScan(updated);
       setCorrectedText(updated.correctedText || updated.recognizedText);
       setScans((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
-      success("Đã nhận diện lại bản quét OCR!", updated.notes || "Nội dung văn bản đã được cập nhật.");
+      if (updated.status === "completed" && (updated.correctedText || updated.recognizedText).trim()) {
+        success("Đã nhận diện lại bản quét OCR!", updated.notes || "Nội dung văn bản đã được cập nhật.");
+      } else {
+        warning("Chưa nhận diện được nội dung", updated.notes || "Hãy chụp lại ảnh rõ nét và đủ sáng.");
+      }
     } catch (error) {
       warning("Không thể nhận diện lại", error instanceof Error ? error.message : "Vui lòng thử lại.");
     } finally {
@@ -232,7 +268,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
       const rawDataUrl = event.target?.result as string;
       const img = new Image();
       img.onload = () => {
-        const maxDim = 1100;
+        const maxDim = 2200;
         let { width, height } = img;
         if (width > maxDim || height > maxDim) {
           const scale = maxDim / Math.max(width, height);
@@ -245,7 +281,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
         const ctx = canvas.getContext("2d");
         if (ctx) {
           ctx.drawImage(img, 0, 0, width, height);
-          const compressed = canvas.toDataURL("image/jpeg", 0.85);
+          const compressed = canvas.toDataURL("image/jpeg", 0.92);
           void handleProcessNewImage(file.name, compressed, hintText);
           return;
         }
@@ -289,10 +325,32 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
 
   // AI Thị giác máy tính: Tự động nhận diện cấu trúc & biên dịch lại tài liệu chuẩn xác hơn
   const handleAiRecompileDocument = async () => {
-    if (!selectedScan || !correctedText.trim()) return;
+    if (!selectedScan) return;
     setIsRecompilingAi(true);
     try {
-      const lines = correctedText
+      let sourceText = correctedText.trim();
+      if (!sourceText || isOcrFailurePlaceholder(sourceText)) {
+        try {
+          const recognizedText = activeOcrEngine === "tesseract"
+            ? await recognizeImageWithTesseract(selectedScan.imageUrl)
+            : undefined;
+          const refreshed = await apiClient.reprocessOcrScan(selectedScan.id, recognizedText);
+          setSelectedScan(refreshed);
+          setScans((prev) => prev.map((scan) => (scan.id === refreshed.id ? refreshed : scan)));
+          sourceText = (refreshed.correctedText || refreshed.recognizedText).trim();
+          if (refreshed.status !== "completed" || !sourceText || isOcrFailurePlaceholder(sourceText)) {
+            setCorrectedText("");
+            warning("Chưa nhận diện được nội dung ảnh", refreshed.notes || "Hãy chụp lại ảnh rõ nét và đủ sáng.");
+            return;
+          }
+          setCorrectedText(sourceText);
+        } catch (error) {
+          warning("Không nhận dạng lại được ảnh", error instanceof Error ? error.message : "Vui lòng thử lại.");
+          return;
+        }
+      }
+
+      const lines = sourceText
         .split(/\r?\n/)
         .map((l) => l.trim())
         .filter(Boolean);
@@ -306,8 +364,8 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
         }
         return line;
       });
-      const recompiled = correctedText.includes("[BẢN BIÊN DỊCH AI THỊ GIÁC MÁY TÍNH]")
-        ? correctedText
+      const recompiled = sourceText.includes("[BẢN BIÊN DỊCH AI THỊ GIÁC MÁY TÍNH]")
+        ? sourceText
         : `${compiledHeader}${normalizedLines.join("\n")}`;
 
       const updated = await apiClient.updateOcrScanText(selectedScan.id, recompiled);
@@ -489,7 +547,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
       </div>
 
       {/* Main Split: Scan history on left, 2-column OCR Editor on right */}
-      <div style={{ display: "grid", gridTemplateColumns: "290px 1fr", gap: "20px", alignItems: "start" }}>
+      <div className="ocr-main-layout" style={{ display: "grid", gridTemplateColumns: "minmax(230px, 290px) minmax(0, 1fr)", gap: "20px", alignItems: "start" }}>
         {/* Left: Scans List */}
         <div className="panel" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -800,7 +858,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
             )}
 
             {/* 2-COLUMN VIEW: LEFT = ORIGINAL IMAGE, RIGHT = TEXTAREA */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", alignItems: "start" }}>
+            <div className="ocr-editor-columns" style={{ display: "grid", gridTemplateColumns: "minmax(0, 0.82fr) minmax(0, 1.18fr)", gap: "16px", alignItems: "start" }}>
               {/* Column 1: Original Image */}
               <div
                 style={{
@@ -821,9 +879,10 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                 </div>
 
                 <div
+                  className="ocr-image-preview"
                   style={{
                     width: "100%",
-                    height: "280px",
+                    height: "360px",
                     borderRadius: "8px",
                     overflow: "hidden",
                     background: "#2E3452",
@@ -861,8 +920,8 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                   )}
                 </div>
 
-                <div style={{ fontSize: "12px", color: "#667085", display: "flex", justifyContent: "space-between" }}>
-                  <span>Tên tệp: {selectedScan.fileName}</span>
+                <div style={{ fontSize: "12px", color: "#667085", display: "flex", justifyContent: "space-between", gap: "8px", flexWrap: "wrap", overflowWrap: "anywhere" }}>
+                  <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>Tên tệp: {selectedScan.fileName}</span>
                   <span>{selectedScan.sentToAI ? "✓ Đã gửi AI Tutor" : "Sẵn sàng giải bài"}</span>
                 </div>
               </div>
@@ -884,7 +943,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                     CỘT 2: VĂN BẢN NHẬN DIỆN (CHO PHÉP HIỆU ĐÍNH)
                   </label>
                   <span style={{ fontSize: "11px", color: "#E879B8", fontWeight: 700 }}>
-                    {selectedScan.status === "completed" ? "✓ Đã nhận diện qua AI OCR" : "Đang chờ..."}
+                    {selectedScan.status === "completed" ? "✓ Đã nhận diện" : selectedScan.status === "failed" ? "Chưa nhận diện được" : "Đang chờ..."}
                   </span>
                 </div>
 
@@ -893,9 +952,11 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                   disabled={selectedScan.status === "processing" || isProcessingOcr}
                   value={correctedText}
                   onChange={(e) => setCorrectedText(e.target.value)}
-                  placeholder="Văn bản nhận diện sẽ hiển thị ở đây sau khi quét xong. Bạn có thể sửa trực tiếp..."
+                  placeholder={selectedScan.status === "failed" ? "Chưa trích xuất được chữ từ ảnh. Hãy chụp rõ hơn, đủ sáng và giữ trang giấy thẳng." : "Văn bản nhận diện sẽ hiển thị ở đây sau khi quét xong. Bạn có thể sửa trực tiếp..."}
                   style={{
                     width: "100%",
+                    boxSizing: "border-box",
+                    minHeight: "360px",
                     padding: "12px",
                     borderRadius: "8px",
                     border: "1.5px solid #E4E7F1",

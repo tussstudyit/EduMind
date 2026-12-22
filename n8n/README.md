@@ -21,7 +21,7 @@ The application does not email or expose a generated password. SMTP credentials 
 
 ## Text LLM inference
 
-The active workflow **EduMind - LLM Inference** routes text generation through an authenticated webhook and n8n's **Basic LLM Chain** with the **Ollama Chat Model**. In Docker, the Ollama credential uses `http://ollama:11434`; the current model is `qwen2.5:3b`.
+The active workflow **EduMind - LLM Inference** routes text generation through an authenticated webhook and n8n's **Basic LLM Chain** with the **Ollama Chat Model**. In Docker, the Ollama credential uses `http://ollama:11434`; the repository export defaults to `qwen2.5:7b`. Both `qwen2.5:3b` and `qwen2.5:7b` are installed in this local setup, and the backend can pass the selected model in each request.
 
 - Webhook: `POST /webhook/edumind-llm-inference`
 - Header Auth header: `X-EduMind-LLM-Secret`; value must match `N8N_LLM_WEBHOOK_SECRET` in the repository root `.env`.

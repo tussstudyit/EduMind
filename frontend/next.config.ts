@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  devIndicators: false,
   /* API dùng cùng host với giao diện; Next proxy sang backend bên trong Docker. */
   experimental: {
     proxyClientMaxBodySize: "500mb",

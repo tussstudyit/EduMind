@@ -8,6 +8,7 @@ export class PasswordResetRequestEntity {
   @Column({ type: 'varchar', length: 64 }) userId: string;
   @Column({ type: 'varchar', length: 255 }) email: string;
   @Column({ type: 'varchar', length: 160 }) name: string;
+  @Column({ type: 'varchar', length: 512, nullable: true }) frontendOrigin: string | null;
   @Column({ type: 'varchar', length: 16, default: 'pending' }) status: 'pending' | 'sent' | 'completed';
   @CreateDateColumn({ type: 'timestamptz' }) requestedAt: Date;
   @Column({ type: 'timestamptz', nullable: true }) sentAt: Date | null;

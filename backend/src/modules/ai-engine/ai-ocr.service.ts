@@ -35,6 +35,29 @@ export class AiOcrService {
     const geminiKey = runtime.resolveApiKey(config, 'gemini');
     const openaiKey = runtime.resolveApiKey(config, 'openai');
 
+    // Tesseract runs in the browser so the scanned page stays on the user's device.
+    // Use its result immediately instead of waiting for an unrelated Vision service.
+    if (engine === 'tesseract') {
+      const text = params.hintText?.trim() || '';
+      if (text.length > 0) {
+        await runtime.incrementUsage(80);
+        return {
+          recognizedText: text,
+          correctedText: text,
+          confidence: threshold,
+          engineUsed: 'tesseract-browser (vie+eng)',
+          notes: 'Đã nhận dạng văn bản bằng Tesseract ngay trên thiết bị (tiếng Việt + tiếng Anh).',
+        };
+      }
+      return {
+        recognizedText: '',
+        correctedText: '',
+        confidence: 0,
+        engineUsed: 'tesseract-browser (vie+eng)',
+        notes: 'Tesseract không trích xuất được văn bản từ ảnh. Hãy chụp rõ hơn, đủ sáng và giữ trang giấy thẳng.',
+      };
+    }
+
     // 1. Gemini Multimodal Vision OCR (@google/genai Interactions API)
     if (imagePayload && geminiKey && (engine === 'gemini-multimodal' || config.provider === 'gemini')) {
       const geminiModel = runtime.resolveGeminiModel(config.modelName);
@@ -123,7 +146,7 @@ export class AiOcrService {
     }
 
     // 2.5. Ollama Local Vision OCR (qwen2.5vl:3b) — chạy hoàn toàn offline trên máy
-    if (imagePayload && (engine === 'ollama-vision' || config.provider === 'ollama' || (!geminiKey && !openaiKey))) {
+    if (imagePayload && engine !== 'tesseract' && (engine === 'ollama-vision' || config.provider === 'ollama' || (!geminiKey && !openaiKey))) {
       const ollamaHost = (process.env.OLLAMA_BASE_URL?.trim() || 'http://127.0.0.1:11434')
         .replace(/\/v1\/chat\/completions\/?$/i, '')
         .replace(/\/+$/, '');
@@ -204,13 +227,13 @@ export class AiOcrService {
       };
     }
 
-    const smartText = this.buildContextualOcrFromMetadata(params.fileName, imagePayload?.buffer.length ?? 0);
+    const smartText = '';
     return {
       recognizedText: smartText,
       correctedText: smartText,
-      confidence: Math.max(threshold, 0.89),
+      confidence: 0,
       engineUsed: engine,
-      notes: `Đã phân tích qua OCR Engine [${engine}] (Kích thước dữ liệu: ${Math.max(1, Math.round((imagePayload?.buffer.length ?? 2048) / 1024))} KB) · Độ tin cậy: ${Math.round(Math.max(threshold, 0.89) * 100)}%.`,
+      notes: `Không nhận được văn bản OCR từ ${engine}. Kiểm tra kết nối dịch vụ hoặc chọn Tesseract để nhận dạng trên thiết bị.`,
     };
   }
 
@@ -265,13 +288,5 @@ export class AiOcrService {
     }
     return null;
   }
-
-  private buildContextualOcrFromMetadata(fileName: string, byteLength: number): string {
-    return [
-      `[Chưa thể tự động đọc nội dung ảnh "${fileName}" (${Math.max(1, Math.round(byteLength / 1024))} KB) do mô hình Vision OCR quá thời gian xử lý hoặc chưa phản hồi.]`,
-      `Gợi ý: Hãy bấm nút "AI Biên dịch lại tài liệu" hoặc chụp/cắt ảnh gọn hơn (từng phần đề bài) để qwen2.5vl:3b đọc nhanh và chính xác hơn.`,
-    ].join('\n');
-  }
-
 
 }

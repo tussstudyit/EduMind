@@ -23,7 +23,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3001
-      FRONTEND_ORIGIN: http://localhost:3000
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
       DB_HOST: db
       DB_PORT: 5432
       DB_USERNAME: ${POSTGRES_USER:-edumind}
@@ -40,6 +40,7 @@ services:
       N8N_LLM_WEBHOOK_URL: http://n8n:5678/webhook/edumind-llm-inference
       N8N_LLM_WEBHOOK_SECRET: ${N8N_LLM_WEBHOOK_SECRET:-}
       OLLAMA_BASE_URL: http://ollama:11434/v1/chat/completions
+      OLLAMA_CODER_MODEL: ${OLLAMA_CODER_MODEL:-}
     expose:
       - "3001"
     volumes:
@@ -78,6 +79,8 @@ services:
         NEXT_PUBLIC_API_URL: /api
         API_INTERNAL_URL: http://backend:3001/api
     restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://backend:3001/api
     ports:
       - "3000:3000"
     depends_on:
@@ -91,6 +94,8 @@ services:
         NEXT_PUBLIC_API_URL: /api
         API_INTERNAL_URL: http://backend:3001/api
     restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://backend:3001/api
     ports:
       - "3002:3000"
     depends_on:

@@ -23,6 +23,18 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
   const { currentUser, isAuthenticated } = useAuth();
   const { error } = useToast();
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const actionLinkStyle: React.CSSProperties = {
+    appearance: "none",
+    background: "none",
+    border: "none",
+    color: "#5B4BC4",
+    fontFamily: "inherit",
+    fontSize: "11px",
+    fontWeight: 600,
+    lineHeight: 1.4,
+    cursor: "pointer",
+    padding: 0,
+  };
 
   const loadNotifications = async (showError = false) => {
     if (!isAuthenticated) {
@@ -140,16 +152,7 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
             {notifications.some((n) => !n.isRead) && (
               <button
                 onClick={handleMarkAllAsRead}
-                style={{
-                  background: "#EEEAFE",
-                  border: "1px solid #DED8FF",
-                  borderRadius: "4px",
-                  padding: "3px 7px",
-                  fontSize: "11px",
-                  fontWeight: 600,
-                  color: "#4338CA",
-                  cursor: "pointer",
-                }}
+                style={actionLinkStyle}
               >
                 Đọc tất cả
               </button>
@@ -206,11 +209,11 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
                   <p style={{ margin: "3px 0 0", fontSize: "12px", color: "#667085", lineHeight: "1.4" }}>
                     {item.message}
                   </p>
-                  <div style={{ display: "flex", gap: "8px", marginTop: "6px" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 10px", marginTop: "6px" }}>
                     {item.link === "admin_users" && onNavigate && (
                       <button
                         onClick={() => { onNavigate("admin_users"); onClose(); }}
-                        style={{ background: "none", border: "none", color: "#5B4BC4", fontSize: "11px", fontWeight: 600, cursor: "pointer", padding: 0 }}
+                        style={actionLinkStyle}
                       >
                         Xem yêu cầu
                       </button>
@@ -218,7 +221,7 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
                     {item.link?.startsWith("admin_ai_corpus:") && onNavigate && (
                       <button
                         onClick={() => { onNavigate(item.link!); onClose(); }}
-                        style={{ background: "#5B4BC4", border: 0, borderRadius: "6px", color: "#FFFFFF", fontSize: "11px", fontWeight: 700, cursor: "pointer", padding: "6px 9px" }}
+                        style={actionLinkStyle}
                       >
                         Mở tài liệu để duyệt
                       </button>
@@ -226,29 +229,14 @@ export function NotificationDrawer({ isOpen, onClose, onNavigate, onUnreadCountC
                     {!item.isRead && (
                       <button
                         onClick={() => handleMarkAsRead(item.id)}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          color: "#6559DD",
-                          fontSize: "11px",
-                          fontWeight: 600,
-                          cursor: "pointer",
-                          padding: 0,
-                        }}
+                        style={actionLinkStyle}
                       >
                         Đánh dấu đã đọc
                       </button>
                     )}
                     <button
                       onClick={() => handleDelete(item.id)}
-                      style={{
-                        background: "none",
-                        border: "none",
-                        color: "#8E98AC",
-                        fontSize: "11px",
-                        cursor: "pointer",
-                        padding: 0,
-                      }}
+                        style={{ ...actionLinkStyle, color: "#8E98AC", fontWeight: 500 }}
                     >
                       Xóa
                     </button>
