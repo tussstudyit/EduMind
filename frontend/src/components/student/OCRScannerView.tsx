@@ -775,7 +775,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                     cursor: selectedScan.status === "processing" ? "not-allowed" : "pointer",
                   }}
                 >
-                  {isRecompilingAi ? "⏳ AI đang biên dịch..." : "✨ AI Biên dịch lại tài liệu"}
+                  {isRecompilingAi ? "AI đang biên dịch..." : "AI Biên dịch lại tài liệu"}
                 </button>
                 <button
                   disabled={selectedScan.status === "processing" || isProcessingOcr || isUploadingCorpus}
@@ -791,7 +791,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
                     cursor: selectedScan.status === "processing" ? "not-allowed" : "pointer",
                   }}
                 >
-                  {isUploadingCorpus ? "⏳ Đang upload..." : "📤 Upload tài liệu lên hệ thống"}
+                  {isUploadingCorpus ? "Đang upload..." : "Upload tài liệu lên hệ thống"}
                 </button>
                 <button
                   disabled={selectedScan.status === "processing" || isProcessingOcr}
