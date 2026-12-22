@@ -362,7 +362,7 @@ export function StudentProgressView() {
                             cursor: "pointer",
                           }}
                         >
-                          ✍️ Soạn lời nhắn
+                          Soạn lời nhắn
                         </button>
                       </div>
                     </td>
