@@ -429,7 +429,6 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <span style={{ fontSize: "15px" }}>🏆</span>
               <strong style={{ fontSize: "14px", color: "#2E3452" }}>
                 Bảng xếp hạng giảng viên được đánh giá cao
               </strong>
@@ -670,7 +669,7 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
                           textAlign: "left",
                         }}
                       >
-                        👨‍🏫 GV: {c.teacherName}
+                        GV: {c.teacherName}
                       </button>
                       <button
                         type="button"
