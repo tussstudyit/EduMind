@@ -8,7 +8,7 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { Course, Lesson, LessonStatus, Material, Enrollment, CourseStatus, CourseLevel, Subject } from "@/types";
-import { storageService } from "@/services/storageService";
+import { createLocalId, storageService } from "@/services/storageService";
 import { courseDataService } from "@/services/courseDataService";
 import {
   cleanCourseVideoTitle,
@@ -460,7 +460,7 @@ export function TeacherCourses() {
             : "YouTube";
         const existingVideo = materials.find((material) => material.lessonId === selectedFolderLessonId && material.fileType === "video");
         const editingVideo = editingMaterial?.fileType === "video";
-        const materialId = (editingVideo ? editingMaterial?.id : undefined) || existingVideo?.id || `mat-${crypto.randomUUID()}`;
+        const materialId = (editingVideo ? editingMaterial?.id : undefined) || existingVideo?.id || createLocalId("mat");
         await courseDataService.saveMaterial(
           {
             id: materialId,
@@ -512,7 +512,7 @@ export function TeacherCourses() {
       const existingVideo = materials.find((material) => material.lessonId === selectedFolderLessonId && material.fileType === "video");
       const inferredType = matFile ? getMaterialType(matFile) : matType;
       const editingVideo = editingMaterial?.fileType === "video";
-      const materialId = (editingVideo ? editingMaterial?.id : undefined) || (inferredType === "video" ? existingVideo?.id : editingMaterial?.id) || `mat-${crypto.randomUUID()}`;
+      const materialId = (editingVideo ? editingMaterial?.id : undefined) || (inferredType === "video" ? existingVideo?.id : editingMaterial?.id) || createLocalId("mat");
       const uploadedFileUrl = matFile
         ? await saveCourseFile(materialId, selectedCourse.id, selectedFolderLessonId, matFile)
         : undefined;

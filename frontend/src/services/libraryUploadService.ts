@@ -1,6 +1,6 @@
 import { apiClient } from "@/services/apiClient";
 import { extractQuestionText } from "@/services/questionImportService";
-import { storageService } from "@/services/storageService";
+import { createLocalId, storageService } from "@/services/storageService";
 
 export type StudentUploadStatus = "pending_review" | "approved" | "rejected" | "indexed";
 
@@ -69,7 +69,7 @@ async function extractUploadTextForAiCorpus(file: File, title: string, subject: 
 }
 
 export async function saveStudentUpload(input: SaveStudentUploadInput): Promise<StudentLibraryUpload> {
-  const uploadId = crypto.randomUUID();
+  const uploadId = createLocalId("upload");
   const extractedText = await extractUploadTextForAiCorpus(
     input.file,
     input.title,

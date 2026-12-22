@@ -103,10 +103,18 @@ function setItem<T>(key: string, value: T): void {
   }
 }
 
-function createLocalId(prefix: string): string {
-  const uuid = typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+export function createLocalId(prefix: string): string {
+  const cryptoApi = typeof globalThis.crypto === "undefined" ? undefined : globalThis.crypto;
+  let uuid: string;
+  if (typeof cryptoApi?.randomUUID === "function") {
+    uuid = cryptoApi.randomUUID();
+  } else if (typeof cryptoApi?.getRandomValues === "function") {
+    uuid = Array.from(cryptoApi.getRandomValues(new Uint8Array(16)), (value) =>
+      value.toString(16).padStart(2, "0"),
+    ).join("");
+  } else {
+    uuid = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  }
   return `${prefix}-${uuid}`;
 }
 

@@ -14,6 +14,7 @@ import { useToast } from "@/context/ToastContext";
 import { Icon } from "@/components/ui/Icons";
 import { Modal } from "@/components/ui/Modal";
 import { QuizQuestionImporter } from "@/components/teacher/QuizQuestionImporter";
+import { createLocalId } from "@/services/storageService";
 import {
   ImportedQuestionDraft,
   readAttachmentFile,
@@ -380,7 +381,7 @@ export function QuizManager() {
           points: Number(draft.points) || 1,
           explanation: draft.explanation.trim(),
           options: draft.options.map((option) => ({
-            id: `opt-${crypto.randomUUID()}`,
+            id: createLocalId("opt"),
             text: option.text.trim(),
             isCorrect: option.label === draft.correctOptionLabel,
           })),
