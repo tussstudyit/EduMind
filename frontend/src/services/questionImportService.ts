@@ -42,7 +42,13 @@ export async function extractQuestionText(file: File): Promise<string> {
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
         const page = await pdf.getPage(pageNumber);
         const content = await page.getTextContent();
-        pages.push(content.items.map((item) => ("str" in item ? item.str : "")).join(" "));
+        pages.push(
+          content.items
+            .map((item: unknown) =>
+              typeof item === "object" && item !== null && "str" in item ? String((item as { str: unknown }).str) : "",
+            )
+            .join(" "),
+        );
       }
       return pages.join("\n");
     } finally {

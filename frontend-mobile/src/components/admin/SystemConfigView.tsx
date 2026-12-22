@@ -41,6 +41,9 @@ const MODEL_OPTIONS: Record<AIProviderType, { value: string; label: string }[]> 
     { value: "claude-3-5-haiku-latest", label: "claude-3-5-haiku-latest (Tốc độ cao)" },
   ],
   ollama: [
+    { value: "qwen2.5:7b", label: "qwen2.5:7b (Mạnh & Tiếng Việt chuẩn - Đã cài)" },
+    { value: "qwen2.5-coder:3b", label: "qwen2.5-coder:3b (Chuyên Lập trình - Đã cài)" },
+    { value: "deepseek-r1:1.5b", label: "deepseek-r1:1.5b (Suy luận nhanh - Đã cài)" },
     { value: "qwen2.5-coder:7b", label: "qwen2.5-coder:7b (Chạy cục bộ)" },
     { value: "llama3.2:8b", label: "llama3.2:8b (Chạy cục bộ)" },
     { value: "deepseek-r1:8b", label: "deepseek-r1:8b (Mô hình suy luận)" },
@@ -794,6 +797,7 @@ export function SystemConfigView({
                     background: "#FFFFFF",
                   }}
                 >
+                  <option value="ollama-vision">Ollama Vision cục bộ (qwen2.5vl:3b — Đọc chữ Việt, LaTeX & Code offline)</option>
                   <option value="gemini-multimodal">Gemini Multimodal Vision (Nhận diện chữ Việt, công thức Toán LaTeX & Code)</option>
                   <option value="google-vision">Cloud Vision / OpenAI Vision OCR API</option>
                   <option value="tesseract">Tesseract / Local Canvas OCR Engine</option>
@@ -1447,8 +1451,11 @@ export function SystemConfigView({
         <div style={{ display: "grid", gridTemplateColumns: "360px 1fr", gap: "20px", alignItems: "start" }} data-mobile-stack="true">
           {/* Left: Launch Fine-tuning Job */}
           <div className="panel">
-            <span className="eyebrow">KHỞI CHẠY PIPELINE HUẤN LUYỆN</span>
-            <h2 style={{ fontSize: "14px", margin: "4px 0 12px" }}>Cấu hình Job Fine-tune Mới</h2>
+            <span className="eyebrow">RAG & DATASET VERSIONING PIPELINE</span>
+            <h2 style={{ fontSize: "14px", margin: "4px 0 8px" }}>Đóng gói Phiên bản Tri thức AI Mới</h2>
+            <p style={{ fontSize: "12px", color: "#475467", margin: "0 0 12px", lineHeight: 1.5, padding: "8px 10px", background: "#F8F9FD", borderRadius: "8px", border: "1px solid #E4E7F1" }}>
+              Pipeline này lập chỉ mục toàn văn <strong>Kho học liệu (RAG Chunking)</strong>, đóng gói phiên bản <strong>Dữ liệu gán nhãn</strong> và đánh giá chất lượng trước khi triển khai cho AI Tutor. Để fine-tune trọng số LoRA trên GPU ngoài, hãy xuất file <code>.jsonl</code> ở tab Dữ liệu gán nhãn và chạy bằng <strong>LLaMA-Factory / Ollama</strong>.
+            </p>
             <form onSubmit={handleStartTrainingJob} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               <div>
                 <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>

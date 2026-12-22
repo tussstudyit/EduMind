@@ -35,7 +35,7 @@
     },
     {
       "parameters": {
-        "model": "={{ $(\"LLM Request\").item.json.body.model || \"qwen2.5:3b\" }}",
+        "model": "={{ $(\"LLM Request\").item.json.body.model || \"qwen2.5:7b\" }}",
         "options": {
           "temperature": "={{ Number($(\"LLM Request\").item.json.body.temperature ?? 0.7) }}",
           "numPredict": "={{ Number($(\"LLM Request\").item.json.body.maxTokens ?? 2048) }}",
@@ -54,7 +54,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { \"text\": $json.text, \"model\": $(\"LLM Request\").item.json.body.model || \"qwen2.5:3b\" } }}",
+        "responseBody": "={{ { \"text\": $json.text, \"model\": $(\"LLM Request\").item.json.body.model || \"qwen2.5:7b\" } }}",
         "options": {}
       },
       "id": "a5a43739-95cc-4829-a3dd-cb61cafebb42",

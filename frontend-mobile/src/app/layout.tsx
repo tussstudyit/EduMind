@@ -3,7 +3,6 @@ import React from "react";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { ToastProvider } from "@/context/ToastContext";
-import { DevRoleSwitcher } from "@/components/ui/DevRoleSwitcher";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -38,7 +37,6 @@ export default function RootLayout({
         <AuthProvider>
           <ToastProvider>
             {children}
-            {process.env.NODE_ENV === "development" && <DevRoleSwitcher />}
           </ToastProvider>
         </AuthProvider>
       </body>

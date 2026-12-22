@@ -11,6 +11,11 @@ import { SubjectEntity } from '../subjects/subject.entity';
 import { UserEntity } from '../users/user.entity';
 import { TeacherReviewEntity } from '../courses/teacher-review.entity';
 import { AiEngineService } from './ai-engine.service';
+import { AiModelRouterService } from './ai-model-router.service';
+import { AiWebSearchService } from './ai-web-search.service';
+import { AiRagService } from './ai-rag.service';
+import { AiOcrService } from './ai-ocr.service';
+import { AiQuizService } from './ai-quiz.service';
 
 @Global()
 @Module({
@@ -28,7 +33,7 @@ import { AiEngineService } from './ai-engine.service';
       AiModelVersionEntity,
     ]),
   ],
-  providers: [AiEngineService],
-  exports: [AiEngineService],
+  providers: [AiRagService, AiWebSearchService, AiModelRouterService, AiOcrService, AiQuizService, AiEngineService],
+  exports: [AiEngineService, AiRagService, AiWebSearchService, AiModelRouterService, AiOcrService, AiQuizService],
 })
 export class AiEngineModule {}

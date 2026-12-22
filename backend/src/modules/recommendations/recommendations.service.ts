@@ -183,7 +183,7 @@ export class RecommendationsService {
 
     // Thử làm giàu mô tả qua mô hình AI nếu có kết nối
     const aiConfig = await this.aiEngine.getActiveConfig();
-    const modelTag = aiConfig.modelName || 'gemini-3.8-flash';
+    const modelTag = aiConfig.modelName || 'qwen2.5:7b';
 
     const entitiesToSave = drafts.slice(0, 4).map((d) =>
       this.recommendations.create({

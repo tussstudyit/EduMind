@@ -376,7 +376,7 @@ export interface AIConfig {
   activeModelVersionId?: string | null;
   maxTokens: number;
   temperature: number;
-  ocrEngine: "gemini-multimodal" | "google-vision" | "tesseract";
+  ocrEngine: "gemini-multimodal" | "google-vision" | "ollama-vision" | "tesseract";
   ocrConfidenceThreshold?: number;
   maxUploadSizeMB?: number;
   serviceStatus: "healthy" | "degraded" | "offline";

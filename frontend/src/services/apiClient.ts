@@ -1083,6 +1083,87 @@ export const apiClient = {
     };
   },
 
+  async sendMessageStream(
+    conversationId: string,
+    content: string,
+    callbacks: {
+      onUserSaved?: (userMsg: ChatMessage) => void;
+      onToken: (delta: string) => void;
+      signal?: AbortSignal;
+    },
+  ): Promise<{ userMsg: ChatMessage; assistantMsg: ChatMessage; modelUsed?: string; providerUsed?: string }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem(ACCESS_TOKEN_KEY) : null;
+    const response = await fetch(
+      `${API_BASE_URL}/ai/conversations/${encodeURIComponent(conversationId)}/messages/stream`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ content }),
+        signal: callbacks.signal,
+      },
+    );
+
+    if (!response.ok || !response.body) {
+      return this.sendMessage(conversationId, content);
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let finalResult: {
+      userMsg: ChatMessage;
+      assistantMsg: ChatMessage;
+      modelUsed?: string;
+      providerUsed?: string;
+    } | null = null;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line.startsWith("data:")) continue;
+        const payload = line.slice(5).trim();
+        if (!payload) continue;
+        const event = JSON.parse(payload) as {
+          type?: string;
+          delta?: string;
+          message?: string;
+          userMsg?: ApiChatMessage;
+          assistantMsg?: ApiChatMessage;
+          modelUsed?: string;
+          providerUsed?: string;
+        };
+        if (event.type === "user_saved" && event.userMsg) {
+          callbacks.onUserSaved?.(normalizeMessage(event.userMsg));
+        } else if (event.type === "token" && event.delta) {
+          callbacks.onToken(event.delta);
+        } else if (event.type === "done" && event.userMsg && event.assistantMsg) {
+          finalResult = {
+            userMsg: normalizeMessage(event.userMsg),
+            assistantMsg: normalizeMessage(event.assistantMsg),
+            modelUsed: event.modelUsed,
+            providerUsed: event.providerUsed,
+          };
+        } else if (event.type === "error") {
+          throw new Error(event.message || "Lỗi khi nhận phản hồi stream từ AI.");
+        }
+      }
+    }
+
+    if (!finalResult) {
+      throw new Error("Luồng phản hồi AI kết thúc sớm trước khi hoàn tất.");
+    }
+    return finalResult;
+  },
+
   renameConversation(conversationId: string, title: string): Promise<Conversation> {
     return request(`/ai/conversations/${encodeURIComponent(conversationId)}/rename`, {
       method: "PATCH",

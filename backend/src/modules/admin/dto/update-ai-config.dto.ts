@@ -48,7 +48,7 @@ export class UpdateAiConfigDto {
   temperature?: number;
 
   @IsOptional()
-  @IsIn(['gemini-multimodal', 'google-vision', 'tesseract'])
+  @IsIn(['gemini-multimodal', 'google-vision', 'ollama-vision', 'tesseract'])
   ocrEngine?: string;
 
   @IsOptional()

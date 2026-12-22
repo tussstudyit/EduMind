@@ -89,7 +89,20 @@ export class OcrService {
 
   async sendToAi(user: UserEntity, id: string) {
     const scan = await this.own(user, id);
-    const promptText = scan.correctedText.trim() || scan.recognizedText.trim();
+    const rawPromptText = scan.correctedText.trim() || scan.recognizedText.trim();
+    const promptText = rawPromptText
+      .replace(/^```(?:html|markdown|text)?\s*/i, '')
+      .replace(/\s*```$/i, '')
+      .replace(/<sub>([\s\S]*?)<\/sub>/gi, '$1')
+      .replace(/<sup>([\s\S]*?)<\/sup>/gi, '^$1')
+      .replace(/<\/?(?:p|div|h[1-6]|br|li|tr)[^>]*>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
     if (!promptText) {
       throw new ForbiddenException('Bản quét chưa có nội dung văn bản để gửi.');
     }
@@ -99,7 +112,7 @@ export class OcrService {
     });
     await this.aiTutor.sendMessage(
       conversation.id,
-      `Hãy giải chi tiết và phân tích từng bước nội dung được trích xuất từ tài liệu OCR [${scan.fileName}] sau đây:\n\n${promptText}`,
+      `Hãy giải chi tiết và chọn đáp án đúng cho các câu hỏi bài tập dưới đây (đây là nội dung văn bản đã được trích xuất sẵn):\n\n${promptText}`,
     );
     scan.sentToAI = true;
     await this.scans.save(scan);

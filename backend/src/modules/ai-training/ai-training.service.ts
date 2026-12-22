@@ -630,8 +630,8 @@ export class AiTrainingService {
           ...job.logs,
           {
             timestamp: new Date().toISOString(),
-            step: `EPOCH_${epoch}/${totalEpochs}`,
-            message: `Hoàn tất Epoch ${epoch}/${totalEpochs} (LoRA r=${job.hyperparameters.loraRank}, lr=${job.hyperparameters.learningRate}) · Train Loss: ${lastTrainLoss} · Val Loss: ${lastValLoss}`,
+          step: `EPOCH_${epoch}/${totalEpochs}`,
+          message: `Hoàn tất vòng lập chỉ mục & đánh giá RAG ${epoch}/${totalEpochs} (cấu hình tham chiếu LoRA r=${job.hyperparameters.loraRank}, lr=${job.hyperparameters.learningRate}) · Eval Loss mô phỏng: ${lastTrainLoss} · Val Loss: ${lastValLoss}`,
             loss: lastTrainLoss,
             valLoss: lastValLoss,
           },

@@ -104,6 +104,7 @@ export function AITutorView({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const sendTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const streamTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
   const pendingPromptRef = useRef(initialPrompt?.trim() || "");
   const pendingCourseIdRef = useRef(initialCourseId);
   const pendingConversationIdRef = useRef(initialConversationId);
@@ -111,6 +112,10 @@ export function AITutorView({
   const conversationConsumedCallbackRef = useRef(onInitialConversationConsumed);
 
   const stopCurrentResponse = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
     if (sendTimerRef.current) clearTimeout(sendTimerRef.current);
     if (streamTimerRef.current) clearInterval(streamTimerRef.current);
     sendTimerRef.current = null;
@@ -378,36 +383,49 @@ export function AITutorView({
     };
     setMessages((prev) => [...prev, optimisticMessage]);
     try {
-      const { userMsg, assistantMsg } = await apiClient.sendMessage(activeConv.id, text.trim());
-      setMessages((prev) => prev.map((message) => message.id === optimisticId ? userMsg : message));
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      let receivedFirstToken = false;
+      const { userMsg, assistantMsg } = await apiClient.sendMessageStream(activeConv.id, text.trim(), {
+        signal: controller.signal,
+        onUserSaved: (savedUserMsg) => {
+          setMessages((prev) => prev.map((message) => (message.id === optimisticId ? savedUserMsg : message)));
+        },
+        onToken: (delta) => {
+          if (!receivedFirstToken) {
+            receivedFirstToken = true;
+            setIsTyping(false);
+            setIsStreaming(true);
+            setStreamingContent(delta);
+          } else {
+            setStreamingContent((prev) => prev + delta);
+          }
+        },
+      });
+      abortControllerRef.current = null;
+      setMessages((prev) => {
+        const replaced = prev.map((message) => (message.id === optimisticId ? userMsg : message));
+        return [...replaced, assistantMsg];
+      });
       setIsTyping(false);
-      setIsStreaming(true);
+      setIsStreaming(false);
       setStreamingContent("");
-
-      const fullReply = assistantMsg.content;
-      let currentIndex = 0;
-      streamTimerRef.current = setInterval(() => {
-        currentIndex += 14;
-        if (currentIndex >= fullReply.length) {
-          if (streamTimerRef.current) clearInterval(streamTimerRef.current);
-          streamTimerRef.current = null;
-          setStreamingContent("");
-          setIsStreaming(false);
-          setMessages((prev) => [...prev, assistantMsg]);
-          void Promise.all([
-            apiClient.getConversations(currentUser.id, false),
-            apiClient.getConversations(currentUser.id, true),
-          ]).then(([activeList, archivedList]) => {
-            setActiveConversationCount(activeList.length);
-            setArchivedConversationCount(archivedList.length);
-            setConversations(activeTab === "archived" ? archivedList : activeList);
-          });
-        } else {
-          setStreamingContent(fullReply.substring(0, currentIndex));
-        }
-      }, 12);
+      void Promise.all([
+        apiClient.getConversations(currentUser.id, false),
+        apiClient.getConversations(currentUser.id, true),
+      ]).then(([activeList, archivedList]) => {
+        setActiveConversationCount(activeList.length);
+        setArchivedConversationCount(archivedList.length);
+        setConversations(activeTab === "archived" ? archivedList : activeList);
+      });
     } catch (error) {
+      abortControllerRef.current = null;
       setIsTyping(false);
+      setIsStreaming(false);
+      setStreamingContent("");
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return;
+      }
       setMessages((prev) => prev.filter((message) => message.id !== optimisticId));
       setInputMessage(text.trim());
       warning("Không gửi được tin nhắn", error instanceof Error ? error.message : "Vui lòng thử lại.");
@@ -928,26 +946,48 @@ export function AITutorView({
                   background: activeConv.isArchived || isStreaming || isTyping ? "#F8F9FD" : "#FFFFFF",
                 }}
               />
-              <button
-                disabled={activeConv.isArchived || isStreaming || isTyping || !inputMessage.trim()}
-                onClick={() => handleSend()}
-                style={{
-                  padding: compact ? "9px 13px" : "10px 20px",
-                  borderRadius: "24px",
-                  background: activeConv.isArchived || isStreaming || isTyping || !inputMessage.trim() ? "#E4E7F1" : "#5B4BC4",
-                  color: "#FFFFFF",
-                  border: "none",
-                  fontWeight: 700,
-                  fontSize: "13px",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  cursor: activeConv.isArchived || isStreaming || isTyping || !inputMessage.trim() ? "not-allowed" : "pointer",
-                  transition: "background 0.2s ease",
-                }}
-              >
-                Gửi <Icon name="send" size={13} />
-              </button>
+              {(isStreaming || isTyping) ? (
+                <button
+                  type="button"
+                  onClick={stopCurrentResponse}
+                  style={{
+                    padding: compact ? "9px 13px" : "10px 18px",
+                    borderRadius: "24px",
+                    background: "#FEF2F2",
+                    color: "#DC2626",
+                    border: "1px solid #FECACA",
+                    fontWeight: 700,
+                    fontSize: "13px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    cursor: "pointer",
+                  }}
+                >
+                  Dừng
+                </button>
+              ) : (
+                <button
+                  disabled={activeConv.isArchived || !inputMessage.trim()}
+                  onClick={() => handleSend()}
+                  style={{
+                    padding: compact ? "9px 13px" : "10px 20px",
+                    borderRadius: "24px",
+                    background: activeConv.isArchived || !inputMessage.trim() ? "#E4E7F1" : "#5B4BC4",
+                    color: "#FFFFFF",
+                    border: "none",
+                    fontWeight: 700,
+                    fontSize: "13px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    cursor: activeConv.isArchived || !inputMessage.trim() ? "not-allowed" : "pointer",
+                    transition: "background 0.2s ease",
+                  }}
+                >
+                  Gửi <Icon name="send" size={13} />
+                </button>
+              )}
             </div>
           </div>
         ) : (
