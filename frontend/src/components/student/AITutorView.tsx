@@ -441,7 +441,6 @@ export function AITutorView({
       {/* Header */}
       {!compact && <div className="section-heading" style={{ margin: 0 }}>
         <div>
-          <span className="eyebrow">MODULE 9: TRỢ LÝ HỌC TẬP THÔNG MINH (AI TUTOR)</span>
           <h2>Hỏi đáp bài học và khóa học với EduMind</h2>
         </div>
       </div>}

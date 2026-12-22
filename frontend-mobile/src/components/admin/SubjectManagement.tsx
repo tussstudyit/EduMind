@@ -233,7 +233,6 @@ export function SubjectManagement() {
       {/* Header */}
       <div className="section-heading" style={{ margin: 0 }}>
         <div>
-          <span className="eyebrow">MODULE 2: MÔN HỌC & CHỦ ĐỀ CON (CHỈ ADMIN THẤY)</span>
           <h2>Quản lý Danh mục Môn học & Khung chương trình</h2>
         </div>
         <button

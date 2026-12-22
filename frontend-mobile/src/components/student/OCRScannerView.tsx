@@ -482,9 +482,6 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
       {/* Header */}
       <div className="section-heading" style={{ margin: 0 }}>
         <div>
-          <span className="eyebrow">
-            MODULE 10: QUÉT TÀI LIỆU OCR & TRÍCH XUẤT THÔNG MINH (ENGINE: {activeOcrEngine.toUpperCase()})
-          </span>
           <h2>Trích xuất Đề bài, Công thức Toán & Code qua AI OCR Engine</h2>
         </div>
         <div style={{ display: "flex", gap: "8px" }}>

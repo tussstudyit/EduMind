@@ -109,7 +109,6 @@ export function RecommendationView({ onNavigate, onOpenCourse }: RecommendationV
       {/* Header */}
       <div className="section-heading" style={{ margin: 0 }}>
         <div>
-          <span className="eyebrow">MODULE 11: ĐỀ XUẤT HỌC TẬP THÔNG MINH (AI ADAPTIVE ENGINE)</span>
           <h2>Lộ trình & Gợi ý Bài học Cá nhân hóa</h2>
         </div>
         <button

@@ -452,7 +452,6 @@ export function QuizManager() {
       {/* Header */}
       <div className="section-heading" style={{ margin: 0 }}>
         <div>
-          <span className="eyebrow">MODULE 6: BÀI TẬP, BÀI KIỂM TRA & CÂU HỎI (TEACHER)</span>
           <h2>Ngân hàng Đề thi & Soạn thảo Đánh giá</h2>
         </div>
         <button

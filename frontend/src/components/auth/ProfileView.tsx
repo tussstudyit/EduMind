@@ -121,7 +121,7 @@ export function ProfileView() {
           <span className="eyebrow">
             {role === "teacher"
               ? "HỒ SƠ GIẢNG VIÊN VÀ ĐÁNH GIÁ"
-              : "MODULE 1: QUẢN LÝ HỒ SƠ & TÀI KHOẢN CÁ NHÂN"}
+              : "HỒ SƠ CÁ NHÂN"}
           </span>
           <h2>{role === "teacher" ? "Profile Giảng viên & Xếp hạng Đánh giá từ Sinh viên" : "Hồ Sơ Của Bạn"}</h2>
         </div>

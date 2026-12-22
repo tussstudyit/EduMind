@@ -468,7 +468,6 @@ export function SystemConfigView({
       {/* Header */}
       <div className="section-heading" style={{ margin: 0 }}>
         <div>
-          <span className="eyebrow">MODULE 13 & 14: CẤU HÌNH AI/OCR, PIPELINE HUẤN LUYỆN MODEL & NHẬT KÝ KIỂM TOÁN</span>
           <h2>Trung tâm Điều hành AI, Kho Dữ liệu Huấn luyện (Fine-tune) & Audit Logs</h2>
         </div>
       </div>
@@ -784,7 +783,7 @@ export function SystemConfigView({
 
               <div>
                 <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
-                  Công nghệ Quét tài liệu OCR (Module 10)
+                  Công nghệ Quét tài liệu OCR
                 </label>
                 <select
                   value={ocrEngine}

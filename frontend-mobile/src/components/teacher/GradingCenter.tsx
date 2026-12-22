@@ -165,7 +165,6 @@ export function GradingCenter({ initialAttemptId }: { initialAttemptId?: string 
       {/* Header */}
       <div className="section-heading" style={{ margin: 0 }}>
         <div>
-          <span className="eyebrow">MODULE 7: BÀI LÀM VÀ CHẤM ĐIỂM (TEACHER)</span>
           <h2>Trung tâm Đánh giá &amp; Chấm điểm Trực tuyến</h2>
         </div>
       </div>

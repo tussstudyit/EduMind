@@ -755,7 +755,7 @@ export function SystemConfigView({
 
               <div>
                 <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#667085", marginBottom: "4px" }}>
-                  Công nghệ Quét tài liệu OCR (Module 10)
+                  Công nghệ Quét tài liệu OCR
                 </label>
                 <select
                   value={ocrEngine}

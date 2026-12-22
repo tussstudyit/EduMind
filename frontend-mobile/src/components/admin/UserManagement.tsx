@@ -169,7 +169,6 @@ export function UserManagement() {
       {/* Header */}
       <div className="section-heading" style={{ margin: 0 }}>
         <div>
-          <span className="eyebrow">MODULE 1: QUẢN TRỊ TÀI KHOẢN & PHÂN QUYỀN</span>
           <h2>Danh sách Người dùng & Vai trò</h2>
         </div>
         <button

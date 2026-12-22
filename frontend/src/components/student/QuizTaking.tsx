@@ -244,7 +244,6 @@ export function QuizTaking() {
       <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
         <div className="section-heading" style={{ margin: 0 }}>
           <div>
-            <span className="eyebrow">MODULE 6 & 7: BÀI TẬP & BÀI KIỂM TRA ĐÁNH GIÁ</span>
             <h2>Kiểm tra Kiến thức Trực tuyến</h2>
           </div>
         </div>

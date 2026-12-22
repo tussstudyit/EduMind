@@ -636,7 +636,6 @@ export function TeacherCourses() {
       {/* Header */}
       <div className="section-heading" style={{ margin: 0 }}>
         <div>
-          <span className="eyebrow">MODULE 3, 4, 5: KHÓA HỌC, BÀI HỌC & DANH SÁCH HỌC VIÊN (TEACHER)</span>
           <h2>Khóa học Giảng dạy & Quản lý Học viên</h2>
         </div>
         <button
