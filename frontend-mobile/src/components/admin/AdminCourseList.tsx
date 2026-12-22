@@ -95,11 +95,11 @@ export function AdminCourseList({ initialReportId }: { initialReportId?: string 
       });
       const actionLabel =
         action === "temporarily_locked"
-          ? "⏸️ Đã tạm khóa khóa học và gửi thông báo"
+          ? "Đã tạm khóa khóa học và gửi thông báo"
           : action === "permanently_locked"
-          ? "🔒 Đã khóa khóa học và gửi thông báo"
+          ? "Đã khóa khóa học và gửi thông báo"
           : action === "unlock"
-          ? "🔓 Đã mở khóa học và gửi thông báo"
+          ? "Đã mở khóa học và gửi thông báo"
           : "✅ Đã đóng báo cáo vi phạm";
       success(actionLabel, `Đã đồng bộ trạng thái khóa học "${report.courseTitle}" tới Giảng viên và Sinh viên.`);
       await loadCoursesAndReports();
@@ -203,7 +203,7 @@ export function AdminCourseList({ initialReportId }: { initialReportId?: string 
               QUẢN LÝ BÁO CÁO TỪ HỌC VIÊN
             </span>
             <h2 style={{ fontSize: "15px", color: "#2E3452" }}>
-              🚨 Báo cáo vi phạm khóa học từ Sinh viên ({pendingReportsCount} chờ xử lý)
+              Báo cáo vi phạm khóa học từ Sinh viên ({pendingReportsCount} chờ xử lý)
             </h2>
           </div>
           <span
@@ -269,11 +269,11 @@ export function AdminCourseList({ initialReportId }: { initialReportId?: string 
                       }}
                     >
                       {rep.status === "pending"
-                        ? "⏳ CHỜ ADMIN XỬ LÝ"
+                        ? "CHỜ ADMIN XỬ LÝ"
                         : rep.status === "temporarily_locked"
-                        ? "⏸️ ĐÃ TẠM KHÓA KHÓA HỌC"
+                        ? "ĐÃ TẠM KHÓA KHÓA HỌC"
                         : rep.status === "permanently_locked"
-                        ? "🔒 ĐÃ KHÓA VĨNH VIỄN"
+                        ? "ĐÃ KHÓA VĨNH VIỄN"
                         : "✅ ĐÃ XỬ LÝ / MỞ KHÓA"}
                     </span>
                     <strong style={{ fontSize: "14px", color: "#252843" }}>Khóa học: {rep.courseTitle}</strong>
@@ -320,7 +320,7 @@ export function AdminCourseList({ initialReportId }: { initialReportId?: string 
                         cursor: "pointer",
                       }}
                     >
-                      ⏸️ Tạm khóa khóa học
+                      Tạm khóa khóa học
                     </button>
                     <button
                       type="button"
@@ -336,7 +336,7 @@ export function AdminCourseList({ initialReportId }: { initialReportId?: string 
                         cursor: "pointer",
                       }}
                     >
-                      🔒 Khóa khóa học
+                      Khóa khóa học
                     </button>
                     <button
                       type="button"
@@ -352,7 +352,7 @@ export function AdminCourseList({ initialReportId }: { initialReportId?: string 
                         cursor: "pointer",
                       }}
                     >
-                      🔓 Mở khóa lại
+                      Mở khóa lại
                     </button>
                     <button
                       type="button"
@@ -407,8 +407,8 @@ export function AdminCourseList({ initialReportId }: { initialReportId?: string 
           {[
             { id: "all", label: "Tất cả" },
             { id: "published", label: "Đang hoạt động (Published)" },
-            { id: "hidden", label: "⏸️ Tạm khóa (Hidden)" },
-            { id: "archived", label: "🔒 Đã khóa (Locked)" },
+            { id: "hidden", label: "Tạm khóa (Hidden)" },
+            { id: "archived", label: "Đã khóa (Locked)" },
             { id: "draft", label: "Bản nháp" },
           ].map((tab) => (
             <button
@@ -487,7 +487,7 @@ export function AdminCourseList({ initialReportId }: { initialReportId?: string 
                             fontWeight: 800,
                           }}
                         >
-                          🚨 {course.pendingReportCount} báo cáo vi phạm
+                          {course.pendingReportCount} báo cáo vi phạm
                         </span>
                       )}
                     </div>
@@ -531,8 +531,8 @@ export function AdminCourseList({ initialReportId }: { initialReportId?: string 
                       }}
                     >
                       <option value="published">Đang hoạt động (Published)</option>
-                      <option value="hidden">⏸️ Tạm khóa (Hidden)</option>
-                      <option value="archived">🔒 Khóa vĩnh viễn (Locked)</option>
+                      <option value="hidden">Tạm khóa (Hidden)</option>
+                      <option value="archived">Khóa vĩnh viễn (Locked)</option>
                       <option value="draft">Bản nháp (Draft)</option>
                     </select>
                   </td>
@@ -553,7 +553,7 @@ export function AdminCourseList({ initialReportId }: { initialReportId?: string 
                           }}
                           title="Tạm khóa khóa học này"
                         >
-                          ⏸️ Tạm khóa
+                          Tạm khóa
                         </button>
                       )}
                       {course.status !== "archived" && (
@@ -571,7 +571,7 @@ export function AdminCourseList({ initialReportId }: { initialReportId?: string 
                           }}
                           title="Khóa khóa học này"
                         >
-                          🔒 Khóa
+                          Khóa
                         </button>
                       )}
                       {course.status !== "published" && (
@@ -589,7 +589,7 @@ export function AdminCourseList({ initialReportId }: { initialReportId?: string 
                           }}
                           title="Mở khóa / Xuất bản khóa học"
                         >
-                          🔓 Mở khóa
+                          Mở khóa
                         </button>
                       )}
                       <button
