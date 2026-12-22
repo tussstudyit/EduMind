@@ -538,25 +538,24 @@ export function AdminCourseList({ initialReportId }: { initialReportId?: string 
                   </td>
                   <td style={{ padding: "12px 16px", textAlign: "right" }}>
                     <div style={{ display: "inline-flex", gap: "6px", flexWrap: "wrap", justifyContent: "flex-end" }}>
-                      {course.status !== "hidden" && (
+                      {course.status === "hidden" || course.status === "archived" ? (
                         <button
-                          onClick={() => void handleChangeStatus(course, "hidden")}
+                          onClick={() => void handleChangeStatus(course, "published")}
                           style={{
                             padding: "5px 9px",
                             borderRadius: "6px",
-                            border: "1px solid #fcd34d",
-                            background: "#fffbeb",
-                            color: "#b45309",
+                            border: "1px solid #6ee7b7",
+                            background: "#ecfdf5",
+                            color: "#047857",
                             fontSize: "11.5px",
                             fontWeight: 700,
                             cursor: "pointer",
                           }}
-                          title="Tạm khóa khóa học này"
+                          title="Mở khóa khóa học"
                         >
-                          Tạm khóa
+                          Mở khóa
                         </button>
-                      )}
-                      {course.status !== "archived" && (
+                      ) : (
                         <button
                           onClick={() => void handleChangeStatus(course, "archived")}
                           style={{
@@ -572,24 +571,6 @@ export function AdminCourseList({ initialReportId }: { initialReportId?: string 
                           title="Khóa khóa học này"
                         >
                           Khóa
-                        </button>
-                      )}
-                      {course.status !== "published" && (
-                        <button
-                          onClick={() => void handleChangeStatus(course, "published")}
-                          style={{
-                            padding: "5px 9px",
-                            borderRadius: "6px",
-                            border: "1px solid #6ee7b7",
-                            background: "#ecfdf5",
-                            color: "#047857",
-                            fontSize: "11.5px",
-                            fontWeight: 700,
-                            cursor: "pointer",
-                          }}
-                          title="Mở khóa / Xuất bản khóa học"
-                        >
-                          Mở khóa
                         </button>
                       )}
                       <button
