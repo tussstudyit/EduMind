@@ -127,45 +127,6 @@ export function RecommendationView({ onNavigate, onOpenCourse }: RecommendationV
         </button>
       </div>
 
-      {/* AI Engine Banner */}
-      <div
-        style={{
-          padding: "16px 20px",
-          borderRadius: "12px",
-          background: "linear-gradient(135deg, #F0F5FF 0%, #F7F4FC 100%)",
-          border: "1px solid #DDEBFA",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "14px",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <div
-            style={{
-              width: "42px",
-              height: "42px",
-              borderRadius: "10px",
-              background: "#5B4BC4",
-              color: "#FFFFFF",
-              display: "grid",
-              placeItems: "center",
-              boxShadow: "0 4px 10px rgba(91, 75, 196, 0.25)",
-            }}
-          >
-            <Icon name="sparkles" size={20} />
-          </div>
-          <div>
-            <strong style={{ fontSize: "14px", color: "#2E3452", display: "block" }}>
-              EduMind Adaptive Learning Engine · Model: {activeModel}
-            </strong>
-            <p style={{ margin: "2px 0 0", fontSize: "13px", color: "#667085" }}>
-              Thuật toán tự động tổng hợp tiến độ từng bài học, kết quả chấm điểm Quiz, lịch sử hỏi đáp AI Tutor và bản quét OCR để sinh đề xuất cá nhân hóa cho riêng bạn.
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* Filter Tabs */}
       <div style={{ display: "flex", gap: "8px" }}>
         {[

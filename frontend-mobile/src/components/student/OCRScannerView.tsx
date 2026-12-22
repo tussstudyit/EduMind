@@ -539,7 +539,7 @@ export function OCRScannerView({ onOpenAITutor }: OCRScannerViewProps) {
           Kéo thả hình ảnh bài tập vào đây, hoặc <span style={{ color: "#5B4BC4" }}>bấm để chọn tệp</span>
         </strong>
         <span style={{ fontSize: "12px", color: "#667085" }}>
-          Hỗ trợ JPG, PNG, WEBP, SVG · Đang sử dụng động cơ <strong>{activeOcrEngine}</strong> để nhận diện chữ, LaTeX & mã nguồn
+          Hỗ trợ JPG, PNG, WEBP, SVG · Nhận diện chữ, công thức LaTeX và mã nguồn
         </span>
       </div>
 

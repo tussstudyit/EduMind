@@ -463,6 +463,8 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
                         color: "#FFFFFF",
                         fontSize: "10.5px",
                         fontWeight: 800,
+                        whiteSpace: "nowrap",
+                        flexShrink: 0,
                       }}
                     >
                       TOP #{idx + 1}
@@ -709,9 +711,9 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
                       paddingTop: "4px",
                     }}
                   >
-                    <span>⏱️ {c.durationHours} giờ</span>
-                    <span>📚 {c.lessonCount} buổi học</span>
-                    <span>👥 {c.enrolledCount} học viên</span>
+                    <span>{c.durationHours} giờ</span>
+                    <span>{c.lessonCount} buổi học</span>
+                    <span>{c.enrolledCount} học viên</span>
                   </div>
 
                   {/* Progress bar if enrolled */}

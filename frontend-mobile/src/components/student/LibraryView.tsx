@@ -305,7 +305,7 @@ export function LibraryView({ onBrowseClasses }: { onBrowseClasses: () => void }
                   </button>
                 </div>
                 <div style={{ color: "#667085", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".04em" }}>{resource.subject} · {resource.kind}</div>
-                <button type="button" onClick={() => setSelectedResource(resource)} style={{ margin: "6px 0", padding: 0, border: 0, background: "none", color: "#2E3452", fontSize: 15, fontWeight: 750, lineHeight: 1.4, textAlign: "left", cursor: "pointer" }}>{resource.title}</button>
+                <button type="button" onClick={() => setSelectedResource(resource)} style={{ margin: "6px 0", padding: 0, border: 0, background: "none", color: "#2E3452", fontSize: 15, fontWeight: 500, lineHeight: 1.4, textAlign: "left", overflowWrap: "anywhere", cursor: "pointer" }}>{resource.title}</button>
                 <p style={{ margin: 0, color: "#667085", fontSize: 13, lineHeight: 1.55 }}>{resource.description}</p>
                 {resource.status === "pending_review" && <span style={{ alignSelf: "flex-start", marginTop: 9, padding: "4px 8px", borderRadius: 999, background: "#fffbeb", color: "#b45309", fontSize: 11, fontWeight: 750 }}>Chờ duyệt vào Kho AI</span>}
                 {(resource.status === "approved" || resource.status === "indexed") && <span style={{ alignSelf: "flex-start", marginTop: 9, padding: "4px 8px", borderRadius: 999, background: "#FCE8F3", color: "#CA5797", fontSize: 11, fontWeight: 750 }}>✓ Đã nạp vào Kho dữ liệu AI</span>}
