@@ -1153,9 +1153,8 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
                 lineHeight: 1.55,
               }}
             >
-              <strong>Gửi báo cáo tới Admin:</strong> Báo cáo của bạn sẽ được chuyển tới bộ phận quản trị{" "}
-              <code>/webhook/edumind-course-report</code> tới Quản trị viên. Admin có thể quyết định{" "}
-              <strong>Tạm khóa (hidden)</strong> hoặc <strong>Khóa vĩnh viễn (archived)</strong> khóa học này.
+              <strong>Gửi báo cáo tới Admin:</strong> Báo cáo của bạn sẽ được chuyển tới bộ phận quản trị để xem xét.
+              Quản trị viên sẽ xử lý phù hợp và bạn sẽ nhận được thông báo khi có kết quả.
             </div>
 
             <div>

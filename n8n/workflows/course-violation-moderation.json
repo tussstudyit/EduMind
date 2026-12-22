@@ -1,0 +1,63 @@
+{
+  "name": "EduMind - Course Violation Report & Admin Moderation",
+  "nodes": [
+    {
+      "id": "wf2-webhook",
+      "name": "Course Report Webhook",
+      "parameters": {
+        "path": "edumind-course-report",
+        "responseMode": "lastNode",
+        "options": {},
+        "httpMethod": "POST"
+      },
+      "webhookId": "edumind-course-report",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        260,
+        300
+      ],
+      "typeVersion": 2.1
+    },
+    {
+      "id": "wf2-email",
+      "name": "Send Moderation Email",
+      "type": "n8n-nodes-base.emailSend",
+      "continueOnFail": true,
+      "typeVersion": 2.1,
+      "parameters": {
+        "subject": "={{ '[EduMind AI] Cập nhật về khóa học: ' + ($json.body.courseTitle || '') }}",
+        "toEmail": "={{ $json.body.notifyEmail || 'edumind1905@gmail.com' }}",
+        "emailFormat": "both",
+        "text": "={{ 'Thông báo về khóa học\\n\\nKhóa học: ' + ($json.body.courseTitle || '') + '\\nCập nhật: ' + ({student_reported_violation: 'Đã tiếp nhận báo cáo vi phạm', admin_temporarily_locked: 'Quản trị viên đã tạm khóa khóa học', admin_permanently_locked: 'Quản trị viên đã khóa vĩnh viễn khóa học', admin_unlock: 'Quản trị viên đã mở khóa khóa học', admin_dismissed: 'Quản trị viên đã kết luận khóa học không vi phạm'}[$json.body.eventType] || 'Có cập nhật mới về khóa học') + '\\nLý do / ghi chú: ' + ($json.body.reason || 'Không có ghi chú bổ sung.') + '\\nTrạng thái hiện tại: ' + ({hidden: 'Tạm khóa', archived: 'Đã khóa vĩnh viễn', published: 'Đang hoạt động', draft: 'Bản nháp'}[$json.body.courseStatus] || 'Đang được cập nhật') }}",
+        "html": "={{ '<p><b>Thông báo về khóa học</b></p><p>Khóa học: <b>' + ($json.body.courseTitle || '') + '</b></p><p>Cập nhật: <b>' + ({student_reported_violation: 'Đã tiếp nhận báo cáo vi phạm', admin_temporarily_locked: 'Quản trị viên đã tạm khóa khóa học', admin_permanently_locked: 'Quản trị viên đã khóa vĩnh viễn khóa học', admin_unlock: 'Quản trị viên đã mở khóa khóa học', admin_dismissed: 'Quản trị viên đã kết luận khóa học không vi phạm'}[$json.body.eventType] || 'Có cập nhật mới về khóa học') + '</b></p><p>Lý do / ghi chú: ' + ($json.body.reason || 'Không có ghi chú bổ sung.') + '</p><p>Trạng thái hiện tại: <b>' + ({hidden: 'Tạm khóa', archived: 'Đã khóa vĩnh viễn', published: 'Đang hoạt động', draft: 'Bản nháp'}[$json.body.courseStatus] || 'Đang được cập nhật') + '</b></p>' }}",
+        "fromEmail": "EduMind AI <edumind1905@gmail.com>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "position": [
+        540,
+        300
+      ],
+      "webhookId": "7e2c4841-1485-420b-80f5-2b3f0feb7e2e"
+    }
+  ],
+  "connections": {
+    "Course Report Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send Moderation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "06159ee3-b245-4ca1-9738-d657d907da90"
+}

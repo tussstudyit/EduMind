@@ -1159,8 +1159,8 @@ export function CourseCatalog({ onLearnCourse, onOpenView, onAskAITutor }: Cours
                 lineHeight: 1.55,
               }}
             >
-              <strong>⚡ Báo cáo sẽ được gửi tới Quản trị viên.</strong> Quản trị viên có thể quyết định{" "}
-              <strong>Tạm khóa (hidden)</strong> hoặc <strong>Khóa vĩnh viễn (archived)</strong> khóa học này.
+              <strong>⚡ Báo cáo sẽ được gửi tới Quản trị viên để xem xét.</strong>{" "}
+              Quản trị viên sẽ xử lý phù hợp và bạn sẽ nhận được thông báo khi có kết quả.
             </div>
 
             <div>
